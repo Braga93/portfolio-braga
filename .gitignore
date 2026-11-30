@@ -1,0 +1,25 @@
+# Dependências e build
+node_modules/
+dist/
+.astro/
+# Copiados do three.js a cada dev/build (tools/copiar-decodificadores.mjs)
+public/decodificadores/
+
+# Ambiente
+# Python 3.12 com as ferramentas do retrato (tools/gerar_retrato.py)
+.venv-retrato/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# Material bruto: vídeos da cabeça e gravação/imagens do site de referência
+material/
+
+# Arquivos separados para apagar
+_to_delete/
+
+
+# Cache do Python
+__pycache__/

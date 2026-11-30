@@ -1,0 +1,220 @@
+// Painel de depuração, aberto com ?debug na URL.
+// Mostra o estado como o worker o recebeu, não como a página o tem,
+// para provar que o caminho página → worker funciona.
+// Também tem atalhos para pular direto a uma seção ou transição e a um ponto
+// do progresso dela, botões para ligar e desligar os passos do pós e, para o
+// roteiro de cor (data/cores.js), a paleta de cada seção. A escolha das
+// paletas fica guardada neste navegador e volta na próxima carga com ?debug.
+
+import { OPCOES_CORES, PALETAS } from '../data/cores.js';
+
+export const debugAtivo = new URLSearchParams(window.location.search).has('debug');
+
+let painel;
+let texto;
+let nomes = [];
+let botoesSecao = [];
+let secao; // deslizador da seção ativa
+let botoesTransicao = [];
+let transicao; // deslizador da transição escolhida
+let transicaoEscolhida = 0;
+// Passos do pós-processamento que o painel liga e desliga, e o estado deles
+// como o worker informou por último.
+const PASSOS_POS = ['brilho', 'cor', 'tv', 'rastro'];
+let botoesPos = [];
+let estadoPos = {};
+// Botões das paletas, por seção: [{ secao, nome, botao }].
+let botoesCores = [];
+
+const CHAVE_CORES = 'debug-cores';
+
+// As paletas escolhidas no painel, guardadas neste navegador (só com ?debug).
+export function coresGuardadas() {
+  if (!debugAtivo) return {};
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_CORES)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarCor(secao, nome) {
+  try {
+    localStorage.setItem(CHAVE_CORES, JSON.stringify({ ...coresGuardadas(), [secao]: nome }));
+  } catch {
+    // Sem armazenamento (janela anônima, por exemplo): a escolha vale até recarregar.
+  }
+}
+
+const n = (valor, casas = 3) => (Number.isFinite(valor) ? valor.toFixed(casas) : '—');
+
+function criarBotoes(rotulos, aoClicar) {
+  const linha = document.createElement('div');
+  linha.className = 'debug-botoes';
+  const botoes = rotulos.map((rotulo, i) => {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.textContent = rotulo;
+    botao.setAttribute('aria-pressed', 'false');
+    botao.addEventListener('click', () => aoClicar(i));
+    linha.append(botao);
+    return botao;
+  });
+  return { linha, botoes };
+}
+
+function criarDeslizador(rotuloTexto, aoMover) {
+  const rotulo = document.createElement('label');
+  const valor = document.createElement('span');
+  valor.textContent = '0.00';
+  const entrada = document.createElement('input');
+  entrada.type = 'range';
+  entrada.min = '0';
+  entrada.max = '1';
+  entrada.step = '0.01';
+  entrada.value = '0';
+  entrada.addEventListener('input', () => aoMover(Number(entrada.value)));
+  rotulo.append(rotuloTexto, entrada, valor);
+  return { rotulo, entrada, valor };
+}
+
+// Atualiza um deslizador sem brigar com ele enquanto é arrastado.
+function mostrarValor(deslizador, valor) {
+  if (!deslizador.entrada.matches(':active')) deslizador.entrada.value = String(valor);
+  deslizador.valor.textContent = n(valor, 2);
+}
+
+// Uma linha de botões por seção, um para cada paleta que ela pode usar; numa
+// seção de uma paleta só, o botão apenas mostra qual é.
+function criarLinhasCores(escolherCor) {
+  const bloco = document.createElement('div');
+  bloco.className = 'debug-cores';
+  botoesCores = [];
+  nomes.forEach((secao) => {
+    const opcoes = OPCOES_CORES[secao] ?? [];
+    if (!opcoes.length) return;
+    const linha = criarBotoes(
+      opcoes.map((nome) => PALETAS[nome].titulo),
+      (i) => {
+        guardarCor(secao, opcoes[i]);
+        escolherCor(secao, opcoes[i]);
+      },
+    );
+    const rotulo = document.createElement('span');
+    rotulo.textContent = `cor ${secao}`;
+    linha.linha.prepend(rotulo);
+    linha.botoes.forEach((botao, i) => {
+      botao.title = PALETAS[opcoes[i]].obra;
+      botoesCores.push({ secao, nome: opcoes[i], botao });
+    });
+    bloco.append(linha.linha);
+  });
+  return bloco;
+}
+
+function criarControles(irPara, irParaTransicao, alternarPasso, escolherCor, repetirIntro) {
+  const controles = document.createElement('div');
+  controles.className = 'debug-controles';
+
+  // Cada seção abre no começo; o deslizador move dentro da seção ativa.
+  const linhaSecoes = criarBotoes(nomes, (i) => irPara(i, 0));
+  botoesSecao = linhaSecoes.botoes;
+  secao = criarDeslizador('seção', (valor) => {
+    const ativa = botoesSecao.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+    irPara(Math.max(ativa, 0), valor);
+  });
+
+  // Cada transição abre no meio; o deslizador move na última escolhida
+  // ou na que estiver acontecendo.
+  const pares = nomes.slice(1).map((nome, i) => `${nomes[i]}→${nome}`);
+  const linhaTransicoes = criarBotoes(pares, (i) => {
+    transicaoEscolhida = i;
+    irParaTransicao(i, 0.5);
+  });
+  botoesTransicao = linhaTransicoes.botoes;
+  transicao = criarDeslizador('transição', (valor) => irParaTransicao(transicaoEscolhida, valor));
+
+  // Passos do pós: cada botão liga ou desliga o seu.
+  const linhaPos = criarBotoes(
+    PASSOS_POS.map((nome) => `pós: ${nome}`),
+    (i) => alternarPasso(PASSOS_POS[i], !estadoPos[PASSOS_POS[i]]),
+  );
+  botoesPos = linhaPos.botoes;
+
+  controles.append(
+    linhaSecoes.linha,
+    secao.rotulo,
+    linhaTransicoes.linha,
+    transicao.rotulo,
+    linhaPos.linha,
+    criarBotoes(['repetir a introdução'], () => repetirIntro()).linha,
+    criarLinhasCores(escolherCor),
+  );
+  return controles;
+}
+
+export function criarPainelDebug({
+  nomesSecoes = [],
+  irPara = () => {},
+  irParaTransicao = () => {},
+  alternarPasso = () => {},
+  escolherCor = () => {},
+  repetirIntro = () => {},
+} = {}) {
+  if (!debugAtivo) return;
+
+  nomes = nomesSecoes;
+  painel = document.createElement('div');
+  painel.id = 'painel-debug';
+  texto = document.createElement('pre');
+  texto.textContent = 'aguardando o worker…';
+  painel.append(texto, criarControles(irPara, irParaTransicao, alternarPasso, escolherCor, repetirIntro));
+  // Dentro de #depuracao, que fica igual na troca de página (Base.astro).
+  (document.getElementById('depuracao') ?? document.body).append(painel);
+}
+
+export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {} }) {
+  if (!painel) return;
+
+  const { scroll: s, ponteiro: p } = estado;
+  const transicoes = s.transicoes ?? [];
+  const linhasSecoes = s.progressoSecoes.map((v, i) => `  [${i}] ${(nomes[i] ?? '?').padEnd(18)} ${n(v, 2)}`);
+  const linhasTransicoes = transicoes.map(
+    (v, i) => `  [${i}] ${`${nomes[i]}→${nomes[i + 1]}`.padEnd(18)} ${n(v, 2)}`,
+  );
+
+  texto.textContent = [
+    `render     ${backend}   ${n(fps, 0)} fps`,
+    `na tela    ${cena}`,
+    `reduzir    ${estado.reduzirMovimento ? 'sim' : 'não'}`,
+    '',
+    'SCROLL (no worker)',
+    `progresso  ${n(s.progresso)}`,
+    `posição    ${n(s.posicao, 0)} px`,
+    `velocidade ${n(s.velocidade, 0)} px/s`,
+    `direção    ${s.direcao}`,
+    `seção      ${s.secao}   progresso ${n(s.progressoSecao)}`,
+    ...linhasSecoes,
+    'transições',
+    ...linhasTransicoes,
+    '',
+    'PONTEIRO (no worker)',
+    `x, y       ${n(p.x)}, ${n(p.y)}`,
+    `vx, vy     ${n(p.vx, 2)}, ${n(p.vy, 2)}`,
+    `velocidade ${n(p.velocidade, 2)}`,
+    `dentro     ${p.dentro ? 'sim' : 'não'}   toque ${p.toque ? 'sim' : 'não'}   pressionado ${p.pressionado ? 'sim' : 'não'}`,
+  ].join('\n');
+
+  botoesSecao.forEach((botao, i) => botao.setAttribute('aria-pressed', String(i === s.secao)));
+  mostrarValor(secao, s.progressoSecao);
+
+  // A transição em andamento, se houver, passa a ser a do deslizador.
+  const emAndamento = transicoes.findIndex((v) => v > 0 && v < 1);
+  if (emAndamento >= 0 && !transicao.entrada.matches(':active')) transicaoEscolhida = emAndamento;
+  botoesTransicao.forEach((botao, i) => botao.setAttribute('aria-pressed', String(i === transicaoEscolhida)));
+  mostrarValor(transicao, transicoes[transicaoEscolhida] ?? 0);
+
+  estadoPos = pos;
+  botoesPos.forEach((botao, i) => botao.setAttribute('aria-pressed', String(Boolean(pos[PASSOS_POS[i]]))));
+  botoesCores.forEach(({ secao, nome, botao }) => botao.setAttribute('aria-pressed', String(cores[secao] === nome)));
+}

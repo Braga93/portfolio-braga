@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import Embaralhado from '../components/Embaralhado.astro';
+import { SECOES } from '../data/secoes.js';
+import { PROJETOS } from '../data/projetos.js';
+
+// Uma seção para cada etapa de scroll do mapa do site (src/data/secoes.js).
+// Os blocos de texto ficam num "palco" do tamanho da tela, preso no topo
+// enquanto a seção passa: cada bloco fica no seu canto.
+---
+
+<Base pagina="inicio">
+  <h1 class="visualmente-oculto">Portfólio Braga</h1>
+  {
+    SECOES.map(({ nome, altura, transicao, titulo, blocos = [], comProjetos }) => (
+      <section
+        class="secao"
+        id={nome}
+        data-secao={nome}
+        data-encaixes={comProjetos ? PROJETOS.length : undefined}
+        data-transicao={transicao}
+        style={`--altura: ${altura}`}
+        aria-labelledby={`titulo-${nome}`}
+      >
+        {comProjetos ? (
+          // Como na referência: título e lista fixos à esquerda, na altura do meio,
+          // com um ponto que desliza até o projeto de frente (scripts/projetos.js).
+          // Cada item leva à página do projeto (como os cliques funcionam no
+          // original fica para a gravação nova).
+          <div class="lista-projetos">
+            <h2 id={`titulo-${nome}`}>
+              <Embaralhado texto={titulo} />
+            </h2>
+            <div class="lista-projetos__itens">
+              <span class="lista-projetos__ponto" aria-hidden="true">•</span>
+              <ol>
+                {PROJETOS.map(({ slug, titulo: tituloProjeto }, i) => (
+                  <li data-projeto={i}>
+                    <a href={`/projetos/${slug}`}>
+                      [{String(i + 1).padStart(2, '0')}] {tituloProjeto}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        ) : (
+          <div class="secao__palco">
+            {blocos.map(({ canto, titulo: tituloBloco, texto, seta }, i) => (
+              <div class={`bloco bloco--${canto}`}>
+                {i === 0 ? (
+                  <h2 id={`titulo-${nome}`} class="bloco__titulo">
+                    <Embaralhado texto={tituloBloco} />
+                  </h2>
+                ) : (
+                  <p class="bloco__titulo">
+                    <Embaralhado texto={tituloBloco} />
+                    {seta && <span class="bloco__seta" aria-hidden="true" />}
+                  </p>
+                )}
+                {texto && <p class="bloco__texto">{texto}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    ))
+  }
+  {
+    // A sala de cada projeto (B5, provisória até a B9): por cima do portal que o
+    // worker desenha, o nome, o resumo e a função, e o botão de fechar
+    // (scripts/sala.js). Rolar a página também fecha.
+    PROJETOS.map(({ titulo, resumo, funcao }, i) => (
+      <div class="sala" data-sala={i} aria-hidden="true" role="dialog" aria-label={titulo}>
+        <button class="sala__fechar" type="button">&gt; FECHAR &lt;</button>
+        <div class="sala__info">
+          <p>
+            <span class="sala__rotulo">Projeto</span>
+            <span class="sala__titulo">{titulo}</span>
+          </p>
+          <p>
+            <span class="sala__rotulo">Info</span>
+            {resumo}
+          </p>
+          <p>
+            <span class="sala__rotulo">Função</span>
+            {funcao}
+          </p>
+        </div>
+      </div>
+    ))
+  }
+</Base>

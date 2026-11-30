@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Medição de painéis</title>
+    <style>
+      body { margin: 16px; font: 13px/1.5 ui-monospace, Consolas, monospace; background: #111; color: #ddd; }
+      code { color: #ffd76a; }
+    </style>
+  </head>
+  <body>
+    <h1>Medição de painéis</h1>
+    <p>Abra com <code>python tools/servidor_medicao.py</code> e acesse
+      <code>http://127.0.0.1:8766/tools/medicao/</code>. As funções ficam em <code>window.medicao</code>:</p>
+    <ul>
+      <li><code>medicao.medirVideo(nome, url, tempos, { recorte })</code> — mede quadros de um vídeo</li>
+      <li><code>medicao.medirImagens(nome, urls)</code> — mede imagens (quadros do nosso render)</li>
+    </ul>
+    <p>Os resultados vão para <code>material/medicao/</code>: <code>nome.json</code> com as medidas e
+      <code>nome.jpg</code> com as retas e cantos desenhados para conferir.</p>
+    <script type="module">
+      import * as medicao from './medir.js';
+      window.medicao = medicao;
+      document.title = 'Medição de painéis (pronta)';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Captura dos braços</title>
+    <style>
+      body { margin: 16px; font: 13px/1.5 ui-monospace, Consolas, monospace; background: #111; color: #ddd; }
+      code { color: #ffd76a; }
+      canvas, video { max-width: 100%; display: block; margin: 8px 0; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/webgpu": "/node_modules/three/build/three.module.js",
+          "three/addons/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Captura dos braços (B6, fase 4)</h1>
+    <p>Abra com <code>python tools/servidor_medicao.py</code> e acesse
+      <code>http://127.0.0.1:8766/tools/medicao/captura.html</code>. As funções ficam em
+      <code>window.captura</code> (tools/medicao/captura.js).</p>
+    <video id="video" src="/material/materiais_novos/videos%20bracos.mp4" muted preload="auto"></video>
+    <canvas id="tela"></canvas>
+    <script type="module" src="./captura.js"></script>
+  </body>
+</html>

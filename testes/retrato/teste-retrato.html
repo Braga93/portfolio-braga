@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste do retrato</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  #hud {
+    position: fixed; left: 16px; bottom: 14px; margin: 0;
+    font: 13px/1.5 ui-monospace, Consolas, monospace; letter-spacing: .04em;
+    color: #cfe3e8; text-transform: uppercase; pointer-events: none; opacity: .75;
+  }
+  /* Tela de carregamento, como no site de referência: texto e uma barra em pílula. */
+  #carregando {
+    position: fixed; inset: 0; z-index: 10; background: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    color: #dff6ff; transition: opacity .2s linear;
+  }
+  #carregando.saindo { opacity: 0; pointer-events: none; background: transparent; }
+  #carregando span {
+    font: 700 34px/1 ui-monospace, Consolas, monospace; letter-spacing: .02em;
+    text-shadow: 0 0 6px rgba(160, 230, 255, .8), 0 0 18px rgba(120, 210, 255, .35);
+  }
+  #carregando .barra {
+    width: 150px; height: 13px; border: 1.5px solid currentColor; border-radius: 99px;
+    position: relative; overflow: hidden; box-shadow: 0 0 8px rgba(160, 230, 255, .5);
+  }
+  #carregando .barra i {
+    position: absolute; top: 2px; left: 3px; width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor; box-shadow: 0 0 6px currentColor;
+    animation: andar var(--duracao, 1s) linear forwards;
+  }
+  @keyframes andar { to { left: calc(100% - 10px); } }
+</style>
+</head>
+<body>
+<canvas id="saida"></canvas>
+<div id="carregando"><span>LOADING</span><div class="barra"><i></i></div></div>
+<p id="hud"></p>
+
+<!-- Textura, roteiro do loop e medidas da cabeça (gerado por tools/gerar_retrato.py). -->
+<script src="retrato-dados.js"></script>
+<script>
+// ---------------------------------------------------------------------------
+// Teste do retrato.
+//
+//   Introdução (medida quadro a quadro na gravação do site de referência, ~1,8 s):
+//     0,00  o LOADING some e a cena surge de uma vez: grade verde-azulada já com a silhueta;
+//     0,25  tudo parado, cabeça de perfil;
+//     0,72  um brilho ciano nasce nas partes claras do rosto e preenche só a cabeça;
+//     0,86  o retrato aparece do centro para fora; o ciano vira uma borda que afina;
+//     1,00  o mesmo desce pelo pescoço e pelos ombros;
+//     1,25  sobra uma linha fina no contorno dos ombros, que se apaga;
+//     1,40  a grade volta ao cinza e a imagem treme, como uma TV estabilizando.
+//   Tecla R repete a introdução.
+//
+//   Depois:
+//   - a cabeça toca o vídeo em velocidade normal e, no fim, de trás para frente;
+//   - a grade se subdivide perto da silhueta e nos detalhes do rosto (a "aura");
+//   - o retrato é feito de blocos com relevo, como pinos;
+//   - o mouse empurra os blocos: eles inclinam, brilham furta-cor e voltam com uma mola;
+//   - a faixa de interferência atravessa a tela, some e volta no sentido contrário;
+//   - por cima de tudo, um passo de WebGL faz a TV antiga.
+// ---------------------------------------------------------------------------
+
+// --- retrato ---------------------------------------------------------------
+const ALTURA_CABECA = 0.6;     // altura da cabeça (topo do cabelo ao pescoço), em fração da tela
+const CENTRO_CABECA_Y = 0.45;  // altura do centro da cabeça na tela (0 = topo, 1 = base)
+const BLOCOS_ALTURA = 140;     // blocos do retrato de cima a baixo: menos = blocos maiores
+const CONTRASTE = 1.4;         // tons do retrato
+const BRILHO = 1.6;
+const RELEVO = 0.85;           // 0 a 1: força do relevo de cada bloco
+const FRESTA = 0.16;           // largura da fresta entre blocos, em fração do bloco
+
+// --- grade e aura --------------------------------------------------------------
+const COR_GRADE = [232, 238, 242, 0.82];        // cinza claro (estado normal)
+const COR_GRADE_INTRO = [118, 200, 186, 0.85];  // verde-azulado (durante a introdução)
+const ESPESSURA_GRADE = 1.3;            // em pixels da tela
+const CELULA_ALTURA = 0.125;            // altura da célula grande, em fração da tela
+const PROPORCAO_CELULA = 1.9;           // altura / largura da célula grande
+// Uma célula se divide em quatro quando a silhueta está mais perto que isto (fração da tela)...
+const LIMIARES_BORDA = [0.045, 0.022, 0.011, 0.0055];
+// ...ou, dentro da silhueta, quando o rosto tem detalhe acima disto (0 a 255) naquele nível.
+const LIMIARES_DETALHE = [70, 95, 125];
+
+// --- mouse: blocos empurrados ---------------------------------------------------
+const RAIO_MOUSE = 0.065;      // alcance do mouse, em fração da altura da tela
+const ARRASTO = 0.95;          // quanto os blocos acompanham o movimento do mouse
+const ESPALHAR = 0.5;          // quanto são jogados para os lados do rastro (abre o buraco)
+const VELOCIDADE_MAX = 3.5;    // limite da velocidade do mouse, em alturas da tela por segundo
+const MOLA = 22;               // força que puxa cada bloco de volta ao lugar
+const FREIO = 6;               // amortecimento: maior = volta sem balançar
+const VARIACAO_MOLA = 0.7;     // 0 a 1: alguns blocos voltam mais devagar (os riscos soltos)
+
+// --- introdução (segundos desde o fim do LOADING) --------------------------------
+const CARREGAMENTO_MINIMO = 1.0;  // segundos mínimos na tela de LOADING
+const T = {
+  surgir: 0.25,       // a cena aparece
+  brilho: 0.72,       // o brilho nasce na cabeça
+  retrato: 0.86,      // o retrato começa a aparecer no centro da cabeça
+  bordaCabeca: 0.2,   // tempo extra até a beirada da cabeça
+  corpo: 0.98,        // o pescoço acende
+  descer: 0.18,       // tempo para o brilho chegar aos cantos de baixo
+  bordaCorpo: 0.22,   // tempo extra da linha do ombro
+  estabilizar: 1.38,  // a grade volta ao cinza e a TV treme
+  fim: 1.8,
+};
+const COR_BRILHO = [150, 245, 236];
+
+// --- faixa de interferência --------------------------------------------------
+const TRAVESSIA_FAIXA = 3.2;   // segundos para atravessar a tela
+const PAUSA_FAIXA_MIN = 1;     // segundos escondida entre uma passagem e outra (sorteado)
+const PAUSA_FAIXA_MAX = 2;
+
+// --- TV antiga (passo de WebGL) ----------------------------------------------
+const TV = {
+  curvatura: 0.09,   // quanto a tela "estufa"
+  aberracao: 0.003,  // separação das cores vermelha e azul, maior nas bordas
+  linhas: 0.35,      // força das linhas horizontais
+  fosforo: 0.2,      // força da máscara de fósforo RGB
+  ruido: 0.11,       // granulado
+  vinheta: 0.25,     // escurecimento das bordas
+  tremor: 0.0012,    // tremor horizontal de cada linha
+  ganho: 1.45,       // brilho final
+};
+const TRANCO_INTERVALO = [2.5, 6]; // segundos entre um tranco e outro (sorteado)
+const TRANCO_DURACAO = 0.09;
+// Resolução da cena em relação à tela: acima de 1 deixa as bordas dos blocos mais nítidas
+// depois da curvatura da TV, mas pesa mais. Se travar, use 1.
+const SUPERAMOSTRA = 1.5;
+
+// Paletas. Teclas 1 a 4. A primeira é a mais próxima do site de referência.
+const PALETAS = [
+  { nome: 'original',    fundo: '#020304', luz: '#e3f1ff' },
+  { nome: 'verde claro', fundo: '#081410', luz: '#9cbb9d' },
+  { nome: 'bege',        fundo: '#0e0f10', luz: '#cac497' },
+  { nome: 'verde médio', fundo: '#07140e', luz: '#5a945e' },
+];
+
+// ===========================================================================
+
+const inicioCarregamento = performance.now();
+const R = window.RETRATO;
+const BY = BLOCOS_ALTURA;
+const BX = R ? Math.round(BLOCOS_ALTURA * R.ladoX / R.ladoY) : 1;
+const saida = document.getElementById('saida');
+const hud = document.getElementById('hud');
+const carregando = document.getElementById('carregando');
+
+const novoCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const tela = novoCanvas(1, 1);                         // cena em 2D, fora da tela
+const ctx = tela.getContext('2d');
+const mini = novoCanvas(BX, BY);                       // retrato com um pixel por bloco
+const miniCtx = mini.getContext('2d', { willReadFrequently: true });
+const relevo = novoCanvas(1, 1);                       // relevo dos blocos, a tela inteira
+const relevoCtx = relevo.getContext('2d');
+const camada = novoCanvas(1, 1);                       // relevo recortado na silhueta
+const camadaCtx = camada.getContext('2d');
+const brilhoMini = novoCanvas(BX, BY);                 // introdução: brilho, um pixel por bloco
+const brilhoMiniCtx = brilhoMini.getContext('2d');
+const brilho = novoCanvas(BX * 2, BY * 2);             // introdução: brilho borrado
+const brilhoCtx = brilho.getContext('2d');
+
+const sortear = (min, max) => min + Math.random() * (max - min);
+const limitar = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+let paleta = 0;
+let atlas;
+
+// Número pseudoaleatório fixo para cada (i, j, s).
+function ruido(i, j, s) {
+  let n = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s, 2246822519);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function hexParaRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function hslParaRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 60;
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h % 2) - 1)), m = l - c / 2;
+  const [r, g, b] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+}
+
+// --- tons: tabela de 256 valores ---------------------------------------------------
+const TONS = new Uint8ClampedArray(256);
+for (let v = 0; v < 256; v++) TONS[v] = ((v / 255 - 0.5) * CONTRASTE + 0.5) * BRILHO * 255;
+const luminancia = (px, k) => px[k] * 0.2126 + px[k + 1] * 0.7152 + px[k + 2] * 0.0722;
+
+// Desenha o quadro q da textura num retângulo de destino.
+function desenharQuadro(g, q, largura, altura) {
+  g.drawImage(atlas, (q % R.colunas) * R.ladoX, Math.floor(q / R.colunas) * R.ladoY, R.ladoX, R.ladoY,
+              0, 0, largura, altura);
+}
+
+// Distância de cada célula até a mais próxima com valor 0 (chanfro, duas passadas).
+function chanfro(d, w, h) {
+  const D = Math.SQRT2;
+  for (let l = 0; l < h; l++) {
+    for (let c = 0; c < w; c++) {
+      const k = l * w + c;
+      let v = d[k];
+      if (c > 0) v = Math.min(v, d[k - 1] + 1);
+      if (l > 0) {
+        v = Math.min(v, d[k - w] + 1);
+        if (c > 0) v = Math.min(v, d[k - w - 1] + D);
+        if (c < w - 1) v = Math.min(v, d[k - w + 1] + D);
+      }
+      d[k] = v;
+    }
+  }
+  for (let l = h - 1; l >= 0; l--) {
+    for (let c = w - 1; c >= 0; c--) {
+      const k = l * w + c;
+      let v = d[k];
+      if (c < w - 1) v = Math.min(v, d[k + 1] + 1);
+      if (l < h - 1) {
+        v = Math.min(v, d[k + w] + 1);
+        if (c < w - 1) v = Math.min(v, d[k + w + 1] + D);
+        if (c > 0) v = Math.min(v, d[k + w - 1] + D);
+      }
+      d[k] = v;
+    }
+  }
+}
+
+// --- silhueta, detalhe e profundidade de cada quadro, em blocos ----------------------
+// mascaras[q]: 1 onde há pessoa. detalhes[q]: o quanto o rosto muda de um bloco para o
+// vizinho (é o que faz a grade se subdividir dentro do rosto). dentros[q]: distância de
+// cada bloco até a beirada da silhueta (a introdução revela do centro para fora).
+const mascaras = [], detalhes = [], dentros = [];
+function calcularMascaras() {
+  const c = novoCanvas(BX, BY);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  for (let q = 0; q < R.total; q++) {
+    g.clearRect(0, 0, BX, BY);
+    desenharQuadro(g, q, BX, BY);
+    const px = g.getImageData(0, 0, BX, BY).data;
+    const m = new Uint8Array(BX * BY), lum = new Float32Array(BX * BY), det = new Uint8Array(BX * BY);
+    const dentro = new Float32Array(BX * BY);
+    for (let k = 0; k < m.length; k++) {
+      m[k] = px[k * 4 + 3] >= 128 ? 1 : 0;
+      lum[k] = m[k] ? TONS[Math.round(luminancia(px, k * 4))] : 0;
+      dentro[k] = m[k] ? 1e9 : 0;
+    }
+    for (let j = 1; j < BY - 1; j++) {
+      for (let i = 1; i < BX - 1; i++) {
+        const k = j * BX + i;
+        if (!m[k]) continue;
+        det[k] = Math.min(255, (Math.abs(lum[k + 1] - lum[k - 1]) + Math.abs(lum[k + BX] - lum[k - BX])) / 2);
+      }
+    }
+    chanfro(dentro, BX, BY);
+    mascaras.push(m);
+    detalhes.push(det);
+    dentros.push(dentro);
+  }
+}
+
+// --- geometria: a tela dividida em blocos alinhados ao retrato ------------------
+let W, H, escala, bloco, tamX, tamY, x0, y0, gx, gy, c0, l0, cols, linhas, bordas;
+let limBorda, celulaA, celulaL, raioMouse;
+
+function ajustarTamanho() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  saida.width = Math.round(innerWidth * dpr);
+  saida.height = Math.round(innerHeight * dpr);
+  W = tela.width = relevo.width = camada.width = Math.round(saida.width * SUPERAMOSTRA);
+  H = tela.height = relevo.height = camada.height = Math.round(saida.height * SUPERAMOSTRA);
+  escala = W / innerWidth;
+
+  // O tamanho do retrato sai da altura que a cabeça deve ocupar na tela.
+  bloco = Math.max(2, Math.round((ALTURA_CABECA * H / R.cabeca.altura) / BY));
+  tamX = bloco * BX;
+  tamY = bloco * BY;
+  x0 = Math.round(W / 2 - R.cabeca.centroX * tamX);
+  y0 = Math.round(CENTRO_CABECA_Y * H - R.cabeca.centroY * tamY);
+  c0 = Math.ceil(x0 / bloco);            // coluna da tela onde o retrato começa (pode ser negativa)
+  l0 = Math.ceil(y0 / bloco);
+  gx = x0 - c0 * bloco;                  // canto da grade de blocos, entre -bloco e 0
+  gy = y0 - l0 * bloco;
+  cols = Math.ceil((W - gx) / bloco);
+  linhas = Math.ceil((H - gy) / bloco);
+  bordas = new Map();
+  limBorda = LIMIARES_BORDA.map((f) => f * H / bloco);
+  celulaA = CELULA_ALTURA * H / bloco;
+  celulaL = celulaA / PROPORCAO_CELULA;
+  raioMouse = Math.max(2, RAIO_MOUSE * H / bloco);
+
+  // Relevo de um bloco: cinza neutro, luz em cima à esquerda, sombra embaixo à direita
+  // e a fresta escura. É aplicado em modo "overlay": o cinza 128 não muda nada.
+  const peca = novoCanvas(bloco, bloco);
+  const p = peca.getContext('2d');
+  p.fillStyle = 'rgb(128,128,128)';
+  p.fillRect(0, 0, bloco, bloco);
+  const f = Math.max(1, Math.round(bloco * FRESTA));
+  const grad = p.createLinearGradient(f, f, bloco, bloco);
+  grad.addColorStop(0, 'rgb(205,205,205)');
+  grad.addColorStop(0.45, 'rgb(140,140,140)');
+  grad.addColorStop(1, 'rgb(62,62,62)');
+  p.fillStyle = grad;
+  p.beginPath();
+  if (p.roundRect) p.roundRect(f, f, bloco - f, bloco - f, Math.max(1, bloco * 0.22));
+  else p.rect(f, f, bloco - f, bloco - f);
+  p.fill();
+  p.fillStyle = 'rgb(24,24,24)';
+  p.fillRect(0, 0, bloco, f);
+  p.fillRect(0, 0, f, bloco);
+  relevoCtx.clearRect(0, 0, W, H);
+  relevoCtx.save();
+  relevoCtx.translate(gx, gy);
+  relevoCtx.fillStyle = relevoCtx.createPattern(peca, 'repeat');
+  relevoCtx.fillRect(-gx, -gy, W, H);
+  relevoCtx.restore();
+
+  if (gl) gl.viewport(0, 0, saida.width, saida.height);
+}
+
+// Para cada bloco da tela: distância até a borda da silhueta, por fora ou por dentro
+// (guardada x4 num byte). Calculada uma vez por quadro.
+function campoBorda(q) {
+  if (bordas.has(q)) return bordas.get(q);
+  const m = mascaras[q];
+  const fora = new Float32Array(cols * linhas).fill(1e9);
+  const dentro = new Float32Array(cols * linhas);
+  for (let l = 0; l < linhas; l++) {
+    for (let c = 0; c < cols; c++) {
+      const i = c - c0, j = l - l0;
+      const pessoa = i >= 0 && j >= 0 && i < BX && j < BY && m[j * BX + i];
+      if (pessoa) { fora[l * cols + c] = 0; dentro[l * cols + c] = 1e9; }
+    }
+  }
+  chanfro(fora, cols, linhas);
+  chanfro(dentro, cols, linhas);
+  const b = new Uint8Array(cols * linhas);
+  for (let k = 0; k < b.length; k++) b[k] = Math.min(255, Math.round((fora[k] + dentro[k]) * 4));
+  bordas.set(q, b);
+  return b;
+}
+
+// --- aura: a grade se divide em quatro perto da silhueta e nos detalhes do rosto ----
+function menorBorda(b, c, l, lw, lh) {
+  const ci = Math.max(0, Math.floor(c)), cf = Math.min(cols, Math.ceil(c + lw));
+  const li = Math.max(0, Math.floor(l)), lf = Math.min(linhas, Math.ceil(l + lh));
+  let menor = 255;
+  for (let y = li; y < lf; y++) for (let x = ci; x < cf; x++) menor = Math.min(menor, b[y * cols + x]);
+  return menor / 4;
+}
+
+function maiorDetalhe(det, c, l, lw, lh) {
+  const ci = Math.max(0, Math.floor(c) - c0), cf = Math.min(BX, Math.ceil(c + lw) - c0);
+  const li = Math.max(0, Math.floor(l) - l0), lf = Math.min(BY, Math.ceil(l + lh) - l0);
+  let maior = 0;
+  for (let j = li; j < lf; j++) for (let i = ci; i < cf; i++) maior = Math.max(maior, det[j * BX + i]);
+  return maior;
+}
+
+function celula(b, det, c, l, lw, lh, nivel, caminho) {
+  if (nivel < limBorda.length) {
+    let divide = menorBorda(b, c, l, lw, lh) < limBorda[nivel];
+    if (!divide && nivel < LIMIARES_DETALHE.length) divide = maiorDetalhe(det, c, l, lw, lh) > LIMIARES_DETALHE[nivel];
+    if (divide) {
+      const ml = lw / 2, mh = lh / 2;
+      celula(b, det, c, l, ml, mh, nivel + 1, caminho);
+      celula(b, det, c + ml, l, ml, mh, nivel + 1, caminho);
+      celula(b, det, c, l + mh, ml, mh, nivel + 1, caminho);
+      celula(b, det, c + ml, l + mh, ml, mh, nivel + 1, caminho);
+      return;
+    }
+  }
+  caminho.rect(gx + c * bloco, gy + l * bloco, lw * bloco, lh * bloco);
+}
+
+function desenharAura(q, b, cor) {
+  const caminho = new Path2D();
+  const cInicio = c0 - Math.ceil(c0 / celulaL) * celulaL;
+  const lInicio = l0 - Math.ceil(l0 / celulaA) * celulaA;
+  for (let l = lInicio; l < linhas; l += celulaA) {
+    for (let c = cInicio; c < cols; c += celulaL) celula(b, detalhes[q], c, l, celulaL, celulaA, 0, caminho);
+  }
+  ctx.lineWidth = Math.max(1, ESPESSURA_GRADE * escala);
+  ctx.strokeStyle = `rgba(${cor[0] | 0}, ${cor[1] | 0}, ${cor[2] | 0}, ${cor[3]})`;
+  ctx.stroke(caminho);
+}
+
+// Cor da grade: verde-azulada na introdução, cinza depois.
+function corDaGrade(s) {
+  const p = limitar((s - T.estabilizar) / (T.fim - T.estabilizar));
+  return COR_GRADE_INTRO.map((v, n) => v + (COR_GRADE[n] - v) * p);
+}
+
+// --- cabeça: toca o roteiro do vídeo em loop ------------------------------------
+function quadrosDaCabeca(segundos) {
+  const n = R.roteiro.length;
+  const pos = (segundos * R.fps) % n;
+  const k = Math.floor(pos);
+  return { a: R.roteiro[k], b: R.roteiro[(k + 1) % n], fracao: pos - k, passo: k };
+}
+
+// --- faixa de interferência: atravessa, some, volta no sentido contrário --------
+const faixaEstado = { inicio: 1e9, direcao: -1 };   // -1 sobe, +1 desce
+function alturaDaFaixa(segundos) {
+  if (segundos < faixaEstado.inicio) return null;
+  const p = (segundos - faixaEstado.inicio) / TRAVESSIA_FAIXA;
+  if (p >= 1) {
+    faixaEstado.inicio = segundos + sortear(PAUSA_FAIXA_MIN, PAUSA_FAIXA_MAX);
+    faixaEstado.direcao *= -1;
+    return null;
+  }
+  const fora = 0.06;
+  const de = faixaEstado.direcao < 0 ? 1 + fora : -fora;
+  return de + faixaEstado.direcao * (1 + 2 * fora) * p;
+}
+
+// Desloca uma tira horizontal da cena para o lado (faixa e tremidas da introdução).
+function rasgar(topo, altura, forcaMax) {
+  const tira = Math.max(2, Math.round(H / 300));
+  for (let y = 0; y < altura; y += tira) {
+    const forca = Math.sin((y / altura) * Math.PI);
+    const desvio = (Math.random() - 0.5) * W * forcaMax * forca;
+    ctx.drawImage(tela, 0, topo + y, W, tira, desvio, topo + y, W, tira);
+  }
+}
+
+// --- mouse --------------------------------------------------------------------------
+const mouse = { x: -1, y: -1, vx: 0, vy: 0, t: 0, ativo: false };
+addEventListener('pointermove', (e) => {
+  let cx = (e.clientX / innerWidth) * 2 - 1, cy = (e.clientY / innerHeight) * 2 - 1;
+  if (gl) {   // a tela visível é curva: leva o ponto do mouse para o mesmo ponto da cena
+    const k = (1 + TV.curvatura * (cx * cx + cy * cy)) / (1 + 2 * TV.curvatura);
+    cx *= k; cy *= k;
+  }
+  const x = (cx * 0.5 + 0.5) * W, y = (cy * 0.5 + 0.5) * H;
+  const agora = performance.now() / 1000;
+  if (mouse.ativo && agora > mouse.t) {
+    const dt = Math.max(0.008, agora - mouse.t);
+    mouse.vx = mouse.vx * 0.35 + ((x - mouse.x) / dt) * 0.65;
+    mouse.vy = mouse.vy * 0.35 + ((y - mouse.y) / dt) * 0.65;
+    const v = Math.hypot(mouse.vx, mouse.vy), max = VELOCIDADE_MAX * H;
+    if (v > max) { mouse.vx *= max / v; mouse.vy *= max / v; }
+  }
+  mouse.x = x; mouse.y = y; mouse.t = agora; mouse.ativo = true;
+});
+document.addEventListener('pointerleave', () => { mouse.ativo = false; });
+addEventListener('keydown', (e) => {
+  if (e.key >= '1' && e.key <= String(PALETAS.length)) paleta = Number(e.key) - 1;
+  if (e.key === 'r' || e.key === 'R') comecarIntro(performance.now() / 1000);
+});
+
+// --- blocos empurrados pelo mouse ----------------------------------------------------
+// Cada bloco do retrato tem um deslocamento (ox, oy) e uma velocidade (vx, vy), em blocos.
+// O mouse puxa a velocidade dos blocos ao alcance para a dele e os joga para os lados;
+// uma mola com freio traz cada um de volta.
+const ox = new Float32Array(BX * BY), oy = new Float32Array(BX * BY);
+const vx = new Float32Array(BX * BY), vy = new Float32Array(BX * BY);
+const rigidez = new Float32Array(BX * BY);
+for (let k = 0; k < rigidez.length; k++) {
+  rigidez[k] = MOLA * (1 - VARIACAO_MOLA + VARIACAO_MOLA * 2 * ruido(k % BX, Math.floor(k / BX), 5));
+}
+
+function moverBlocos(dt, ativa) {
+  const mx = (mouse.x - x0) / bloco, my = (mouse.y - y0) / bloco;
+  const mvx = mouse.vx / bloco, mvy = mouse.vy / bloco;
+  const vel = Math.hypot(mvx, mvy);
+  const empurra = ativa && mouse.ativo && vel > 1.5;
+  mouse.vx *= Math.exp(-8 * dt);   // mouse parado deixa de empurrar
+  mouse.vy *= Math.exp(-8 * dt);
+  const raio = raioMouse, raio2 = raio * raio;
+  const freio = Math.exp(-FREIO * dt);
+  const pegada = Math.min(1, dt * 16);
+  const iMin = empurra ? Math.max(0, Math.floor(mx - raio * 3)) : 0, iMax = empurra ? Math.min(BX, Math.ceil(mx + raio * 3)) : 0;
+  for (let k = 0; k < ox.length; k++) {
+    let x = ox[k], y = oy[k], u = vx[k], w = vy[k];
+    if (empurra) {
+      const i = k % BX;
+      if (i >= iMin && i < iMax) {
+        const dx = i + 0.5 + x - mx, dy = (k - i) / BX + 0.5 + y - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < raio2) {
+          const d = Math.sqrt(d2) + 1e-3, f = 1 - d / raio, ff = f * f;
+          // de que lado do rastro o bloco está: joga para esse lado, de lado ao movimento
+          const lado = (dx * mvy - dy * mvx) >= 0 ? 1 : -1;
+          const alvoX = mvx * ARRASTO + (dx / d) * vel * ESPALHAR * 0.5 + (mvy / vel) * lado * vel * ESPALHAR * 0.5;
+          const alvoY = mvy * ARRASTO + (dy / d) * vel * ESPALHAR * 0.5 - (mvx / vel) * lado * vel * ESPALHAR * 0.5;
+          u += (alvoX - u) * ff * pegada;
+          w += (alvoY - w) * ff * pegada;
+        }
+      }
+    }
+    if (x === 0 && y === 0 && u === 0 && w === 0) continue;
+    u = (u - x * rigidez[k] * dt) * freio;
+    w = (w - y * rigidez[k] * dt) * freio;
+    x += u * dt;
+    y += w * dt;
+    if (Math.abs(x) < 0.03 && Math.abs(y) < 0.03 && Math.abs(u) < 0.1 && Math.abs(w) < 0.1) x = y = u = w = 0;
+    ox[k] = x; oy[k] = y; vx[k] = u; vy[k] = w;
+  }
+}
+
+// --- introdução --------------------------------------------------------------------
+let inicioIntro = 1e9;
+function comecarIntro(segundos) {
+  inicioIntro = segundos;
+  faixaEstado.inicio = segundos + T.fim + 0.6;
+  faixaEstado.direcao = -1;
+  ox.fill(0); oy.fill(0); vx.fill(0); vy.fill(0);
+}
+
+function nomeDaFase(s) {
+  if (s < 0) return 'carregando';
+  if (s < T.surgir) return 'surgindo';
+  if (s < T.brilho) return 'grade';
+  if (s < T.corpo) return 'cabeça';
+  if (s < T.estabilizar) return 'corpo';
+  if (s < T.fim) return 'estabilizando';
+  return '';
+}
+
+// Quando cada bloco acende (tg) e quando vira retrato (tp), em segundos de introdução.
+// Cabeça: acende primeiro onde o rosto é mais claro; o retrato aparece do centro para fora.
+// Pescoço e ombros: o brilho desce a partir do pescoço; a beirada fica por último.
+const linhaPescoco = R ? Math.round((R.cabeca.centroY + R.cabeca.altura / 2) * BY) : 0;
+const centroBX = R ? R.cabeca.centroX * BX : 0;
+const fundoCabeca = R ? 0.3 * R.cabeca.altura * BY : 1;
+const alcanceCorpo = R ? Math.hypot(Math.max(centroBX, BX - centroBX), BY - linhaPescoco) : 1;
+function temposDoBloco(i, j, profundidade, claro) {
+  if (j < linhaPescoco) {
+    const centro = limitar(profundidade / fundoCabeca);
+    const tg = T.brilho + 0.06 * (1 - claro) + 0.03 * (1 - centro);
+    const tp = T.retrato + T.bordaCabeca * Math.pow(1 - centro, 2.2);
+    return [tg, tp];
+  }
+  const o = limitar(Math.hypot(i - centroBX, j - linhaPescoco) / alcanceCorpo);
+  const tg = T.corpo + T.descer * o;
+  const borda = limitar(profundidade / 4);
+  const tp = tg + 0.13 + T.bordaCorpo * Math.pow(1 - borda, 2);
+  return [tg, tp];
+}
+
+// --- retrato: tons, introdução e blocos soltos ---------------------------------------
+// Aplica os tons, esconde o que a introdução ainda não revelou, monta o brilho da
+// introdução e tira do lugar os blocos empurrados (que são desenhados depois, soltos).
+function prepararRetrato(q, s, soltos) {
+  const imagem = miniCtx.getImageData(0, 0, BX, BY);
+  const px = imagem.data;
+  const intro = s < T.estabilizar;
+  let brilhoImg = null, bp = null;
+  if (intro) { brilhoImg = brilhoMiniCtx.createImageData(BX, BY); bp = brilhoImg.data; }
+  const dentro = dentros[q];
+  for (let j = 0; j < BY; j++) {
+    for (let i = 0; i < BX; i++) {
+      const k = j * BX + i, k4 = k * 4;
+      const alfa = px[k4 + 3];
+      if (alfa === 0) continue;
+      const l = TONS[Math.round(luminancia(px, k4))];
+      px[k4] = px[k4 + 1] = px[k4 + 2] = l;
+      if (intro) {
+        const [tg, tp] = temposDoBloco(i, j, dentro[k], l / 255);
+        const aceso = limitar((s - tg) / 0.06) * (1 - limitar((s - tp) / 0.07));
+        px[k4 + 3] = alfa * limitar((s - tp) / 0.07);
+        if (aceso > 0) {
+          const v = 0.7 + 0.35 * (l / 255);
+          bp[k4] = COR_BRILHO[0] * v; bp[k4 + 1] = COR_BRILHO[1] * v; bp[k4 + 2] = COR_BRILHO[2] * v;
+          bp[k4 + 3] = alfa * aceso;
+        }
+      }
+      if ((ox[k] !== 0 || oy[k] !== 0) && px[k4 + 3] > 0 && ox[k] * ox[k] + oy[k] * oy[k] + (vx[k] * vx[k] + vy[k] * vy[k]) * 0.004 > 0.12) {
+        soltos.push(k, l, px[k4 + 3]);
+        px[k4 + 3] = 0;   // o lugar dele fica vazio e mostra a grade
+      }
+    }
+  }
+  miniCtx.putImageData(imagem, 0, 0);
+  return brilhoImg;
+}
+
+// Blocos soltos: inclinados, com a cor furta-cor e uma quina brilhante do lado do movimento.
+function desenharSoltos(soltos, luz) {
+  const f = Math.max(1, Math.round(bloco * FRESTA)), lado = bloco - f;
+  for (let n = 0; n < soltos.length; n += 3) {
+    const k = soltos[n], l = soltos[n + 1] / 255, a = soltos[n + 2] / 255;
+    const i = k % BX, j = (k - i) / BX;
+    const u = vx[k], w = vy[k];
+    const incl = limitar(Math.hypot(u, w) / 25 + Math.hypot(ox[k], oy[k]) / 6);
+    const ang = Math.atan2(w, u);
+    const tom = 182 + 38 * Math.sin(ang * 2 + ruido(i, j, 7) * 6.283);   // ciano, puxando para verde e azul
+    const [hr, hg, hb] = hslParaRgb(tom, 0.8, 0.42 + 0.28 * l);
+    const mistura = 0.4 + 0.55 * incl;
+    const r = luz[0] * l * (1 - mistura) + hr * mistura;
+    const g = luz[1] * l * (1 - mistura) + hg * mistura;
+    const b = luz[2] * l * (1 - mistura) + hb * mistura;
+    const sx = x0 + (i + ox[k]) * bloco + f, sy = y0 + (j + oy[k]) * bloco + f;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+    ctx.fillRect(sx, sy, lado, lado);
+    if (incl > 0.12) {
+      const [qr, qg, qb] = hslParaRgb(tom - 70 + 140 * ruido(i, j, 9), 0.95, 0.62 + 0.25 * l);
+      ctx.globalAlpha = a * incl;
+      ctx.fillStyle = `rgb(${qr | 0},${qg | 0},${qb | 0})`;
+      const e = Math.max(1, Math.round(lado * 0.35));
+      if (Math.abs(u) > Math.abs(w)) ctx.fillRect(u > 0 ? sx + lado - e : sx, sy, e, lado);
+      else ctx.fillRect(sx, w > 0 ? sy + lado - e : sy, lado, e);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Brilho da introdução: o retrato estourado em ciano, borrado, somado à cena.
+function desenharBrilho(img) {
+  brilhoMiniCtx.putImageData(img, 0, 0);
+  brilhoCtx.clearRect(0, 0, brilho.width, brilho.height);
+  brilhoCtx.filter = 'blur(1px)';
+  brilhoCtx.imageSmoothingEnabled = true;
+  brilhoCtx.drawImage(brilhoMini, 0, 0, brilho.width, brilho.height);
+  brilhoCtx.filter = 'none';
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(brilho, x0, y0, tamX, tamY);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// --- WebGL: TV antiga por cima de tudo -----------------------------------------
+const gl = saida.getContext('webgl', { alpha: false, antialias: false });
+let textura, u = {};
+function prepararTV() {
+  const vs = `attribute vec2 p; varying vec2 v; void main(){ v = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
+  const fs = `
+    precision mediump float;
+    varying vec2 v;
+    uniform sampler2D cena;
+    uniform vec2 res;
+    uniform float tempo, curvatura, aberracao, linhas, fosforo, ruidoForca, vinheta, tremor, tranco, ganho;
+    float h(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      vec2 c = v * 2.0 - 1.0;
+      vec2 cc = c * (1.0 + curvatura * dot(c, c)) / (1.0 + 2.0 * curvatura);   // tela curva, cantos dentro da cena
+      vec2 uv = cc * 0.5 + 0.5;
+      uv.y += tranco;
+      float linha = floor(uv.y * res.y / 2.0);
+      uv.x += (h(vec2(linha, floor(tempo * 30.0))) - 0.5) * tremor;
+      vec2 desvio = cc * aberracao;
+      vec3 cor = vec3(texture2D(cena, uv + desvio).r, texture2D(cena, uv).g, texture2D(cena, uv - desvio).b);
+      vec2 px = 1.0 / res;
+      vec3 brilho = texture2D(cena, uv + vec2(px.x * 2.0, 0.0)).rgb + texture2D(cena, uv - vec2(px.x * 2.0, 0.0)).rgb
+                  + texture2D(cena, uv + vec2(0.0, px.y * 2.0)).rgb + texture2D(cena, uv - vec2(0.0, px.y * 2.0)).rgb;
+      cor += brilho * 0.06;
+      cor *= ganho;
+      float s = 0.5 + 0.5 * sin(gl_FragCoord.y * 3.14159 / 1.5);
+      cor *= mix(1.0, s, linhas);
+      float m = mod(gl_FragCoord.x, 3.0);
+      vec3 mascara = m < 1.0 ? vec3(1.0, 0.8, 0.8) : (m < 2.0 ? vec3(0.8, 1.0, 0.8) : vec3(0.8, 0.8, 1.0));
+      cor *= mix(vec3(1.0), mascara, fosforo);
+      cor += (h(gl_FragCoord.xy + fract(tempo * 7.31) * 100.0) - 0.5) * ruidoForca;
+      cor *= 1.0 - vinheta * dot(c, c) * 0.5;
+      cor *= 0.96 + 0.04 * h(vec2(floor(tempo * 24.0), 7.0));
+      cor *= 1.0 + tranco * 12.0;
+      gl_FragColor = vec4(cor, 1.0);
+    }`;
+  const compilar = (tipo, src) => {
+    const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const programa = gl.createProgram();
+  gl.attachShader(programa, compilar(gl.VERTEX_SHADER, vs));
+  gl.attachShader(programa, compilar(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(programa);
+  gl.useProgram(programa);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(programa, 'p');
+  gl.enableVertexAttribArray(p);
+  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  textura = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, textura);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  for (const nome of ['res', 'tempo', 'curvatura', 'aberracao', 'linhas', 'fosforo', 'ruidoForca', 'vinheta', 'tremor', 'tranco', 'ganho']) {
+    u[nome] = gl.getUniformLocation(programa, nome);
+  }
+}
+
+let proximoTranco = sortear(...TRANCO_INTERVALO);
+function aplicarTV(segundos, tremorExtra) {
+  let tranco = 0;
+  if (segundos > proximoTranco) {
+    if (segundos < proximoTranco + TRANCO_DURACAO) tranco = 0.012;
+    else proximoTranco = segundos + sortear(...TRANCO_INTERVALO);
+  }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tela);
+  gl.uniform2f(u.res, saida.width, saida.height);
+  gl.uniform1f(u.tempo, segundos);
+  gl.uniform1f(u.curvatura, TV.curvatura);
+  gl.uniform1f(u.aberracao, TV.aberracao);
+  gl.uniform1f(u.linhas, TV.linhas);
+  gl.uniform1f(u.fosforo, TV.fosforo);
+  gl.uniform1f(u.ruidoForca, TV.ruido);
+  gl.uniform1f(u.vinheta, TV.vinheta);
+  gl.uniform1f(u.tremor, TV.tremor * (1 + tremorExtra));
+  gl.uniform1f(u.tranco, tranco);
+  gl.uniform1f(u.ganho, TV.ganho);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+// --- quadro a quadro --------------------------------------------------------------
+let anterior = 0;
+function desenhar(agora) {
+  const segundos = agora / 1000;
+  const dt = Math.min(0.05, Math.max(0, segundos - anterior));
+  anterior = segundos;
+  const p = PALETAS[paleta];
+  const s = segundos - inicioIntro;                     // segundos desde o fim do LOADING
+  const cab = quadrosDaCabeca(Math.max(0, s - T.brilho)); // a cabeça só gira quando o brilho nasce
+  const principal = cab.fracao < 0.5 ? cab.a : cab.b;   // quadro que manda na aura
+  const b = campoBorda(principal);
+
+  // 1. Fundo e grade com a aura.
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = p.fundo;
+  ctx.fillRect(0, 0, W, H);
+  desenharAura(principal, b, corDaGrade(s));
+
+  // 2. Retrato: os dois quadros vizinhos, tons, introdução, blocos soltos e ampliação sem suavizar.
+  moverBlocos(dt, s > T.estabilizar);
+  const soltos = [];
+  let imgBrilho = null;
+  if (s > T.brilho - 0.05) {
+    miniCtx.clearRect(0, 0, BX, BY);
+    for (const [q, alfa] of [[cab.a, 1], [cab.b, cab.fracao]]) {
+      if (alfa <= 0) continue;
+      miniCtx.globalAlpha = alfa;
+      desenharQuadro(miniCtx, q, BX, BY);
+    }
+    miniCtx.globalAlpha = 1;
+    imgBrilho = prepararRetrato(principal, s, soltos);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(mini, x0, y0, tamX, tamY);
+  }
+
+  // 3. A cor da paleta tinge tudo de uma vez.
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = p.luz;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over';
+
+  // 4. Relevo dos blocos, só sobre o retrato.
+  if (s > T.retrato - 0.05) {
+    const rx = Math.max(0, x0), ry = Math.max(0, y0);
+    const rw = Math.min(W, x0 + tamX) - rx, rh = Math.min(H, y0 + tamY) - ry;
+    camadaCtx.globalCompositeOperation = 'source-over';
+    camadaCtx.clearRect(rx, ry, rw, rh);
+    camadaCtx.imageSmoothingEnabled = false;
+    camadaCtx.drawImage(mini, x0, y0, tamX, tamY);
+    camadaCtx.globalCompositeOperation = 'source-in';
+    camadaCtx.drawImage(relevo, rx, ry, rw, rh, rx, ry, rw, rh);
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.globalAlpha = RELEVO;
+    ctx.drawImage(camada, rx, ry, rw, rh, rx, ry, rw, rh);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // 5. Blocos empurrados pelo mouse.
+  if (soltos.length) desenharSoltos(soltos, hexParaRgb(p.luz));
+
+  // 6. Introdução: brilho ciano.
+  if (imgBrilho) desenharBrilho(imgBrilho);
+
+  // 7. Faixa de interferência e, no fim da introdução, a TV "pegando".
+  const alturaFaixa = alturaDaFaixa(segundos);
+  if (alturaFaixa !== null) rasgar(Math.round(alturaFaixa * H - H * 0.035), H * 0.07, 0.04);
+  const estabilizando = s > T.estabilizar - 0.1 && s < T.fim;
+  if (estabilizando) {
+    for (let n = 0; n < 3; n++) if (Math.random() < 0.5) rasgar(Math.random() * H * (n === 0 ? 0.15 : 1), H * 0.012, 0.05);
+    if (Math.random() < 0.3) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // 8. A cena surge do preto quando o LOADING some.
+  const surgir = limitar(s / T.surgir);
+  if (surgir < 1) {
+    ctx.fillStyle = `rgba(0,0,0,${1 - surgir})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 9. TV antiga.
+  if (gl) aplicarTV(segundos, estabilizando ? 5 : 0);
+
+  const fase = nomeDaFase(s);
+  hud.textContent = (fase ? 'introdução: ' + fase + '  ·  ' : '') +
+    'quadro ' + String(cab.passo + 1).padStart(3, '0') + '/' + R.roteiro.length +
+    '  ·  paleta ' + (paleta + 1) + ' (' + p.nome + ')  ·  teclas 1 a ' + PALETAS.length + '  ·  R repete a introdução';
+
+  requestAnimationFrame(desenhar);
+}
+
+// --- início -------------------------------------------------------------------------
+if (!R) {
+  carregando.querySelector('span').textContent = 'FALTA retrato-dados.js';
+} else {
+  if (gl) {
+    prepararTV();
+  } else {
+    saida.replaceWith(tela);   // sem WebGL: mostra a cena 2D direto, sem a TV antiga
+    tela.id = 'saida';
+  }
+  carregando.style.setProperty('--duracao', CARREGAMENTO_MINIMO + 's');
+  addEventListener('resize', ajustarTamanho);
+  ajustarTamanho();
+  atlas = new Image();
+  atlas.onload = () => {
+    calcularMascaras();
+    const espera = Math.max(0, CARREGAMENTO_MINIMO * 1000 - (performance.now() - inicioCarregamento));
+    setTimeout(() => {
+      carregando.classList.add('saindo');      // o LOADING some junto com a cena surgindo
+      comecarIntro(performance.now() / 1000);
+      setTimeout(() => carregando.remove(), 300);
+    }, espera);
+    requestAnimationFrame(desenhar);
+  };
+  atlas.src = R.atlas;
+}
+</script>
+</body>
+</html>

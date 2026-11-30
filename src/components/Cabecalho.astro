@@ -1,0 +1,12 @@
+---
+// Cabeçalho (B1), no arranjo da referência: o nome no topo à esquerda e, à
+// direita, o link de contato ao lado do botão MENU (src/components/Menu.astro).
+// Fica igual entre as páginas (transition:persist). Os links levam às seções
+// pelo mesmo caminho do menu (data-secao-alvo, src/scripts/menu.js).
+import Embaralhado from './Embaralhado.astro';
+---
+
+<header class="cabecalho" transition:persist="cabecalho">
+  <a class="cabecalho__nome" href="/" data-secao-alvo="hero"><Embaralhado texto="Braga" /></a>
+  <a class="cabecalho__contato" href="/#pilulas" data-secao-alvo="pilulas"><Embaralhado texto="Vamos conversar" /></a>
+</header>

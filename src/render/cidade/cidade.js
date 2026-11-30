@@ -1,0 +1,456 @@
+// A cidade da queda (B7), copiada do site original (Dominik Fojcik, lido com a
+// permissão do autor; material/medicao/b6-original-dados.md, "Cidade"). O
+// bloco é o mesmo prédio de lá ("LOW POLY - ASIAN TOWER BLOCK", de
+// Colin.Greenall, CC BY 4.0, crédito na página de créditos), deitado
+// (tools/bloco_cidade.py, public/cidade/bloco.glb).
+//
+// Como lá:
+// - Os blocos formam duas paredes, uma de frente para a outra, com a rua no
+//   meio (FILAS): colunas ao longo de x, andares ao longo de y. Cada bloco tem
+//   um tamanho um pouco diferente e um giro de 0° ou ±90° no próprio eixo.
+// - O grupo é posto para a câmera ver do OLHO dele, numa escala de 0,1. A
+//   câmera fica parada; a cidade é que anda: primeiro desliza ao longo da rua
+//   (a queda) e depois avança na direção do olhar, enquanto rola um quarto de
+//   volta (AVANCO e ROLAR).
+// - No fim, um portal se abre na rua, à frente, e a câmera avança até ele
+//   cobrir a tela (PORTAL). Lá ele mostra a cena seguinte; aqui, a chuva de
+//   código (transicoes/codigo.js), de onde o despertar continua.
+// - A rua se torce ao longe (TORCAO), mais e mais conforme se avança, e os
+//   blocos de cada parede vão e vêm devagar (DERIVA).
+// - Névoa por distância, céu e névoa que escurecem até a noite (NOITE), e as
+//   janelas acendendo uma a uma, piscando, quando escurece.
+// Nosso: as cores, que vêm da paleta da seção (as do original, com a mesma
+// claridade e o tom do nosso tema), e o que não dá para copiar (o mapa de
+// sombra de contato que ele assou no bloco).
+
+import * as THREE from 'three/webgpu';
+import {
+  Fn,
+  float,
+  vec2,
+  vec3,
+  uniform,
+  positionLocal,
+  normalLocal,
+  attribute,
+  mx_noise_float,
+  smoothstep,
+  step,
+  cos,
+  sin,
+  mix,
+  uv,
+  texture,
+  abs,
+  floor,
+  min,
+  hash,
+  fwidth,
+  remapClamp,
+  varyingProperty,
+  lights,
+  screenUV,
+} from 'three/tsl';
+import { telaDaBusca } from '../pos/lente.js';
+import { corDoCodigo, avancarCodigo, DENSIDADE_DO_PORTAL } from '../transicoes/codigo.js';
+
+// Unidades do original (a cena = × OLHO.escala).
+const COLUNA = 14.044;
+const ANDAR = 13.435;
+const FUNDO = 26.8015;
+const FILAS = [25.401, -25.401];
+const GRADE = { acima: 16, abaixo: 20, andares: 24 };
+const VARIA = 0.25; // quanto o tamanho de cada bloco varia
+const PIVO = 6.7175; // a altura do eixo em que cada bloco gira
+const RAIO_BLOCO = Math.hypot(COLUNA, ANDAR, FUNDO) / 2;
+const OLHO = { olho: [-48, 4, 0], frente: [0.45, 1.5, 0], cima: [-1.5, 0.45, 0], escala: 0.1 };
+const APERTO = 0.35; // o quanto a torção estreita a rua
+const DERIVA = 13.18;
+const NEVOA = { inicio: 45, fim: 340 };
+const TORCAO = { quanto: -Math.PI, fundo: 430, de: 0.24, ate: 1 };
+const NOITE = [0.2, 0.68];
+const AVANCO = { de: 0.45, ate: 1, distancia: 10 };
+const ROLAR = { de: 0.45, ate: 0.9, angulo: Math.PI / 2 };
+const AMORTECER = 5.66;
+// O portal do fim (o "ue" do original). Fica a "fundo" da origem, atravessando
+// a rua de parede a parede (a altura), e se abre de abre[0] a abre[1]: a
+// largura vai de 0 a "proporcao" da altura (out cubic). A câmera passa a
+// avançar em "avanco" e, em "fim", o portal cobre a tela ("sobra" 1: na
+// medida). O avanço mistura a trilha normal com a que cobre, com o peso
+// m^entra / (m^entra + (1 − m)^sai). O quadro final também acerta o giro (o
+// "rollFrom" de lá).
+const PORTAL = { abre: [0.63, 0.9], avanco: 0.56, entra: 2, sai: 1.5, sobra: 1, fim: 1, fundo: 105, proporcao: 4 / 3 };
+// Os cantos do portal, em frações da meia largura e da meia altura.
+const CANTOS = [
+  [-1, 1],
+  [1, 1],
+  [1, -1],
+  [-1, -1],
+];
+
+const limitar = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
+const trecho = (v, a, b) => limitar((v - a) / (b - a));
+const suaveSeno = (v) => -(Math.cos(Math.PI * v) - 1) / 2;
+const degrau = (v, a, b) => {
+  const x = trecho(v, a, b);
+  return x * x * (3 - 2 * x);
+};
+const sorteio = (s, e) => {
+  const t = Math.sin(s * 12.9898 + e) * 43758.5453;
+  return t - Math.floor(t);
+};
+
+// O avanço na direção do olhar (xo) e o deslize ao longo da rua (os).
+function avanco(s) {
+  const o = trecho(s, AVANCO.de, AVANCO.ate);
+  return (AVANCO.ate - AVANCO.de) * (o ** 3 - o ** 4 / 2) + Math.max(s - AVANCO.ate, 0);
+}
+const deslize = (s) => s - avanco(s);
+const progressoTorcao = (s) => suaveSeno(trecho(s, TORCAO.de, TORCAO.ate));
+
+// Os eixos da rua: a origem (o olho), o eixo (para onde se olha), o "através"
+// (para cima na tela) e o lado; a rua desce ao longo de −x.
+const origem = new THREE.Vector3(...OLHO.olho);
+const eixo = new THREE.Vector3(...OLHO.frente).normalize();
+const atraves = new THREE.Vector3(...OLHO.cima).projectOnPlane(eixo).normalize();
+const lado = eixo.clone().cross(atraves);
+const RUA = new THREE.Vector3(-1, 0, 0).divideScalar(OLHO.escala);
+
+// A torção de um ponto (no lugar), com o progresso dela (St do original).
+const ate = new THREE.Vector3();
+function torcer(p, progresso) {
+  ate.subVectors(p, origem);
+  const n = ate.dot(eixo);
+  const r = ate.dot(atraves);
+  const a = ate.dot(lado);
+  const i = limitar(n / TORCAO.fundo) * progresso;
+  const c = i * TORCAO.quanto;
+  const l = a * (1 - i * APERTO);
+  return p
+    .copy(origem)
+    .addScaledVector(eixo, n)
+    .addScaledVector(atraves, r * Math.cos(c) - l * Math.sin(c))
+    .addScaledVector(lado, r * Math.sin(c) + l * Math.cos(c));
+}
+
+// A matriz do bloco s (Um do original).
+function matrizDoBloco(s) {
+  const colunas = GRADE.acima + GRADE.abaixo;
+  const fila = s % FILAS.length;
+  const coluna = (Math.floor(s / FILAS.length) % colunas) - GRADE.acima;
+  const andar = Math.floor(s / (FILAS.length * colunas));
+  const tamanho = 1 + (sorteio(s, 78.233) - 0.5) * VARIA;
+  const giro = Math.floor(sorteio(s, 0) * 3);
+  const m = new THREE.Matrix4().makeTranslation((coluna + 0.5) * COLUNA, andar * ANDAR, FILAS[fila]);
+  m.multiply(new THREE.Matrix4().makeRotationY(fila >= FILAS.length / 2 ? Math.PI : 0));
+  m.multiply(
+    new THREE.Matrix4()
+      .makeTranslation(0, PIVO, 0)
+      .multiply(new THREE.Matrix4().makeRotationZ((giro - 1) * (Math.PI / 2)))
+      .multiply(new THREE.Matrix4().makeScale(tamanho, tamanho, tamanho))
+      .multiply(new THREE.Matrix4().makeTranslation(0, -PIVO, 0)),
+  );
+  return { matriz: m, tamanho };
+}
+
+// O grupo posto para a câmera (na origem, olhando para −z) ver do OLHO.
+const colocacao = (() => {
+  const olho = new THREE.Vector3(...OLHO.olho);
+  const olhar = new THREE.Matrix4().lookAt(olho, olho.clone().add(new THREE.Vector3(...OLHO.frente)), new THREE.Vector3(...OLHO.cima)).setPosition(olho);
+  return new THREE.Matrix4().makeScale(OLHO.escala, OLHO.escala, OLHO.escala).multiply(olhar.invert());
+})();
+
+// O movimento: o giro (rolar) e o avanço, no espaço da câmera. "cobre": o
+// avanço que, no fim, deixa o portal cobrindo a tela (avancoQueCobre).
+const movimento = new THREE.Matrix4();
+function matrizDoMovimento(viagem, angulo, saida, cobre = 0) {
+  const d = AVANCO.distancia;
+  const m = trecho(viagem, PORTAL.avanco, PORTAL.fim);
+  const peso = m ** PORTAL.entra / (m ** PORTAL.entra + (1 - m) ** PORTAL.sai);
+  const p = THREE.MathUtils.lerp(avanco(viagem) * d, avanco(PORTAL.fim) * d + cobre, peso);
+  const g = angulo * degrau(viagem, ROLAR.de, ROLAR.ate);
+  movimento.makeRotationZ(g).setPosition(0, 0, p);
+  return saida.multiplyMatrices(movimento, colocacao);
+}
+
+// O quadro do portal na viagem v (frameFrom do original): no meio da rua, a
+// PORTAL.fundo da origem, andando com a rua e torcido com ela; y aponta para a
+// parede, z para o fundo. Devolve a meia altura (do meio à parede).
+const centroPortal = new THREE.Vector3();
+const paredePortal = new THREE.Vector3();
+const ladoPortal = new THREE.Vector3();
+function quadroDoPortal(v, saida) {
+  const progresso = progressoTorcao(v);
+  const n = (deslize(v) - deslize(PORTAL.fim)) * AVANCO.distancia;
+  centroPortal.copy(origem).addScaledVector(eixo, PORTAL.fundo).addScaledVector(RUA, n);
+  paredePortal.copy(centroPortal).addScaledVector(lado, FILAS[0] - FUNDO / 2);
+  torcer(centroPortal, progresso);
+  torcer(paredePortal, progresso).sub(centroPortal);
+  const meiaAltura = paredePortal.length();
+  paredePortal.normalize();
+  ladoPortal.crossVectors(paredePortal, eixo);
+  saida.makeBasis(ladoPortal, paredePortal, eixo).setPosition(centroPortal);
+  return meiaAltura;
+}
+
+// O avanço a mais que, no fim, põe o portal na medida da tela, já girado
+// (coverDollyFrom do original). A câmera fica na origem.
+const auxiliar = new THREE.Matrix4();
+function avancoQueCobre(meiaAltura, quadroFinal, angulo, camera) {
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const l = matrizDoMovimento(PORTAL.fim, angulo, auxiliar).multiply(quadroFinal).elements;
+  const u = Math.hypot(l[0], l[1]);
+  const [d, m, , , h, p] = l.map((v) => Math.abs(v) / u);
+  const g = Math.max((camera.aspect * d + m) / PORTAL.proporcao, camera.aspect * h + p);
+  const x = (meiaAltura * u) / (t * g * PORTAL.sobra);
+  return -l[14] - x;
+}
+
+// O giro que deixa a rua de pé no fim (rollFrom do original).
+function anguloDoGiro(quadroFinal) {
+  const m = matrizDoMovimento(PORTAL.fim, ROLAR.angulo, new THREE.Matrix4()).multiply(quadroFinal).elements;
+  const sinal = Math.sign(ROLAR.angulo) || 1;
+  const n = ROLAR.angulo - Math.atan(m[1] / m[0]);
+  return Math.sign(n) === sinal ? n : n + sinal * Math.PI;
+}
+
+// A mesma claridade da cor do original, no tom de uma cor nossa.
+function tingir(original, tom, saida = new THREE.Color()) {
+  const claridade = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const alvo = claridade(new THREE.Color(...original));
+  saida.copy(tom);
+  return saida.multiplyScalar(alvo / Math.max(claridade(tom), 1e-6));
+}
+
+export function criarCidade(modelo) {
+  const grupo = new THREE.Group();
+  grupo.matrixAutoUpdate = false;
+  const malhaOriginal = modelo?.scene?.getObjectByProperty('isMesh', true);
+  if (!malhaOriginal) return null;
+
+  const total = (GRADE.acima + GRADE.abaixo) * FILAS.length * GRADE.andares;
+  const blocos = Array.from({ length: total }, (_, s) => {
+    const { matriz, tamanho } = matrizDoBloco(s);
+    const centro = new THREE.Vector3(0, PIVO, 0).applyMatrix4(matriz);
+    return { matriz, centro, raio: RAIO_BLOCO * tamanho };
+  });
+
+  const viagem = uniform(0);
+  const relogio = uniform(0);
+  const noite = uniform(0);
+  const deslizeRua = uniform(0);
+  const corJanela = uniform(new THREE.Color());
+
+  // Cada cópia guarda o número do bloco (a deriva e as janelas dependem dele).
+  const geometria = malhaOriginal.geometry.clone();
+  const numeros = new THREE.InstancedBufferAttribute(new Float32Array(total), 1);
+  geometria.setAttribute('bloco', numeros);
+  const bloco = attribute('bloco', 'float');
+
+  // A posição: a cópia no lugar dela, o deslize ao longo da rua, a deriva de
+  // cada parede, e a torção (vh do original), que também vira a normal.
+  const semTorcer = varyingProperty('vec3', 'vPosicaoSemTorcer');
+  const normalSemTorcer = varyingProperty('vec3', 'vNormalSemTorcer');
+  const vOrigem = vec3(...origem.toArray());
+  const vEixo = vec3(...eixo.toArray());
+  const vAtraves = vec3(...atraves.toArray());
+  const vLado = vec3(...lado.toArray());
+  const quantoTorce = remapClamp(viagem, TORCAO.de, TORCAO.ate).mul(Math.PI).cos().oneMinus().mul(0.5);
+  const fila = bloco.mod(FILAS.length).sub((FILAS.length - 1) / 2).sign();
+  const onda = mx_noise_float(vec2(bloco.mul(0.93), relogio.mul(0.25)));
+  const posicao = Fn(() => {
+    const s = positionLocal
+      .add(vec3(...RUA.toArray()).mul(deslizeRua))
+      .add(vec3(0, 0, fila.mul(onda).mul(DERIVA).mul(viagem)))
+      .toVar();
+    const t = normalLocal.toVar();
+    const e = s.sub(vOrigem).toVar();
+    const o = e.dot(vEixo).toVar();
+    const n = o.div(TORCAO.fundo).toVar();
+    const r = n.clamp(0, 1).mul(quantoTorce).toVar();
+    const a = step(0, n).mul(step(n, 1)).mul(quantoTorce).div(TORCAO.fundo);
+    const i = r.mul(APERTO).oneMinus().toVar();
+    const c = r.mul(TORCAO.quanto).toVar();
+    const cs = cos(c).toVar();
+    const sn = sin(c).toVar();
+    const girar = (v) => vec2(cs.mul(v.x).sub(sn.mul(v.y)), sn.mul(v.x).add(cs.mul(v.y)));
+    const m = vec2(e.dot(vAtraves), e.dot(vLado)).toVar();
+    const h = vec2(t.dot(vAtraves), t.dot(vLado)).toVar();
+    const p = a.mul(
+      float(TORCAO.quanto).mul(m.y).mul(i.mul(i)).mul(h.x).add(m.y.mul(APERTO).sub(float(TORCAO.quanto).mul(m.x)).mul(h.y)),
+    );
+    semTorcer.assign(s);
+    normalSemTorcer.assign(t);
+    const hn = girar(h.mul(vec2(i, 1)));
+    normalLocal.assign(vEixo.mul(t.dot(vEixo).mul(i).add(p)).add(vAtraves.mul(hn.x)).add(vLado.mul(hn.y)).normalize());
+    const mn = girar(m.mul(vec2(1, i)));
+    return vOrigem.add(vEixo.mul(o)).add(vAtraves.mul(mn.x)).add(vLado.mul(mn.y));
+  })();
+
+  // A luz de contato (o Dh do original): as faces viradas para a rua claras,
+  // as que ficam fundas entre os blocos escuras. O mapa assado de lá não veio.
+  const deFrente = normalSemTorcer.normalize().z.mul(semTorcer.z.sign().negate()).mul(0.5).add(0.5);
+  const raso = smoothstep(9, 15, abs(semTorcer.z)).oneMinus();
+  const contato = mix(0.12, 1, deFrente.mul(raso));
+
+  // As janelas (Yh do original): na região das janelas da textura, cada uma
+  // acende num instante da noite, piscando enquanto acende; de longe, a média.
+  const original = malhaOriginal.material;
+  const janelas = (() => {
+    if (!original.metalnessMap) return vec3(0);
+    const k = uv();
+    const regiao = step(vec2(0.682, 0.003), k).mul(step(k, vec2(0.938, 0.668)));
+    const px = k.mul(1024).sub(vec2(698, 2.5));
+    const coluna = px.x.div(104).floor();
+    const linha = px.y.sub(step(2, coluna).mul(6)).div(56.8).floor();
+    const passo = fwidth(px).div(vec2(104, 56.8));
+    const nitido = smoothstep(0.5, 0.25, min(passo.x, passo.y));
+    const n = coluna.add(linha.mul(17)).add(bloco.mul(131));
+    const acesa = step(1 - 0.4, hash(n));
+    const forca = mix(0.35, 1, hash(n.add(104729)));
+    const quando = hash(n.add(65537)).mul(float(0.08).oneMinus());
+    const ligando = noite.sub(quando).div(0.08).saturate();
+    const piscar = step(ligando.oneMinus(), hash(n.add(floor(relogio.mul(12)).mul(7919))));
+    const vidro = texture(original.metalnessMap).b.remapClamp(0.04, 0.62);
+    return corJanela.mul(piscar).mul(regiao.x.mul(regiao.y)).mul(vidro).mul(mix(0.4 * 0.675, acesa.mul(forca), nitido));
+  })();
+
+  const material = new THREE.MeshStandardNodeMaterial();
+  material.copy(original);
+  material.positionNode = posicao;
+  material.emissiveNode = janelas;
+  material.aoNode = contato;
+
+  const copias = new THREE.InstancedMesh(geometria, material, total);
+  copias.frustumCulled = false;
+  grupo.add(copias);
+
+  // O sol e a luz ambiente, como lá (as cores no tom do tema, em pintar).
+  const sol = new THREE.DirectionalLight('#ffffff', 0.4);
+  sol.position.set(-0.3215, 0.9186, 0.2297);
+  const ambiente = new THREE.AmbientLight('#ffffff', 0.88 * Math.PI);
+  grupo.add(sol, sol.target, ambiente);
+  // Só essas duas acendem os prédios: a luz das figuras (queda.js) não chega
+  // aqui, e a noite fica escura como lá.
+  material.lightsNode = lights([sol, ambiente]);
+
+  const quadroFinal = new THREE.Matrix4();
+  const meiaAlturaFinal = quadroDoPortal(PORTAL.fim, quadroFinal);
+  const angulo = anguloDoGiro(quadroFinal);
+
+  // O portal: um retângulo no quadro dele, desenhado por cima da cidade (sem
+  // profundidade), como a janela do original, que cobre tudo o que fica na área
+  // dele na tela. Dentro, a chuva de código na tela, sobre o preto.
+  const cantosPortal = new THREE.BufferAttribute(new Float32Array(CANTOS.length * 3), 3);
+  const geometriaPortal = new THREE.BufferGeometry();
+  geometriaPortal.setAttribute('position', cantosPortal);
+  geometriaPortal.setIndex([0, 1, 2, 0, 2, 3]);
+  const densidadePortal = uniform(0);
+  const materialPortal = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  materialPortal.fog = false;
+  const telaPortal = telaDaBusca(screenUV.sub(0.5).mul(2)).mul(0.5).add(0.5);
+  materialPortal.colorNode = corDoCodigo(telaPortal, { densidade: densidadePortal, forca: float(1) });
+  const portal = new THREE.Mesh(geometriaPortal, materialPortal);
+  portal.frustumCulled = false;
+  portal.renderOrder = 10; // depois dos prédios; as figuras vêm depois dele
+  portal.visible = false;
+  grupo.add(portal);
+  const quadro = new THREE.Matrix4();
+  const canto = new THREE.Vector3();
+
+  // A cada quadro: o portal no lugar e o quanto ele já abriu.
+  function abrirPortal(v) {
+    const abertura = 1 - (1 - trecho(v, ...PORTAL.abre)) ** 3;
+    portal.visible = abertura > 0;
+    if (!portal.visible) return;
+    const meiaAltura = quadroDoPortal(v, quadro);
+    const meiaLargura = meiaAltura * PORTAL.proporcao * abertura;
+    CANTOS.forEach(([x, y], i) => {
+      canto.set(x * meiaLargura, y * meiaAltura, 0).applyMatrix4(quadro);
+      cantosPortal.setXYZ(i, canto.x, canto.y, canto.z);
+    });
+    cantosPortal.needsUpdate = true;
+    // A chuva engrossa enquanto o portal abre, até a densidade de onde o
+    // despertar continua.
+    densidadePortal.value = 0.12 + (DENSIDADE_DO_PORTAL - 0.12) * degrau(v, PORTAL.abre[0], PORTAL.fim);
+  }
+  const estado = { viagem: 0, camera: 0, antes: null };
+  const tela = new THREE.Frustum();
+  const vista = new THREE.Matrix4();
+  const centro = new THREE.Vector3();
+  const esfera = new THREE.Sphere();
+
+  // Só as cópias que caem na tela (com a torção e uma folga para a deriva).
+  function escolherVisiveis(camera) {
+    vista.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(grupo.matrixWorld);
+    tela.setFromProjectionMatrix(vista);
+    const progresso = progressoTorcao(estado.viagem);
+    const folga = DERIVA * estado.viagem;
+    const passo = deslizeRua.value;
+    let n = 0;
+    blocos.forEach(({ matriz, centro: c, raio }, s) => {
+      centro.copy(c).addScaledVector(RUA, passo);
+      // A esfera cresce com o quanto a torção pode mover o bloco (Gm de lá).
+      const de = centro.clone().sub(origem);
+      const r = de.dot(atraves);
+      const l = de.dot(lado);
+      const a = progresso / TORCAO.fundo;
+      const cresce = Math.abs(TORCAO.quanto) * a * (Math.hypot(r, l) + raio) + APERTO * a * (Math.abs(l) + raio);
+      torcer(centro, progresso);
+      esfera.set(centro, (raio + folga) * (1 + cresce));
+      if (!tela.intersectsSphere(esfera)) return;
+      copias.setMatrixAt(n, matriz);
+      numeros.array[n] = s;
+      n += 1;
+    });
+    copias.count = n;
+    copias.instanceMatrix.needsUpdate = true;
+    numeros.needsUpdate = true;
+  }
+
+  // viagem: 0 a 1 ao longo da seção; segundos: o relógio da página.
+  function atualizar(v, segundos, camera, reduzirMovimento = false) {
+    const dt = estado.antes === null ? 0 : limitar(segundos - estado.antes, 0, 0.1);
+    estado.antes = segundos;
+    estado.viagem = v;
+    // A câmera segue a rolagem amortecida (o uCameraTravel de lá).
+    const k = reduzirMovimento ? 1 : 1 - Math.exp(-AMORTECER * dt);
+    estado.camera += (v - estado.camera) * k;
+    if (Math.abs(v - estado.camera) < 0.001) estado.camera = v;
+    viagem.value = v;
+    relogio.value += reduzirMovimento ? 0 : dt;
+    noite.value = degrau(v, ...NOITE);
+    deslizeRua.value = deslize(v) * AVANCO.distancia;
+    const cobre = avancoQueCobre(meiaAlturaFinal, quadroFinal, angulo, camera);
+    matrizDoMovimento(estado.camera, angulo, grupo.matrix, cobre);
+    abrirPortal(v);
+    avancarCodigo(segundos, reduzirMovimento);
+    grupo.matrixWorldNeedsUpdate = true;
+    grupo.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    escolherVisiveis(camera);
+    // O sol e o ambiente vão para a noite.
+    sol.intensity = 0.4 + (0.46 - 0.4) * noite.value;
+    ambiente.intensity = 0.88 * Math.PI + (0.51 - 0.88 * Math.PI) * noite.value;
+    return { noite: noite.value, giro: angulo * degrau(estado.camera, ROLAR.de, ROLAR.ate) };
+  }
+
+  // As cores do original com a claridade dele, no tom da paleta. Devolve o
+  // céu e a névoa do dia e da noite, para a cena misturar.
+  const tons = {};
+  function pintar({ cores }) {
+    const recorte = new THREE.Color(cores.recorte);
+    const pico = new THREE.Color(cores.pico);
+    const sombra = new THREE.Color(cores.sombra);
+    tons.ceuDia = tingir([0.3 * 1.5, 0.64 * 1.5, 1 * 1.5], recorte);
+    tons.ceuNoite = tingir([0.0052, 0.0044, 0.0044], sombra);
+    tons.nevoaDia = tingir([0.32 * 1.6, 0.62 * 1.6, 1 * 1.6], recorte);
+    tons.nevoaNoite = new THREE.Color(0, 0, 0);
+    tingir([0.8714 * 0.5, 0.8632 * 0.5, 0.855 * 0.5], pico, corJanela.value);
+    tingir([0.8, 0.9, 1], pico, sol.color);
+    tingir([0.3, 0.64, 1], recorte, ambiente.color);
+    return tons;
+  }
+
+  return { grupo, atualizar, pintar, tons, nevoa: { perto: NEVOA.inicio * OLHO.escala, longe: NEVOA.fim * OLHO.escala }, noite };
+}

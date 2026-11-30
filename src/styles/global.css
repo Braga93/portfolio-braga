@@ -1,0 +1,600 @@
+:root {
+  --cor-fundo: #010703;
+  /* Fontes (B1): Doto nos textos, Silkscreen nos títulos e rótulos. */
+  --fonte-texto: 'Doto', ui-monospace, monospace;
+  --fonte-titulo: 'Silkscreen', ui-monospace, monospace;
+  /* Cores da camada de HTML: mudam com a seção na tela (data-tema no <html>,
+     scripts/tema.js), pela paleta dela (src/data/cores.js). */
+  --cor-texto: #e9f1ea;
+  --cor-acento: #00d639;
+  --sombra-texto: 0 0 14px rgb(0 0 0 / 0.75);
+}
+
+/* Hero, Código fonte: o pico e o verde do código. */
+html[data-tema='hero'] {
+  --cor-texto: #d8ffe3;
+  --cor-acento: #00d639;
+}
+
+/* Projetos, Construto branco: texto escuro no branco, sem sombra. */
+html[data-tema='projetos'] {
+  --cor-texto: #1a211e;
+  --cor-acento: #7e8782;
+  --sombra-texto: none;
+}
+
+/* Corredor, Máquinas no gelo. */
+html[data-tema='corredor'] {
+  --cor-texto: #e3f4f7;
+  --cor-acento: #9ff0e4;
+}
+
+/* Queda, Batalha final na chuva. */
+html[data-tema='queda'] {
+  --cor-texto: #e8fff0;
+  --cor-acento: #b9f3c9;
+}
+
+/* Pílulas, Mundo real escurecido. */
+html[data-tema='pilulas'] {
+  --cor-texto: #d4e3ea;
+  --cor-acento: #8eaebe;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-texto);
+  font-weight: 600;
+  transition: color 0.4s ease;
+}
+
+#cena {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100dvh;
+}
+
+#conteudo {
+  position: relative;
+  z-index: 1;
+}
+
+#aviso-render {
+  position: fixed;
+  inset: auto 16px 16px;
+  z-index: 4;
+  margin: 0;
+}
+
+/* Preloader (A6): tela preta, LOADING e a barra em pílula. --progresso vai de
+   0 a 1 (scripts/preloader.js). Fontes e medidas finais entram na B1. */
+#preloader {
+  position: fixed;
+  inset: 0;
+  /* Acima do cabeçalho e do menu: a tela fica só preta até a carga acabar. */
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: #000;
+  color: #e9f1ea;
+  font: 400 14px/1 var(--fonte-titulo);
+  letter-spacing: 0.08em;
+  transition: opacity 0.3s ease;
+}
+
+#preloader[hidden] {
+  display: none;
+}
+
+.preloader--saindo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.preloader__texto {
+  margin: 0;
+}
+
+.preloader__barra {
+  width: 96px;
+  height: 10px;
+  padding: 2px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+.preloader__preenchido {
+  display: block;
+  width: calc(var(--progresso, 0) * 100%);
+  min-width: 6px;
+  height: 100%;
+  border-radius: 999px;
+  background: currentColor;
+  transition: width 0.15s linear;
+}
+
+/* Seções do mapa. A altura vem de --altura (index.astro) e dá o tamanho
+   do scroll de cada cena. */
+.secao {
+  min-height: var(--altura, 200vh);
+}
+
+/* O palco: uma tela presa no topo enquanto a seção passa, com os blocos de
+   texto nos cantos. Não pega o mouse (o rastro da cena passa por ele); só os
+   blocos pegam. */
+.secao__palco {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+.bloco {
+  position: absolute;
+  max-width: min(380px, calc(100vw - 64px));
+  color: var(--cor-texto);
+  text-shadow: var(--sombra-texto);
+  pointer-events: auto;
+}
+
+.bloco--inferior-esquerdo {
+  left: 32px;
+  bottom: 48px;
+}
+
+.bloco--inferior-direito {
+  right: 32px;
+  bottom: 48px;
+  text-align: right;
+}
+
+.bloco--superior-esquerdo {
+  left: 32px;
+  top: 96px;
+}
+
+.bloco--superior-direito {
+  right: 32px;
+  top: 96px;
+  text-align: right;
+}
+
+.bloco__titulo {
+  margin: 0;
+  font: 400 16px/1.4 var(--fonte-titulo);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bloco__titulo + .bloco__texto {
+  margin-top: 10px;
+}
+
+.bloco__texto {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+/* Seta para baixo, no "role para baixo": um traço com a ponta. */
+.bloco__seta {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 10px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -3px;
+}
+
+/* Projetos: título e lista fixos à esquerda, na altura do meio, como na
+   referência. A cor vem do tema (escura no branco dos projetos). */
+.lista-projetos {
+  position: sticky;
+  top: 50vh;
+  max-width: 260px;
+  margin-left: 32px;
+  color: var(--cor-texto);
+}
+
+.lista-projetos h2 {
+  margin: 0 0 10px;
+  font: 400 16px/1.4 var(--fonte-titulo);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lista-projetos ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+/* A sala do projeto aberta (B5, scripts/sala.js): o fundo fica escuro, então o
+   texto da página fica claro, e a lista dos projetos some. */
+html[data-sala='aberta'] {
+  --cor-texto: #e3e9e5;
+  --cor-acento: #9aa6a0;
+}
+
+.lista-projetos {
+  transition: opacity 0.3s ease 0.3s;
+}
+
+html[data-sala='aberta'] .lista-projetos {
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
+}
+
+/* O texto da sala aparece quando o portal termina de abrir e some logo ao
+   fechar. */
+.sala {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  color: var(--cor-texto);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.sala[data-ativa] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.35s ease 0.4s,
+    visibility 0s;
+}
+
+.sala__fechar {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 16px/1 var(--fonte-titulo);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sala__fechar:hover,
+.sala__fechar:focus-visible {
+  color: var(--cor-acento);
+}
+
+.sala__info {
+  position: absolute;
+  top: 69%;
+  left: 15%;
+  right: 15%;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 32px;
+  font-size: 14px;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+.sala__info p {
+  margin: 0;
+}
+
+.sala__rotulo {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.sala__titulo {
+  font: 400 22px/1.15 var(--fonte-titulo);
+}
+
+/* O ponto do projeto ativo: um só, que desliza de uma linha para a outra em
+   ~0,25 s quando o projeto de frente troca (no meio da passagem), como na
+   referência (material/medicao/b5-resumo.md). O item ativo escurece e anda
+   para a direita, abrindo lugar para o ponto. */
+.lista-projetos__itens {
+  --ativo: 0;
+  position: relative;
+}
+
+.lista-projetos__ponto {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  translate: 0 calc(var(--ativo) * 1.6em);
+  transition: translate 0.25s ease-in-out;
+}
+
+.lista-projetos li {
+  opacity: 0.55;
+  transition:
+    opacity 0.25s ease-in-out,
+    padding-left 0.25s ease-in-out;
+}
+
+.lista-projetos li[aria-current='true'] {
+  opacity: 1;
+  padding-left: 12px;
+}
+
+.lista-projetos a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lista-projetos a:hover,
+.lista-projetos a:focus-visible {
+  text-decoration: underline;
+}
+
+/* Cabeçalho (B1), como na referência: o nome no topo à esquerda; à direita,
+   o link de contato e o botão MENU. Texto puro, na cor do tema. */
+.cabecalho__nome,
+.cabecalho__contato,
+.botao-menu {
+  position: fixed;
+  top: 28px;
+  z-index: 4;
+  color: var(--cor-texto);
+  font: 400 16px/1 var(--fonte-titulo);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-shadow: var(--sombra-texto);
+  transition: color 0.4s ease;
+}
+
+.cabecalho__nome {
+  left: 32px;
+}
+
+.cabecalho__contato {
+  right: 140px;
+}
+
+.cabecalho__contato::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  background: var(--cor-acento);
+  translate: 0 -2px;
+}
+
+.cabecalho__nome:hover,
+.cabecalho__nome:focus-visible,
+.cabecalho__contato:hover,
+.cabecalho__contato:focus-visible {
+  color: var(--cor-acento);
+}
+
+/* Menu (A7): botão MENU no canto e o menu sobreposto. O item ativo ganha a
+   barra à esquerda. Design final na B9. */
+.botao-menu {
+  right: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.botao-menu:hover,
+.botao-menu:focus-visible {
+  color: var(--cor-acento);
+}
+
+/* O ícone de três traços. */
+.botao-menu__icone {
+  width: 14px;
+  height: 10px;
+  border-block: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+
+/* Com o painel ?debug à direita, os dois itens da direita vão para o meio. */
+/* Em tela estreita só cabem o nome e o MENU (o resto do celular é da C2). */
+@media (max-width: 640px) {
+  .cabecalho__contato {
+    display: none;
+  }
+}
+
+body:has(#painel-debug) .cabecalho__contato {
+  right: auto;
+  left: calc(50% - 150px);
+}
+
+body:has(#painel-debug) .botao-menu {
+  right: auto;
+  left: calc(50% + 70px);
+}
+
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  background: rgb(3 8 6 / 0.92);
+  color: #e9f1ea;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(22px, 4vw, 44px);
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.menu a {
+  display: block;
+  padding-left: 18px;
+  border-left: 3px solid transparent;
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.6;
+}
+
+.menu a:hover,
+.menu a:focus-visible {
+  opacity: 1;
+}
+
+.menu a[aria-current='true'] {
+  border-left-color: currentColor;
+  opacity: 1;
+}
+
+.menu__numero {
+  font-size: 0.45em;
+  vertical-align: middle;
+}
+
+/* Páginas de projeto e de créditos (A7): texto por cima da cena, num fundo
+   escuro para ler. Design final na B9. */
+.pagina {
+  position: relative;
+  max-width: 640px;
+  margin: 18vh auto 10vh;
+  padding: 28px 32px;
+  background: rgb(5 12 9 / 0.85);
+  color: #e9f1ea;
+}
+
+.pagina h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  text-transform: uppercase;
+}
+
+.pagina a {
+  color: inherit;
+}
+
+.pagina__numero,
+.pagina__provisorio {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.pagina__lista {
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+#painel-debug {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 6;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 12px;
+  overflow: auto;
+  background: rgb(0 0 0 / 0.8);
+  color: #cac497;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#painel-debug pre {
+  margin: 0;
+  font: inherit;
+}
+
+.debug-controles {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.debug-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.debug-controles button {
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.debug-controles button[aria-pressed='true'] {
+  background: #cac497;
+  color: #000;
+}
+
+.debug-cores {
+  display: grid;
+  gap: 4px;
+}
+
+.debug-cores span {
+  min-width: 9em;
+  align-self: center;
+}
+
+.debug-controles label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.debug-controles input {
+  flex: 1;
+  accent-color: #cac497;
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

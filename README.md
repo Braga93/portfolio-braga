@@ -1,0 +1,131 @@
+# Portfólio Braga
+
+Portfólio pessoal com tema glitch/Matrix, feito com Astro e Three.js (WebGPU, com WebGL 2 como reserva).
+
+## Como rodar
+
+```bash
+npm install
+npm run dev       # servidor de desenvolvimento em http://localhost:4321
+npm run build     # gera o site em dist/
+npm run preview   # serve o que foi gerado
+```
+
+Acrescente `?debug` ao endereço (por exemplo `http://localhost:4321/?debug`) para abrir o painel de depuração: ele mostra o scroll, o mouse, a cena ativa e os quadros por segundo como o worker de render os recebe. Os botões de seção pulam para o começo dela, e os de transição para o meio dela; cada deslizador move dentro da seção ou da transição escolhida. O botão "repetir a introdução" toca de novo a entrada do hero (o brilho e o retrato aparecendo). Os botões "mouse: fluido" e "mouse: repulsão" trocam como o mouse desintegra o retrato. Os botões "pós" ligam e desligam os passos de pós-processamento: o brilho (bloom), a correção de cor, o filtro de TV e o rastro do mouse visto como uma mancha verde. As linhas "cor" mostram a paleta de cada seção (`src/data/cores.js`); com mais de uma opção numa seção, escolhem entre elas, e a escolha fica guardada no navegador.
+
+Acrescente também `?webgl` (`/?debug&webgl`) para forçar o renderizador de reserva, WebGL, mesmo onde há WebGPU.
+
+Para testar o preloader: `?lento=200` limita a carga dos arquivos a 200 KB/s (por arquivo) e `?semcache` baixa tudo de novo da rede, por exemplo `/?lento=200&semcache`.
+
+## Pastas
+
+```
+src/                  o site
+  layouts/Base.astro  página base: canvas da cena 3D, preloader, menu e conteúdo por cima; a troca
+                      de página não recarrega (ClientRouter) e o canvas fica (transition:persist)
+  components/Menu.astro botão MENU e o menu sobreposto, com os itens numerados
+  components/Cabecalho.astro o nome no topo à esquerda e o link de contato à direita
+  components/Embaralhado.astro texto que se embaralha até formar a palavra
+  data/               listas usadas pela página e pelo worker
+    secoes.js         as seções de scroll da página inicial (uma cena para cada) e os textos de cada uma
+    projetos.js       os projetos (lista, páginas de projeto e painéis da cena)
+    cores.js          roteiro de cor (decidido na B1): a paleta de cada seção, em camadas de
+                      luz (sombra, atmosfera, recorte, brilho, pico), e a correção de cor de cada uma
+  pages/index.astro   página inicial: uma seção [data-secao] por cena, com os blocos de texto nos cantos
+  pages/projetos/[slug].astro  uma página por projeto (provisória até a B9)
+  pages/creditos.astro         créditos e licenças (provisória até a C5)
+  scripts/            código que roda na página
+    render-bridge.js  cria o worker de render e envia o estado a ele a cada quadro
+    store.js          o estado compartilhado (scroll, mouse, reduzir movimento)
+    scroll.js         scroll suave com Lenis, o progresso de cada seção [data-secao],
+                      o encaixe em cada painel das seções com data-encaixes e a posição
+                      guardada ao sair da página inicial (volta a ela ao retornar)
+    pointer.js        posição e velocidade do mouse ou do toque
+    debug.js          painel ?debug
+    projetos.js       marca na lista de projetos o painel que está de frente
+    sala.js           a sala do projeto: o clique no painel do centro abre o portal (desenhado em
+                      scenes/projetos.js); rolar, FECHAR ou Esc fecha. Provisória até a B9
+    preloader.js      barra do preloader (progresso vindo do worker) e o fade de 0,3 s
+    menu.js           abre e fecha o menu, leva às seções e marca o item ativo
+    embaralhar.js     o texto embaralhado: as letras trocam até formar a palavra ao entrar na tela
+    tema.js           põe no <html> o nome da seção na tela; o CSS troca as cores dos textos por ela
+  render/             código que roda no worker: renderer, cena e laço de desenho
+    carga.js          baixa os arquivos das cenas contando os bytes e os passa aos leitores
+                      (glTF com Draco ou Meshopt, KTX2, imagens e JSON)
+    recursos.js       lista dos arquivos que as cenas usam (os quadros e os dados do retrato)
+    retrato/analise.js silhueta de cada quadro do retrato, e o mapa da aura (a grade que se
+                      subdivide perto da silhueta)
+    retrato/buraco.js a desintegração pelo mouse: o cursor deixa um rastro que apaga logo
+                      (mais devagar quanto mais rápido o mouse); onde ele está forte é buraco
+                      (andando, só a meia-lua da frente), e os blocos do retrato (pinos 3D que
+                      inclinam e ficam furta-cor) vão para a beirada, arrastados um pouco na
+                      direção do mouse (girando, o redemoinho), são lançados para a frente no
+                      movimento rápido e voltam, ainda inclinados por ~1 s; a beirada de
+                      dentro do buraco tem uma linha fina e brilhante. Numa chicotada (mais de
+                      3 alturas de tela por segundo), uma faixa de riscos horizontais atravessa
+                      a tela na altura do cursor (scenes/hero.js) e some em ~0,7 s
+    scenes/           uma cena por arquivo
+      gerenciador.js  liga cada seção da página à sua cena pelo nome e desenha as transições
+      trilho.js       trilho da câmera (posição, alvo, giro e zoom), percorrido pelo progresso da seção
+      particulas.js   partículas no ar (a chuva da queda, a poeira do corredor), calculadas na placa de vídeo
+    pos/              pós-processamento
+      cadeia.js       fila de passos da imagem da cena até a tela; liga e desliga cada passo
+                      (brilho/bloom, correção de cor, filtro de TV, rastro); o filtro de TV
+                      tem a faixa de interferência que atravessa a tela (só no hero e nos
+                      projetos, scenes/gerenciador.js) e a ondulação, uma faixa que ondula
+                      como água e desce pela tela enquanto os braços do corredor estão de pé
+      lente.js        lente de TV antiga sobre a tela inteira (sempre o primeiro passo)
+      rastro.js       textura do rastro do mouse: por onde o cursor passou, apagando com o tempo
+    transicoes/       peças das passagens entre seções: na cena (hero e corredor como painéis dos projetos), chão
+                      (corredor → queda), despertar (queda → pílulas: chuva de código e branco) e mistura
+  styles/global.css   estilos globais
+
+public/
+  retrato/            o retrato do hero: quadros.webp (os quadros do vídeo da cabeça, com
+                      transparência) e retrato.json (roteiro do loop e medidas da cabeça)
+  corredor/braco.glb  o braço robótico do corredor (o do original, Jayson Stauffer, CC BY 4.0, com a
+                      ferramenta), montado por tools/braco_original.py e gerado por tools/gerar_braco.mjs
+  projetos/           a imagem de cada painel dos projetos (src/data/projetos.js), 1600 × 1012
+                      (proporção do painel, 1,58:1); as de agora são provisórias e neutras
+  decodificadores/    Draco e Basis copiados do three.js a cada dev/build (fora do Git)
+
+testes/retrato/       protótipo da introdução e do retrato (abre direto no navegador)
+  teste-retrato.html  página do teste
+  retrato-dados.js    textura e medidas da cabeça, gerado por tools/gerar_retrato.py
+  previa-retrato.png  captura do estado normal
+
+tools/
+  copiar-decodificadores.mjs  copia Draco e Basis do three.js para public/ (roda sozinho, via
+                      astro.config.mjs)
+  gerar-teste-carga.mjs gera arquivos de teste do carregamento (glTF com Draco e Meshopt, KTX2),
+                      usados na A6   uso: node tools/gerar-teste-carga.mjs
+  gerar_braco.mjs     converte um braço do MuJoCo Menagerie (baixado em material/modelos) em
+                      public/corredor/braco.glb: simplifica, engrossa e acha a pose; uso: node tools/gerar_braco.mjs
+  gerar_retrato.py    converte o vídeo da cabeça nos quadros e dados do retrato (e no
+                      retrato-dados.js do protótipo)
+                      uso: python tools/gerar_retrato.py material/videos/cabeca-180.mov public/retrato
+  servidor_medicao.py servidor local da medição (porta 8766): serve vídeos com Range e grava
+                      resultados em material/medicao/   uso: python tools/servidor_medicao.py
+  medicao/            mede painéis quadro a quadro (bordas, giros, cantos) em vídeos de referência
+                      e em capturas do nosso render; abrir http://127.0.0.1:8766/tools/medicao/
+                      As capturas do render saem do site com ?debug: __medicao.irPara(...) e
+                      __medicao.capturar('nome.png') no console. Para comparar com a referência,
+                      capturar('nome.png', { largura: 1920, altura: 1080, parado: true }) desenha
+                      nesse tamanho, sem depender da janela, e sem a oscilação da câmera;
+                      com { instante: 521.2 }, desenha nesse instante do relógio do render
+                      (para fotografar um momento exato da onda dos braços do corredor).
+                      Banco do mouse (B4): __medicao.banco('prefixo', { pontos, capturas, recorte })
+                      repete uma trilha do cursor no hero, com o relógio andando 1/60 s por ponto,
+                      e grava os quadros pedidos. A trilha do cursor do original e as medidas
+                      estão em material/medicao/ini-cursor.json e ini-resumo.md.
+                      ajustar.py ajusta o modelo dos projetos aos números medidos (só passagens de
+                      projetos escuros: conteúdo claro some no fundo e desloca a medida).
+                      A cena dos projetos muda com a proporção da janela (AJUSTE_PROPORCAO em
+                      scenes/projetos.js), medida ao vivo no original em 1440×1080 a 1920×880.
+
+material/             fora do Git (pesado)
+  videos/             vídeo da cabeça girando 180°
+  referencia/         gravação do site de referência e folhas de comparação
+```
+
+`_to_delete/` guarda arquivos que não são mais usados. Pode apagar a pasta inteira.

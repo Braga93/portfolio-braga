@@ -1,0 +1,55 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import 'lenis/dist/lenis.css';
+// Fontes (B1, licença OFL): Doto nos textos, Silkscreen nos títulos.
+import '@fontsource/doto/600.css';
+import '@fontsource/silkscreen/400.css';
+import '../styles/global.css';
+import Menu from '../components/Menu.astro';
+import Cabecalho from '../components/Cabecalho.astro';
+
+// pagina: "inicio", "projeto" ou "creditos" (o menu marca o item dela).
+//
+// A troca de página não recarrega (ClientRouter): só o <main> muda. O canvas
+// fica (transition:persist), e com ele o worker e o render, sem reiniciar.
+// Preloader, menu, aviso e painel ?debug também ficam como estão.
+const { titulo = 'Portfólio Braga', pagina = 'inicio' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#010703" />
+    <title>{titulo}</title>
+    <ClientRouter />
+  </head>
+  <body>
+    <canvas id="cena" aria-hidden="true" transition:persist="cena"></canvas>
+    <div
+      id="preloader"
+      role="progressbar"
+      aria-label="Carregando o site"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      transition:persist="preloader"
+    >
+      <p class="preloader__texto">LOADING</p>
+      <div class="preloader__barra"><span class="preloader__preenchido"></span></div>
+    </div>
+    <Cabecalho />
+    <Menu />
+    <main id="conteudo" data-pagina={pagina}>
+      <slot />
+    </main>
+    <p id="aviso-render" role="status" hidden transition:persist="aviso-render"></p>
+    <div id="depuracao" transition:persist="depuracao"></div>
+    <script>
+      import { iniciarRender } from '../scripts/render-bridge.js';
+
+      iniciarRender();
+    </script>
+  </body>
+</html>

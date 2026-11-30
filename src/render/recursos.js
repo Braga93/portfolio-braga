@@ -1,0 +1,24 @@
+// Arquivos que as cenas usam, baixados pelo worker antes de abrir o site
+// (render/carga.js): o progresso deles anda na barra do preloader.
+//
+// O retrato do hero (B2): os quadros do vídeo da cabeça numa grade (WebP com
+// transparência) e os dados do loop e da cabeça, gerados por
+// tools/gerar_retrato.py. Os painéis dos projetos (B5): uma imagem por projeto
+// de src/data/projetos.js, com o nome "projeto-<slug>". O braço robótico do
+// corredor (B6): o do original (tools/braco_original.py, crédito CC BY na
+// página de créditos), convertido por tools/gerar_braco.mjs. A profundidade
+// de cada quadro do retrato (1 = mais perto; a introdução do hero) vem do
+// mesmo gerador. O bloco da cidade da queda (B7): o prédio de Colin.Greenall
+// (CC BY 4.0, crédito na página de créditos), deitado como o do original por
+// tools/bloco_cidade.py.
+
+import { PROJETOS } from '../data/projetos.js';
+
+export const RECURSOS = [
+  { nome: 'retrato-quadros', url: '/retrato/quadros.webp', tipo: 'imagem' },
+  { nome: 'retrato-dados', url: '/retrato/retrato.json', tipo: 'json' },
+  { nome: 'retrato-profundidade', url: '/retrato/profundidade.webp', tipo: 'imagem' },
+  ...PROJETOS.map(({ slug, imagem }) => ({ nome: `projeto-${slug}`, url: imagem, tipo: 'imagem' })),
+  { nome: 'braco', url: '/corredor/braco.glb', tipo: 'gltf' },
+  { nome: 'cidade', url: '/cidade/bloco.glb', tipo: 'gltf' },
+];

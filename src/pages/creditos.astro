@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+
+// Créditos: o que o site usa de terceiros, com a licença. Estrutura da A7; a
+// lista completa (modelos, fontes, texturas) é conferida na C5.
+const CREDITOS = [
+  { nome: 'Astro', uso: 'o site', licenca: 'MIT' },
+  { nome: 'three.js', uso: 'a cena 3D', licenca: 'MIT' },
+  { nome: 'Draco (decodificador)', uso: 'geometria comprimida, vem com o three.js', licenca: 'Apache-2.0' },
+  { nome: 'Basis Universal (transcodificador)', uso: 'texturas KTX2, vem com o three.js', licenca: 'Apache-2.0' },
+  { nome: 'meshoptimizer (decodificador)', uso: 'geometria comprimida, vem com o three.js', licenca: 'MIT' },
+  { nome: 'Lenis', uso: 'o scroll suave', licenca: 'MIT' },
+  { nome: 'Doto (fonte)', uso: 'os textos', licenca: 'SIL Open Font License 1.1' },
+  { nome: 'Silkscreen (fonte)', uso: 'os títulos', licenca: 'SIL Open Font License 1.1' },
+  {
+    nome: '"6 Axis Industrial Robot Arm", de Jayson Stauffer (modelo 3D)',
+    uso: 'os braços robóticos do corredor. Alterado: sem texturas (cores lisas), separado em peças com juntas, reduzido, e com a ferramenta, os conectores e os cabos modelados por nós',
+    licenca: 'CC BY 4.0',
+    fonte: 'https://sketchfab.com/3d-models/3ecc74c22c584b2b8295f17dedcdb89f',
+    termos: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    nome: '"LOW POLY - ASIAN TOWER BLOCK", de Colin.Greenall (modelo 3D)',
+    uso: 'os prédios da cidade da queda. Alterado: sem os letreiros, deitado e repetido em grade, com as cores da cena',
+    licenca: 'CC BY 4.0',
+    fonte: 'https://sketchfab.com/3d-models/low-poly-asian-tower-block-694adf5094fa41f99a245ed822293f47',
+    termos: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+];
+---
+
+<Base titulo="Créditos — Portfólio Braga" pagina="creditos">
+  <article class="pagina">
+    <h1>Créditos</h1>
+    <ul class="pagina__lista">
+      {
+        CREDITOS.map(({ nome, uso, licenca, fonte, termos }) => (
+          <li>
+            <strong>{fonte ? <a href={fonte}>{nome}</a> : nome}</strong> — {uso} ({termos ? <a href={termos}>{licenca}</a> : licenca})
+          </li>
+        ))
+      }
+    </ul>
+    <p class="pagina__provisorio">Lista provisória; a conferência completa das licenças é a C5.</p>
+    <p><a href="/">← voltar</a></p>
+  </article>
+</Base>

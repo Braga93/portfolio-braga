@@ -1,0 +1,131 @@
+// Carregamento real dos arquivos das cenas, dentro do worker.
+//
+// Cada arquivo é baixado aqui mesmo, em pedaços, para o progresso contar os
+// bytes que chegaram de verdade (a barra do preloader anda com a rede, não com
+// a quantidade de arquivos). Os bytes prontos vão para os leitores do three.js:
+// - glTF (.glb), com geometria comprimida por Draco ou por Meshopt;
+// - KTX2, texturas comprimidas (Basis) ou não;
+// - imagens comuns (WebP, PNG), que viram ImageBitmap sem mexer nas cores nem
+//   no alfa (o retrato do hero lê os pixels de cada quadro);
+// - JSON.
+// Os decodificadores de Draco e Basis vêm de public/decodificadores/
+// (tools/copiar-decodificadores.mjs); o de Meshopt é um módulo.
+//
+// Opções de teste (vindas da URL, com ?debug): "lento" limita a velocidade a
+// tantos KB/s, para ver a barra andar; "semCache" pede tudo de novo à rede.
+
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const DECODIFICADORES = '/decodificadores/';
+
+// Os leitores baixam seus decodificadores sozinhos, na primeira vez que
+// precisam. Baixados antes por aqui, contam na barra; depois os leitores os
+// pegam do cache do navegador. (O de Basis só é usado por texturas KTX2
+// comprimidas, que são as de verdade.)
+const DECODIFICADORES_POR_TIPO = {
+  gltf: ['draco/draco_wasm_wrapper.js', 'draco/draco_decoder.wasm'],
+  ktx2: ['basis/basis_transcoder.js', 'basis/basis_transcoder.wasm'],
+};
+
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+function criarLeitores(renderer) {
+  const draco = new DRACOLoader().setDecoderPath(`${DECODIFICADORES}draco/`);
+  const ktx2 = new KTX2Loader().setTranscoderPath(`${DECODIFICADORES}basis/`).detectSupport(renderer);
+  const gltf = new GLTFLoader().setDRACOLoader(draco).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  return {
+    gltf: (bytes, url) => gltf.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1)),
+    ktx2: (bytes) => new Promise((ok, erro) => ktx2.parse(bytes, ok, erro)),
+    imagem: (bytes) =>
+      createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
+    json: (bytes) => JSON.parse(new TextDecoder().decode(bytes)),
+    liberar() {
+      draco.dispose();
+      ktx2.dispose();
+    },
+  };
+}
+
+// Baixa um arquivo em pedaços, avisando quantos bytes já chegaram.
+async function baixar(url, { aoReceber, lento, semCache }) {
+  const resposta = await fetch(url, { cache: semCache ? 'no-store' : 'default' });
+  if (!resposta.ok) throw new Error(`${url}: ${resposta.status}`);
+  const total = Number(resposta.headers.get('content-length')) || 0;
+  aoReceber(0, total);
+  const leitor = resposta.body.getReader();
+  const pedacos = [];
+  let recebidos = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    pedacos.push(value);
+    if (lento) {
+      // Rede lenta simulada: o pedaço "chega" aos poucos, um décimo de segundo
+      // por vez, e a barra anda junto.
+      const porPasso = lento * 1024 * 0.1;
+      for (let feito = 0; feito < value.byteLength; feito += porPasso) {
+        await esperar(100);
+        aoReceber(recebidos + Math.min(feito + porPasso, value.byteLength), Math.max(total, recebidos + value.byteLength));
+      }
+    }
+    recebidos += value.byteLength;
+    aoReceber(recebidos, Math.max(total, recebidos));
+  }
+  const bytes = new Uint8Array(recebidos);
+  let posicao = 0;
+  for (const pedaco of pedacos) {
+    bytes.set(pedaco, posicao);
+    posicao += pedaco.byteLength;
+  }
+  return bytes.buffer;
+}
+
+// lista: [{ nome, url, tipo: 'gltf' | 'ktx2' | 'imagem' | 'json' }]
+// aoProgredir(fração de 0 a 1, dos bytes de todos os arquivos)
+// Devolve { [nome]: resultado }. Um arquivo que falha vira null e um aviso:
+// a cena usa a forma provisória no lugar, em vez de o site não abrir.
+export async function carregarRecursos(arquivos, { renderer, aoProgredir = () => {}, lento = 0, semCache = false }) {
+  const leitores = criarLeitores(renderer);
+  // Os decodificadores que os tipos da lista vão pedir entram primeiro.
+  const tipos = new Set(arquivos.map(({ tipo }) => tipo));
+  const decodificadores = [...tipos].flatMap((tipo) => DECODIFICADORES_POR_TIPO[tipo] ?? []).map((caminho) => ({
+    nome: null,
+    url: `${DECODIFICADORES}${caminho}`,
+    tipo: 'bruto',
+  }));
+  const lista = [...decodificadores, ...arquivos];
+  const recebidos = new Array(lista.length).fill(0);
+  const totais = new Array(lista.length).fill(0);
+  const avisar = () => {
+    const total = totais.reduce((s, v) => s + v, 0);
+    // Antes de saber os tamanhos, conta pela quantidade de arquivos prontos.
+    aoProgredir(total > 0 ? recebidos.reduce((s, v) => s + v, 0) / total : 0);
+  };
+  aoProgredir(0);
+
+  const resultados = await Promise.all(
+    lista.map(async ({ nome, url, tipo }, i) => {
+      try {
+        const bytes = await baixar(url, {
+          lento,
+          semCache,
+          aoReceber: (r, t) => {
+            recebidos[i] = r;
+            totais[i] = t;
+            avisar();
+          },
+        });
+        return [nome, tipo === 'bruto' ? null : await leitores[tipo](bytes, url)];
+      } catch (erro) {
+        console.warn(`[carga] ${nome} (${url}) não carregou: ${erro?.message ?? erro}`);
+        return [nome, null];
+      }
+    }),
+  );
+  leitores.liberar();
+  aoProgredir(1);
+  return Object.fromEntries(resultados.filter(([nome]) => nome !== null));
+}

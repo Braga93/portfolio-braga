@@ -1,0 +1,39 @@
+---
+// Botão MENU e menu sobreposto (A7). Os itens são numerados como na lista de
+// projetos, e o item ativo ganha a barra: na página inicial, a seção que está
+// na tela; nas outras, a página. Ficam iguais entre as páginas
+// (transition:persist), e o comportamento está em src/scripts/menu.js.
+// O design final entra na B9.
+
+const ITENS = [
+  { rotulo: 'Início', href: '/', secao: 'hero' },
+  { rotulo: 'Projetos', href: '/#projetos', secao: 'projetos', pagina: 'projeto' },
+  { rotulo: 'Sobre', href: '/#corredor', secao: 'corredor' },
+  { rotulo: 'A queda', href: '/#queda', secao: 'queda' },
+  { rotulo: 'Contato', href: '/#pilulas', secao: 'pilulas' },
+  { rotulo: 'Créditos', href: '/creditos', pagina: 'creditos' },
+];
+---
+
+<button
+  id="botao-menu"
+  class="botao-menu"
+  type="button"
+  aria-expanded="false"
+  aria-controls="menu"
+  transition:persist="botao-menu"
+  ><span>Menu</span><span class="botao-menu__icone" aria-hidden="true"></span></button
+>
+<nav id="menu" class="menu" aria-label="Menu" hidden transition:persist="menu">
+  <ol>
+    {
+      ITENS.map(({ rotulo, href, secao, pagina }, i) => (
+        <li>
+          <a href={href} data-secao-alvo={secao} data-pagina-alvo={pagina}>
+            <span class="menu__numero">[{String(i + 1).padStart(2, '0')}]</span> {rotulo}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>

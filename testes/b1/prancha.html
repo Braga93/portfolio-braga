@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prancha B1 — duas cores e um acento</title>
+    <!-- Só para comparar: as fontes entram no site pelo pacote Fontsource (OFL). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Silkscreen:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Prancha da B1, quarta rodada, pelo método do vídeo de referência
+         ("duas cores, um acento"): uma cor dominante que cobre quase tudo, uma
+         base clara que trabalha com ela (os textos e o espaço dos projetos) e
+         UM acento vivo, que vira o "twist": aparece quase só no elemento em
+         foco de cada cena, e não espalhado pela interface. Aqui o acento é
+         sempre o verde Matrix (ou um verde-ácido), e a dominante escolhe o
+         clima. Títulos em Silkscreen, textos em Doto. */
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 24px; background: #0c0c0c; color: #e6e6e3; font: 14px/1.5 system-ui, sans-serif; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      .ajuda { margin: 0 0 16px; color: #a3a6a2; max-width: 1000px; }
+      .anterior { color: #a3a6a2; }
+      .anterior a { color: inherit; }
+      .paleta { margin-bottom: 38px; }
+      .paleta h2 { font-size: 17px; margin: 0 0 2px; }
+      .linha { display: grid; grid-template-columns: 230px 1fr; gap: 14px; align-items: start; }
+      .cartoes { display: grid; gap: 6px; }
+      .cartao { height: 74px; padding: 8px 10px; border-radius: 6px; display: flex; flex-direction: column; justify-content: flex-end; font: 12px/1.3 system-ui; border: 1px solid #fff1; }
+      .cartao b { font-weight: 600; }
+      .cartao span { font: 10px ui-monospace, monospace; opacity: 0.75; }
+      .contraste { font: 11px/1.4 ui-monospace, monospace; color: #a3a6a2; margin-top: 4px; }
+      .telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+
+      .quadro { container-type: inline-size; }
+      .tela {
+        position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 3px;
+        background: var(--dominante); color: var(--base); font: 600 2.1cqw/1.45 'Doto', monospace;
+      }
+      /* Clima discreto: vinheta e grão leves. */
+      .tela::after {
+        content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+        background:
+          radial-gradient(ellipse at 50% 50%, transparent 60%, rgb(0 0 0 / 0.45) 100%),
+          repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px);
+      }
+      .tela .topo { position: absolute; inset: 3.5cqw 4cqw auto; display: flex; justify-content: space-between; font-size: 2.2cqw; letter-spacing: 0.06em; text-transform: uppercase; z-index: 2; }
+      .tela .topo .links { display: flex; gap: 3cqw; }
+      .tela .bloco { position: absolute; max-width: 44cqw; z-index: 2; }
+      .tela .bloco h3 { margin: 0 0 1cqw; font: 700 4.6cqw/1 'Silkscreen', monospace; text-transform: uppercase; color: var(--base); }
+      .tela .bloco p { margin: 0; color: var(--apagado); }
+      .tela .bloco small { display: block; margin-top: 1.2cqw; color: var(--apagado); font-size: 1.7cqw; text-transform: uppercase; }
+      .bl { left: 4cqw; bottom: 5cqw; }
+      .br { right: 4cqw; bottom: 5cqw; text-align: right; }
+      .ml { left: 4cqw; top: 46%; }
+      .rotulo { position: absolute; right: 1.5cqw; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; font: 10px system-ui; color: #fff6; z-index: 5; }
+      /* O acento: só no que está em foco. */
+      .foco { color: var(--acento); text-shadow: 0 0 1.4cqw color-mix(in srgb, var(--acento) 70%, transparent); }
+
+      .hero { background:
+        repeating-linear-gradient(0deg, color-mix(in srgb, var(--base) 7%, transparent) 0 1px, transparent 1px 4cqw),
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--base) 7%, transparent) 0 1px, transparent 1px 4cqw), var(--dominante); }
+      /* O retrato em blocos é o foco: brilho do acento nele. */
+      .hero::before { content: ''; position: absolute; left: 41%; top: 22%; width: 17cqw; height: 26cqw; border-radius: 8cqw 8cqw 2cqw 2cqw;
+        background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--acento) 85%, black) 0 1.4cqw, var(--acento) 1.4cqw 2.6cqw);
+        box-shadow: 0 0 5cqw color-mix(in srgb, var(--acento) 45%, transparent); opacity: 0.92; }
+      .projetos { background: var(--base); color: var(--dominante); }
+      .projetos .topo, .projetos .bloco h3, .projetos .lista { color: var(--dominante); }
+      .projetos .bloco p { color: var(--dominante); }
+      /* O painel na cor dominante; a imagem do projeto leva o acento. */
+      .projetos::before { content: ''; position: absolute; left: 44%; top: 20%; width: 46%; height: 60%; border-radius: 1.5cqw;
+        background: radial-gradient(ellipse at 65% 55%, var(--acento) 0 8%, color-mix(in srgb, var(--acento) 35%, transparent) 18%, transparent 40%), var(--dominante); }
+      .projetos .lista { list-style: none; padding: 0; margin: 0; font-size: 1.7cqw; text-transform: uppercase; }
+      .projetos .lista li { opacity: 0.5; }
+      .projetos .lista li:first-child { opacity: 1; }
+      .corredor { background:
+        linear-gradient(transparent 54.7%, var(--acento) 55%, transparent 55.4%),
+        conic-gradient(from 180deg at 50% 50%, transparent 0 152deg, color-mix(in srgb, var(--base) 10%, transparent) 152deg 208deg, transparent 208deg),
+        repeating-linear-gradient(90deg, transparent 0 7cqw, color-mix(in srgb, var(--base) 9%, var(--dominante)) 7cqw 8.5cqw), var(--dominante); }
+      .queda { background:
+        repeating-linear-gradient(100deg, transparent 0 1.6cqw, color-mix(in srgb, var(--base) 8%, transparent) 1.6cqw 1.7cqw),
+        linear-gradient(90deg, color-mix(in srgb, var(--base) 8%, var(--dominante)) 0 18%, transparent 18% 82%, color-mix(in srgb, var(--base) 8%, var(--dominante)) 82%), var(--dominante); }
+      /* O escolhido caindo é o foco. */
+      .queda::before { content: ''; position: absolute; left: 49%; top: 38%; width: 1.6cqw; height: 4.6cqw; border-radius: 1cqw; background: var(--acento); box-shadow: 0 0 3cqw var(--acento); }
+      .contato { background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--base) 10%, var(--dominante)) 0 40%, transparent 41%), var(--dominante); }
+      .contato .pilula { position: absolute; bottom: 30%; width: 6cqw; height: 2.6cqw; border-radius: 2cqw; z-index: 1; }
+      .contato .vermelha { left: 34%; background: #ff2a3d; box-shadow: 0 0 2.5cqw #ff2a3d; }
+      .contato .azul { right: 34%; background: #2f6bff; box-shadow: 0 0 2.5cqw #2f6bff; }
+    </style>
+  </head>
+  <body>
+    <h1>Prancha B1 — duas cores e um acento</h1>
+    <p class="ajuda">
+      Quarta rodada, pelo método do vídeo: uma <b>dominante</b> escura que cobre quase toda a tela, uma <b>base</b> clara que
+      trabalha com ela (textos e o espaço dos projetos) e <b>um acento</b> vivo, o "twist", só no elemento em foco de cada
+      cena: o retrato, a imagem do projeto, a linha da esteira, o escolhido caindo. O impacto vem do contraste entre a
+      dominante e o acento (cores quase opostas no círculo de cores), não de muitas cores juntas. As pílulas seguem vermelha
+      e azul. <span class="anterior">A rodada anterior (H a L) está em <a href="prancha-rodada3.html">prancha-rodada3.html</a>.</span>
+    </p>
+    <div id="paletas"></div>
+
+    <script>
+      const PALETAS = [
+        {
+          nome: 'M — Vinho e veneno', nota: 'vinho quase preto contra o verde Matrix: são cores opostas no círculo, o contraste mais forte. Sombrio, quase de filme de terror.',
+          dominante: ['Vinho noturno', '#16060d'], base: ['Branco fantasma', '#efe8ea'], acento: ['Verde Matrix', '#00ff5a'],
+        },
+        {
+          nome: 'N — Meia-noite e limão', nota: 'a combinação do terceiro exemplo do vídeo (azul-meia-noite, branco-lua e limão), com o limão puxado para o verde-ácido do Matrix.',
+          dominante: ['Azul meia-noite', '#060b1c'], base: ['Branco lua', '#e9edf5'], acento: ['Verde-ácido', '#b4ff1f'],
+        },
+        {
+          nome: 'O — Breu e linho', nota: 'preto quase puro com um linho quente na base, como o segundo exemplo do vídeo, e o verde Matrix no lugar do azul. Editorial e duro.',
+          dominante: ['Breu', '#0a0a0a'], base: ['Linho', '#ebe4d6'], acento: ['Verde Matrix', '#00ff66'],
+        },
+        {
+          nome: 'P — Petróleo e ácido', nota: 'o petróleo profundo do primeiro exemplo do vídeo, com um verde-ácido amarelado como acento. Frio e úmido.',
+          dominante: ['Petróleo profundo', '#04201e'], base: ['Gelo', '#e6f1ef'], acento: ['Verde-ácido', '#d4ff00'],
+        },
+      ];
+
+      const topo = `<div class="topo"><span>Braga</span><span class="links"><span>Vamos conversar</span><span>Menu ☰</span></span></div>`;
+      const TELAS = [
+        { classe: 'hero', rotulo: 'hero', html: `${topo}
+          <div class="bloco bl"><h3>Braga</h3><small>Desenvolvedor criativo</small></div>
+          <div class="bloco br"><p>Construo sites e experiências em 3D que não se parecem com os outros.</p></div>` },
+        { classe: 'projetos', rotulo: 'projetos', html: `${topo}
+          <div class="bloco ml"><h3>Projetos selecionados</h3><ol class="lista"><li>• [01] Projeto um</li><li>[02] Projeto dois</li><li>[03] Projeto três</li><li>[04] Projeto quatro</li></ol></div>` },
+        { classe: 'corredor', rotulo: 'sobre (corredor)', html: `${topo}
+          <div class="bloco bl"><h3>Sobre</h3><p>Do esboço ao código, do código à máquina. Cuido do design, da cena 3D e de cada detalhe que roda no navegador.</p></div>` },
+        { classe: 'queda', rotulo: 'a queda', html: `${topo}
+          <div class="bloco br"><h3>A <span class="foco">queda</span></h3><p>Toda queda começa com uma escolha. Continue rolando: lá embaixo, tudo é código.</p></div>` },
+        { classe: 'contato', rotulo: 'contato (pílulas)', html: `${topo}<span class="pilula vermelha"></span><span class="pilula azul"></span>
+          <div class="bloco bl"><h3>Contato</h3><p>Pílula vermelha: a gente conversa. Pílula azul: você fecha a aba e segue a vida.</p><small>E-mail · GitHub · LinkedIn</small></div>` },
+      ];
+
+      const lum = (hex) => {
+        const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      };
+      const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return ((x + 0.05) / (y + 0.05)).toFixed(1); };
+      const cartao = ([nome, hex], papel) => `<div class="cartao" style="background:${hex};color:${lum(hex) > 0.3 ? '#111' : '#f2f2f2'}"><b>${nome}</b><span>${papel} · ${hex}</span></div>`;
+
+      const raiz = document.getElementById('paletas');
+      for (const { nome, nota, dominante, base, acento } of PALETAS) {
+        const secao = document.createElement('section');
+        secao.className = 'paleta';
+        const estilo = `--dominante:${dominante[1]};--base:${base[1]};--acento:${acento[1]};--apagado:color-mix(in srgb, ${base[1]} 68%, ${dominante[1]})`;
+        secao.innerHTML = `<h2>Paleta ${nome}</h2><p class="ajuda">${nota}</p>
+          <div class="linha">
+            <div><div class="cartoes">${cartao(dominante, 'dominante')}${cartao(base, 'base')}${cartao(acento, 'acento')}</div>
+              <div class="contraste">base/dominante ${contraste(base[1], dominante[1])} · acento/dominante ${contraste(acento[1], dominante[1])} · dominante/base ${contraste(dominante[1], base[1])}</div></div>
+            <div class="telas" style="${estilo}">${TELAS.map(({ classe, rotulo, html }) => `<div class="quadro"><div class="tela ${classe}">${html}<span class="rotulo">${rotulo}</span></div></div>`).join('')}</div>
+          </div>`;
+        raiz.append(secao);
+      }
+    </script>
+  </body>
+</html>

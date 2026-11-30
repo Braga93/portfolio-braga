@@ -1,0 +1,10 @@
+---
+// Texto que se embaralha (B1): as letras trocam por caracteres sorteados até
+// formar a palavra (src/scripts/embaralhar.js). A leitura de tela ouve só o
+// texto de verdade; a parte que se mexe fica escondida dela.
+const { texto } = Astro.props;
+---
+
+<span class="embaralhado"
+  ><span class="visualmente-oculto">{texto}</span><span aria-hidden="true" data-embaralhar>{texto}</span></span
+>
