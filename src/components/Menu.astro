@@ -5,13 +5,15 @@
 // (transition:persist), e o comportamento está em src/scripts/menu.js.
 // O design final entra na B9.
 
+import { noSite } from '../data/base.js';
+
 const ITENS = [
-  { rotulo: 'Início', href: '/', secao: 'hero' },
-  { rotulo: 'Projetos', href: '/#projetos', secao: 'projetos', pagina: 'projeto' },
-  { rotulo: 'Sobre', href: '/#corredor', secao: 'corredor' },
-  { rotulo: 'A queda', href: '/#queda', secao: 'queda' },
-  { rotulo: 'Contato', href: '/#pilulas', secao: 'pilulas' },
-  { rotulo: 'Créditos', href: '/creditos', pagina: 'creditos' },
+  { rotulo: 'Início', href: noSite('/'), secao: 'hero' },
+  { rotulo: 'Projetos', href: noSite('/#projetos'), secao: 'projetos', pagina: 'projeto' },
+  { rotulo: 'Sobre', href: noSite('/#corredor'), secao: 'corredor' },
+  { rotulo: 'A queda', href: noSite('/#queda'), secao: 'queda' },
+  { rotulo: 'Contato', href: noSite('/#pilulas'), secao: 'pilulas' },
+  { rotulo: 'Créditos', href: noSite('/creditos'), pagina: 'creditos' },
 ];
 ---
 

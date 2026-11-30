@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { noSite } from '../data/base.js';
 
 // Créditos: o que o site usa de terceiros, com a licença. Estrutura da A7; a
 // lista completa (modelos, fontes, texturas) é conferida na C5.
@@ -42,6 +43,6 @@ const CREDITOS = [
       }
     </ul>
     <p class="pagina__provisorio">Lista provisória; a conferência completa das licenças é a C5.</p>
-    <p><a href="/">← voltar</a></p>
+    <p><a href={noSite("/")}>← voltar</a></p>
   </article>
 </Base>

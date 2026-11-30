@@ -18,8 +18,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { noSite } from '../data/base.js';
 
-const DECODIFICADORES = '/decodificadores/';
+const DECODIFICADORES = noSite('/decodificadores/');
 
 // Os leitores baixam seus decodificadores sozinhos, na primeira vez que
 // precisam. Baixados antes por aqui, contam na barra; depois os leitores os

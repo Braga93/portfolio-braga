@@ -4,9 +4,10 @@
 // Fica igual entre as páginas (transition:persist). Os links levam às seções
 // pelo mesmo caminho do menu (data-secao-alvo, src/scripts/menu.js).
 import Embaralhado from './Embaralhado.astro';
+import { noSite } from '../data/base.js';
 ---
 
 <header class="cabecalho" transition:persist="cabecalho">
-  <a class="cabecalho__nome" href="/" data-secao-alvo="hero"><Embaralhado texto="Braga" /></a>
-  <a class="cabecalho__contato" href="/#pilulas" data-secao-alvo="pilulas"><Embaralhado texto="Vamos conversar" /></a>
+  <a class="cabecalho__nome" href={noSite("/")} data-secao-alvo="hero"><Embaralhado texto="Braga" /></a>
+  <a class="cabecalho__contato" href={noSite("/#pilulas")} data-secao-alvo="pilulas"><Embaralhado texto="Vamos conversar" /></a>
 </header>

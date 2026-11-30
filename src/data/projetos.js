@@ -8,9 +8,11 @@
 // As de agora são neutras (cor lisa, número e título).
 // funcao: o que o Braga fez no projeto (aparece na sala do projeto).
 
+import { noSite } from './base.js';
+
 export const PROJETOS = [
-  { slug: 'projeto-um', titulo: 'Projeto um', resumo: 'Texto provisório do primeiro projeto.', imagem: '/projetos/projeto-um.webp', funcao: 'Design e desenvolvimento' },
-  { slug: 'projeto-dois', titulo: 'Projeto dois', resumo: 'Texto provisório do segundo projeto.', imagem: '/projetos/projeto-dois.webp', funcao: 'Desenvolvimento' },
-  { slug: 'projeto-tres', titulo: 'Projeto três', resumo: 'Texto provisório do terceiro projeto.', imagem: '/projetos/projeto-tres.webp', funcao: 'Design, desenvolvimento e movimento' },
-  { slug: 'projeto-quatro', titulo: 'Projeto quatro', resumo: 'Texto provisório do quarto projeto.', imagem: '/projetos/projeto-quatro.webp', funcao: 'Movimento' },
+  { slug: 'projeto-um', titulo: 'Projeto um', resumo: 'Texto provisório do primeiro projeto.', imagem: noSite('/projetos/projeto-um.webp'), funcao: 'Design e desenvolvimento' },
+  { slug: 'projeto-dois', titulo: 'Projeto dois', resumo: 'Texto provisório do segundo projeto.', imagem: noSite('/projetos/projeto-dois.webp'), funcao: 'Desenvolvimento' },
+  { slug: 'projeto-tres', titulo: 'Projeto três', resumo: 'Texto provisório do terceiro projeto.', imagem: noSite('/projetos/projeto-tres.webp'), funcao: 'Design, desenvolvimento e movimento' },
+  { slug: 'projeto-quatro', titulo: 'Projeto quatro', resumo: 'Texto provisório do quarto projeto.', imagem: noSite('/projetos/projeto-quatro.webp'), funcao: 'Movimento' },
 ];

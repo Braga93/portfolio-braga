@@ -13,12 +13,13 @@
 // tools/bloco_cidade.py.
 
 import { PROJETOS } from '../data/projetos.js';
+import { noSite } from '../data/base.js';
 
 export const RECURSOS = [
-  { nome: 'retrato-quadros', url: '/retrato/quadros.webp', tipo: 'imagem' },
-  { nome: 'retrato-dados', url: '/retrato/retrato.json', tipo: 'json' },
-  { nome: 'retrato-profundidade', url: '/retrato/profundidade.webp', tipo: 'imagem' },
+  { nome: 'retrato-quadros', url: noSite('/retrato/quadros.webp'), tipo: 'imagem' },
+  { nome: 'retrato-dados', url: noSite('/retrato/retrato.json'), tipo: 'json' },
+  { nome: 'retrato-profundidade', url: noSite('/retrato/profundidade.webp'), tipo: 'imagem' },
   ...PROJETOS.map(({ slug, imagem }) => ({ nome: `projeto-${slug}`, url: imagem, tipo: 'imagem' })),
-  { nome: 'braco', url: '/corredor/braco.glb', tipo: 'gltf' },
-  { nome: 'cidade', url: '/cidade/bloco.glb', tipo: 'gltf' },
+  { nome: 'braco', url: noSite('/corredor/braco.glb'), tipo: 'gltf' },
+  { nome: 'cidade', url: noSite('/cidade/bloco.glb'), tipo: 'gltf' },
 ];

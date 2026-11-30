@@ -8,6 +8,7 @@
 
 import { navigate } from 'astro:transitions/client';
 import { irParaSecao, secaoAtual, pausarScroll, retomarScroll } from './scroll.js';
+import { noSite } from '../data/base.js';
 
 let botao = null;
 let menu = null;
@@ -39,7 +40,7 @@ function aoClicarEmSecao(evento) {
   if (!link) return;
   evento.preventDefault();
   fechar({ devolverFoco: false });
-  if (!irParaSecao(link.dataset.secaoAlvo)) navigate('/');
+  if (!irParaSecao(link.dataset.secaoAlvo)) navigate(noSite('/'));
 }
 
 export function iniciarMenu() {

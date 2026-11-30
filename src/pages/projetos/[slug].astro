@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { PROJETOS } from '../../data/projetos.js';
+import { noSite } from '../../data/base.js';
 
 // Uma página por projeto de src/data/projetos.js. Estrutura da A7; o design
 // (carrossel de imagens, descrição e função) entra na B9.
@@ -18,6 +19,6 @@ const numero = String(indice + 1).padStart(2, '0');
     <h1>{projeto.titulo}</h1>
     <p>{projeto.resumo}</p>
     <p class="pagina__provisorio">Imagens, descrição e função entram na B9.</p>
-    <p><a href="/">← voltar aos projetos</a></p>
+    <p><a href={noSite("/")}>← voltar aos projetos</a></p>
   </article>
 </Base>

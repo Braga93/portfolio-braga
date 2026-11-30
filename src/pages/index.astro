@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { noSite } from '../data/base.js';
 import Embaralhado from '../components/Embaralhado.astro';
 import { SECOES } from '../data/secoes.js';
 import { PROJETOS } from '../data/projetos.js';
@@ -36,7 +37,7 @@ import { PROJETOS } from '../data/projetos.js';
               <ol>
                 {PROJETOS.map(({ slug, titulo: tituloProjeto }, i) => (
                   <li data-projeto={i}>
-                    <a href={`/projetos/${slug}`}>
+                    <a href={noSite(`/projetos/${slug}`)}>
                       [{String(i + 1).padStart(2, '0')}] {tituloProjeto}
                     </a>
                   </li>
