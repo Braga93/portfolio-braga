@@ -13,7 +13,8 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (B7), pelo [[Plano da queda]].
-- **Etapa atual:** F0, preparar e medir. Regra e capturas feitas em 2026-12-02; faltam os 8 qps na [[Linha de base]] e as tags.
+- **Próxima etapa:** F1, animatic com imagens paradas. Ainda não começou.
+- **F0 passou em 2026-12-02:** capturas e qps na [[Linha de base]].
 - **Referências de pose e composição:** [[Referências]].
 
 ## Notas

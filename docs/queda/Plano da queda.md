@@ -10,7 +10,7 @@ criado: 2026-12-01
 # Plano da queda
 
 > [!info] Estado
-> Etapa atual: **F0**, em andamento (2026-12-02): regra e capturas feitas; faltam os 8 qps na [[Linha de base]] e as tags. Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
+> Etapa atual: **F1**, ainda não começou. A F0 passou em 2026-12-02 (tag `queda-f0`): capturas e qps na [[Linha de base]]. Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
 
 ## Objetivo e definição de pronto
 
@@ -173,7 +173,7 @@ Todo teste usa o que o projeto já tem: o painel `?debug` e as capturas do `__me
 
 | Medida | Limite | Como medir | Etapas |
 | --- | --- | --- | --- |
-| Qps na queda | no máximo 5% abaixo da base | painel `?debug`, 10 s parado em 0,20 · 0,50 · 0,80 · 0,95 | F2 a F5 |
+| Qps na queda | no máximo 5% abaixo da base | painel `?debug`, lido por `tools/medicao/qps-queda.mjs`: 30 s parado em 0,20 · 0,50 · 0,80 · 0,95 (ver [[Linha de base]]) | F2 a F5 |
 | Download dos atlas | até 4 MB somados | tamanho dos arquivos de `public/queda` | F3 a F5 |
 | Memória de textura | até 85 MB (o plano usa cerca de 79) | largura × altura × 4 bytes de cada atlas | F3, F4 |
 | Lado de um atlas | até 4096 px | o JSON gerado pelo `queda_atlas.py` | todas |

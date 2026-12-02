@@ -1,0 +1,167 @@
+// Lê os qps da queda no painel ?debug, do mesmo jeito em toda etapa do plano
+// (docs/queda/Plano da queda.md, F0 a F5). Abre um Chrome à parte, com perfil
+// temporário, em 1920 × 1080, vai a 0,20 · 0,50 · 0,80 · 0,95 da queda, em
+// WebGPU e em ?webgl, e imprime a média das leituras do painel em cada ponto.
+//
+// Uso, com o site rodando (npm run dev):
+//   node tools/medicao/qps-queda.mjs       30 s por ponto (uns 6 minutos)
+//   node tools/medicao/qps-queda.mjs 15    15 s por ponto
+//
+// A janela que abre tem de ficar na frente, e a máquina parada, até o fim. Com
+// outra janela na frente a leitura trava perto de 92 qps, e usar a máquina
+// durante a leitura muda os números (medido em 2/12/2026; ver
+// docs/queda/Linha de base.md).
+// O Chrome vem da variável CHROME ou do caminho padrão; o site, de SITE.
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const SITE = process.env.SITE ?? 'http://localhost:4321/';
+const PORTA = 9333;
+const SECAO_QUEDA = 3;
+const PONTOS = [0.2, 0.5, 0.8, 0.95];
+const SEGUNDOS = Number(process.argv[2] ?? 30);
+
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// Roda na página: vai ao ponto, espera 3 s e junta as leituras do painel.
+const lerPonto = (p) => `(async () => {
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  await __medicao.irPara(${SECAO_QUEDA}, ${p});
+  await espera(3000);
+  const painel = document.querySelector('pre');
+  const leituras = [];
+  const porSegundo = new Map();
+  const inicio = performance.now();
+  const olho = new MutationObserver(() => {
+    const achado = /render\\s+\\w+\\s+(\\d+) fps/.exec(painel.textContent);
+    if (!achado) return;
+    leituras.push(Number(achado[1]));
+    const segundo = Math.floor((performance.now() - inicio) / 1000);
+    porSegundo.set(segundo, [...(porSegundo.get(segundo) ?? []), Number(achado[1])]);
+  });
+  olho.observe(painel, { childList: true, characterData: true, subtree: true });
+  await espera(${SEGUNDOS} * 1000);
+  olho.disconnect();
+  const media = (lista) => lista.reduce((soma, x) => soma + x, 0) / lista.length;
+  const segundos = [...porSegundo.values()].map(media);
+  const linhas = painel.textContent.split('\\n');
+  return {
+    backend: /render\\s+(\\w+)/.exec(linhas[0])?.[1],
+    naTela: linhas[1]?.replace(/\\s+/g, ' ').trim(),
+    media: media(leituras),
+    menor: Math.min(...segundos),
+    maior: Math.max(...segundos),
+  };
+})()`;
+
+async function ligar() {
+  let alvos = null;
+  for (let i = 0; i < 30 && !alvos; i += 1) {
+    await espera(500);
+    alvos = await fetch(`http://127.0.0.1:${PORTA}/json`).then((r) => r.json()).catch(() => null);
+  }
+  const pagina = alvos?.find((alvo) => alvo.type === 'page');
+  if (!pagina) throw new Error('o Chrome não abriu a porta de depuração');
+  const ws = new WebSocket(pagina.webSocketDebuggerUrl);
+  await new Promise((ok, erro) => {
+    ws.onopen = ok;
+    ws.onerror = () => erro(new Error('não ligou ao Chrome'));
+  });
+  let id = 0;
+  const pendentes = new Map();
+  ws.onmessage = ({ data }) => {
+    const mensagem = JSON.parse(data);
+    const pedido = pendentes.get(mensagem.id);
+    if (!pedido) return;
+    pendentes.delete(mensagem.id);
+    if (mensagem.error) pedido.erro(new Error(mensagem.error.message));
+    else pedido.ok(mensagem.result);
+  };
+  const enviar = (method, params = {}) =>
+    new Promise((ok, erro) => {
+      id += 1;
+      pendentes.set(id, { ok, erro });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  // Com limite: numa página escondida o requestAnimationFrame nunca volta.
+  const avaliar = async (expression, limite) => {
+    const resposta = await Promise.race([
+      enviar('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
+      espera(limite).then(() => {
+        throw new Error(`a página não respondeu em ${limite / 1000} s`);
+      }),
+    ]);
+    if (resposta.exceptionDetails) throw new Error(resposta.exceptionDetails.exception?.description ?? resposta.exceptionDetails.text);
+    return resposta.result.value;
+  };
+  return { ws, enviar, avaliar };
+}
+
+async function medir({ enviar, avaliar }, modo) {
+  await enviar('Page.navigate', { url: `${SITE}?debug${modo === 'webgl' ? '&webgl' : ''}` });
+  let pronto = false;
+  for (let i = 0; i < 40 && !pronto; i += 1) {
+    await espera(1000);
+    pronto = await avaliar(`typeof __medicao === 'object' && /render\\s+\\w+\\s+\\d+ fps/.test(document.querySelector('pre')?.textContent ?? '')`, 5000).catch(() => false);
+  }
+  if (!pronto) throw new Error(`o site não ficou pronto em ${SITE} (npm run dev está rodando?)`);
+  // O preloader e a introdução do hero acabam antes da primeira leitura.
+  await espera(8000);
+  const pontos = [];
+  for (const p of PONTOS) {
+    const ponto = await avaliar(lerPonto(p), (SEGUNDOS + 30) * 1000);
+    if (ponto.backend !== modo) throw new Error(`pedi ${modo} e o painel mostra ${ponto.backend}`);
+    if (ponto.naTela !== 'na tela queda') throw new Error(`a cena na tela não é a queda: ${ponto.naTela}`);
+    pontos.push(ponto);
+  }
+  return pontos;
+}
+
+const perfil = await mkdtemp(join(tmpdir(), 'qps-queda-'));
+const chrome = spawn(
+  CHROME,
+  [
+    `--user-data-dir=${perfil}`,
+    `--remote-debugging-port=${PORTA}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    // Coberta por outra janela, a página continua desenhando (e a leitura sai
+    // travada, em vez de o medidor ficar esperando para sempre).
+    '--disable-features=CalculateNativeWinOcclusion',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--start-maximized',
+    'about:blank',
+  ],
+  { stdio: 'ignore' },
+);
+
+let navegador = null;
+try {
+  navegador = await ligar();
+  await navegador.enviar('Page.enable');
+  await navegador.enviar('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  console.log(`Deixe a janela do Chrome na frente e não mexa: ${SEGUNDOS} s por ponto.`);
+  const webgpu = await medir(navegador, 'webgpu');
+  const webgl = await medir(navegador, 'webgl');
+  const n = (valor) => String(Math.round(valor)).padStart(3);
+  console.log('\nprogresso  webgpu (menor a maior)   webgl (menor a maior)');
+  PONTOS.forEach((p, i) => {
+    const [a, b] = [webgpu[i], webgl[i]];
+    console.log(`${p.toFixed(2).replace('.', ',')}       ${n(a.media)}    (${n(a.menor)} a ${n(a.maior)})        ${n(b.media)}   (${n(b.menor)} a ${n(b.maior)})`);
+  });
+  if ([...webgpu, ...webgl].some((ponto) => ponto.menor < 110)) {
+    console.log('\nAtenção: houve segundos abaixo de 110 qps. Se a janela saiu da frente, repita.');
+  }
+} finally {
+  await navegador?.enviar('Browser.close').catch(() => {});
+  navegador?.ws.close();
+  // Espera o Chrome sair para poder apagar o perfil; se não sair, encerra.
+  await Promise.race([new Promise((ok) => (chrome.exitCode === null ? chrome.once('exit', ok) : ok())), espera(10000)]);
+  if (chrome.exitCode === null) chrome.kill();
+  await espera(1000);
+  await rm(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+}

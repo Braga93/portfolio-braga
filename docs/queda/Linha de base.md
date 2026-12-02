@@ -10,22 +10,31 @@ criado: 2026-12-02
 # Linha de base
 
 > [!info] Estado
-> F0, 2026-12-02. Capturas: 9 de 9. Qps: 0 de 8, falta o Braga ler no painel `?debug`.
+> F0, 2026-12-02. Capturas: 9 de 9. Qps: 8 de 8. O portão da F0 passou.
 
 A queda de hoje, ainda com cápsulas, antes dos quadros. É a régua das etapas F2 a F5 do [[Plano da queda]]: os qps não podem cair mais de 5% daqui, e as capturas são o fundo do animatic da F1.
 
 ## Qps
 
-Painel `?debug`, 10 s parado em cada ponto, com uma aba só do site na frente.
+Lidos em 2026-12-02 pelo medidor `tools/medicao/qps-queda.mjs`: ele abre um Chrome à parte em 1920 × 1080, para em cada ponto e tira a média das leituras do painel `?debug`. Cada célula é a mediana de 4 leituras; entre parênteses, a menor e a maior.
 
 | Progresso | WebGPU | `?webgl` |
 | --- | --- | --- |
-| 0,20 |  |  |
-| 0,50 |  |  |
-| 0,80 |  |  |
-| 0,95 |  |  |
+| 0,20 | 204 (201 a 209) | 166 (165 a 171) |
+| 0,50 | 190 (188 a 191) | 155 (154 a 160) |
+| 0,80 | 188 (187 a 190) | 153 (152 a 158) |
+| 0,95 | 199 (198 a 203) | 163 (162 a 167) |
 
-Condições da leitura (preencher, para repetir igual nas próximas etapas): navegador, tamanho da janela e taxa do monitor.
+Piso das etapas F2 a F5, 5% abaixo: 194 · 180 · 179 · 189 em WebGPU e 158 · 147 · 145 · 155 em `?webgl`.
+
+Máquina: RTX 3050, i5-10400, monitor de 1920 × 1080 a 240 Hz, Chrome 158. Em WebGPU a placa ficou perto de 97% de uso; em `?webgl`, perto de 82%.
+
+Para a leitura valer:
+
+- **Sempre pelo medidor.** Ler o painel a olho, em outra janela ou outro tamanho, não se compara com esta tabela.
+- **Janela do site na frente e máquina parada.** Com a janela atrás de outra, a leitura travou perto de 92 qps. Com a máquina em uso durante a leitura, saiu de 7% a 15% mais baixa.
+- **O painel de navegador do app não serve.** Nele a leitura pulou entre 95 e 180 qps no mesmo ponto, sem causa identificada.
+- **Leituras repetidas diferem em até 4%**, perto dos 5% do limite.
 
 ## Capturas
 
