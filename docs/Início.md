@@ -1,0 +1,45 @@
+---
+tags:
+  - inicio
+aliases:
+  - Mapa
+  - Segundo cérebro
+---
+
+# Início
+
+Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no código: decisões, o que já falhou, os personagens e o plano em andamento.
+
+## Agora
+
+- **Foco:** a queda (B7), pelo [[Plano da queda]].
+- **Etapa atual:** F0, preparar e medir. Regra e capturas feitas em 2026-12-02; faltam os 8 qps na [[Linha de base]] e as tags.
+- **Referências de pose e composição:** [[Referências]].
+
+## Notas
+
+- [[Decisões]]: o que está decidido, com data e motivo.
+- [[Tentativas]]: o que já foi tentado e não volta.
+- [[Escolhido]] e [[Clone]]: os dois personagens da queda.
+- Linguagem de animação: [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
+
+## Fora do cofre
+
+Ficam no repositório e não se copiam para cá:
+
+- arquivo de regras: regras de trabalho e padrões técnicos.
+- `README.md`: o site, as seções e como rodar.
+- `bonecos/LEIAME.md`: os bonecos de teste de 29/11 (arquivos e números).
+- `material/referencias/LEIA-ME.md`: imagens e fontes de estudo (fora do Git).
+- `material/queda/referencias/LEIAME.md`: referências de pose e composição da queda (fora do Git).
+- Documento do assistente, aba "Coreografia dos clones": histórico e medições de 1/12.
+
+## Regras deste cofre
+
+1. Antes de uma tarefa da queda, ler esta nota, [[Decisões]] e [[Tentativas]].
+2. Antes de propor uma técnica, conferir se ela já está em [[Tentativas]].
+3. Decisão nova do Braga: uma linha em [[Decisões]], com data e motivo.
+4. Rodada que falhou: uma linha em [[Tentativas]] antes da próxima tentativa.
+5. Nada de código, logs ou resumo de sessão aqui. Nota curta; o detalhe fica no repositório.
+6. Se o arquivo de regras e as [[Decisões]] discordarem, parar e perguntar ao Braga.
+7. Os personagens são autorais: nunca compará-los com personagens existentes.

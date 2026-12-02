@@ -69,6 +69,7 @@ import {
   sRGBTransferEOTF,
 } from 'three/tsl';
 import { criarCamera, criarTrilho } from './trilho.js';
+import { sortearEm } from '../animacao/ruido.js';
 import { analisarRetrato, PARAMETROS } from '../retrato/analise.js';
 import { criarBuraco, agitacaoDoRastro, soltoDoBloco } from '../retrato/buraco.js';
 import { MARGEM, buscarNaTela } from '../pos/lente.js';
@@ -649,7 +650,9 @@ export function criarHero({ recursos = {} } = {}) {
       u.estabilizado.value = degrau(INTRO.corGrade[0], INTRO.corGrade[1], limiar);
       const estabilizando = limiar <= INTRO.tremor && limiar > INTRO.corte - INTRO.faixa;
       u.tremor.value = estabilizando ? 1 : 0;
-      u.escurecer.value = estabilizando && Math.random() < 0.3 ? 0.82 : 1;
+      // O piscar da TV pegando: um sorteio por passo de 1/60 s do relógio da
+      // introdução, com semente (igual em qualquer máquina e taxa de quadros).
+      u.escurecer.value = estabilizando && sortearEm(Math.floor(s * 60), 17) < 0.3 ? 0.82 : 1;
     } else if (!introAcabou) {
       encerrarIntro();
     }

@@ -2,8 +2,10 @@
 
 import { estado } from './store.js';
 
-// Quanto da velocidade nova entra a cada quadro (0 a 1). Menor = mais suave.
-const SUAVIZACAO_VELOCIDADE = 0.25;
+// Constante de tempo da suavização da velocidade, em segundos: 0,058 s dá os
+// 25% por quadro de antes a 60 Hz e o mesmo resultado em qualquer taxa de
+// quadros (docs/animation/examples.md, exemplo 2).
+const SUAVIZAR_VELOCIDADE = 0.058;
 
 let alvoX = 0;
 let alvoY = 0;
@@ -55,8 +57,9 @@ export function atualizarPonteiro(dtSegundos) {
 
   const vxAgora = (alvoX - anteriorX) / dt;
   const vyAgora = (alvoY - anteriorY) / dt;
-  p.vx += (vxAgora - p.vx) * SUAVIZACAO_VELOCIDADE;
-  p.vy += (vyAgora - p.vy) * SUAVIZACAO_VELOCIDADE;
+  const k = 1 - Math.exp(-dt / SUAVIZAR_VELOCIDADE);
+  p.vx += (vxAgora - p.vx) * k;
+  p.vy += (vyAgora - p.vy) * k;
   p.velocidade = Math.hypot(p.vx, p.vy);
 
   p.x = alvoX;

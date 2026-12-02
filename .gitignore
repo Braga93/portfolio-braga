@@ -21,5 +21,8 @@ material/
 _to_delete/
 
 
+# Estado local do Obsidian (o cofre é docs/; as notas entram no Git)
+docs/.obsidian/
+
 # Cache do Python
 __pycache__/

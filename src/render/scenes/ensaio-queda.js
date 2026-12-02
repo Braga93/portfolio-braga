@@ -9,8 +9,9 @@
 //   entra num giro chato que acelera até uma volta por segundo, com o eixo no
 //   abdômen e os braços abertos pela força (o salto do Red Bull Stratos);
 // - ao ser pego, para de girar e se fecha (O Juízo Final, Michelangelo);
-// - a pirâmide é de camadas triangulares, e cada clone apoia os três da
-//   camada de trás (as torres das formigas-de-fogo): 1, 3, 6, 10... até 120;
+// - os clones são uma massa viva de mãos que já chega formada, densa como
+//   carne, fluida, toda ela tentando alcançá-lo (correção de 30/11 na aba
+//   "Coreografia dos clones"; a pirâmide de camadas ficou só na reserva);
 // - o movimento da ponta corre até a base com atraso, como uma onda (a
 //   revoada de estorninhos), e a pirâmide pende na diagonal (Rubens);
 // - nos "quase", a ponta se estica, erra, um clone é arremessado e a
@@ -48,6 +49,27 @@ const DE_ONDE_CAEM_CLONES = 14;
 const DISTANCIA_INICIAL = 4;
 const DISTANCIA_FINAL = 0.45;
 
+// O enxame gravado no Blender (public/queda/enxame.glb, tools/gerar_enxame.mjs,
+// de tools/clone_massa_ensaio.py): a massa viva de mãos, 20 clones com
+// esqueleto e a coreografia inteira quadro a quadro: desce já formada,
+// escala-se e estende os braços para ele, investe e erra (ele foge), e no
+// fim o agarra e se fecha em volta. O scroll escolhe o quadro: cada marco da
+// decupagem cai no quadro em que a gravação o faz. Sem o arquivo, volta a
+// pirâmide de cápsulas abaixo (a forma antiga, só como reserva).
+const MARCOS_ENXAME = [
+  [CLONES[0], 0],
+  [CLONES[1], 130],
+  [QUASE[0], 250],
+  [QUASE[1], 300],
+  [QUASE[2], 345],
+  [ALCANCE, 375],
+  [0.88, 420],
+  [APAGA, 440],
+];
+// Metros do Blender para as unidades daqui: o escolhido provisório do ensaio
+// (1,8 m) fica do tamanho do de cápsulas (0,9), e os clones (1,85 m) também.
+const ESCALA_ENXAME = 0.5;
+
 // A pirâmide: CAMADAS camadas triangulares (1, 3, 6...), ESPACO entre
 // vizinhos, ALTURA_CAMADA entre camadas; pende INCLINA para o lado por unidade
 // de altura; a onda leva ATRASO segundos de uma camada à seguinte.
@@ -61,6 +83,86 @@ const ARREMESSADOS = QUASE.length;
 const trecho = (p, inicio, fim) => Math.min(Math.max((p - inicio) / (fim - inicio), 0), 1);
 const suave = (x) => x * x * (3 - 2 * x);
 const sino = (p, centro, meia) => Math.sin(Math.PI * trecho(p, centro - meia, centro + meia));
+
+// O quadro da gravação em que o enxame está, no progresso p (reto entre os
+// marcos).
+function quadroDoEnxame(p) {
+  if (p <= MARCOS_ENXAME[0][0]) return MARCOS_ENXAME[0][1];
+  for (let i = 1; i < MARCOS_ENXAME.length; i += 1) {
+    const [p1, q1] = MARCOS_ENXAME[i];
+    if (p <= p1) {
+      const [p0, q0] = MARCOS_ENXAME[i - 1];
+      return q0 + (q1 - q0) * trecho(p, p0, p1);
+    }
+  }
+  return MARCOS_ENXAME[MARCOS_ENXAME.length - 1][1];
+}
+
+// O enxame do GLB: a casca (clones com esqueleto) e o miolo (instâncias) na
+// mesma escala e com o mesmo tipo de luz dos de cápsulas, e um misturador
+// com as animações (uma por corpo) que o scroll leva ao quadro certo. As
+// fugas do escolhido vêm dos extras da cena.
+function montarEnxame(modelo, luz, claro) {
+  if (!modelo?.scene || !modelo.animations?.length) return null;
+  const grupo = modelo.scene;
+  grupo.scale.setScalar(ESCALA_ENXAME);
+  const materiais = new Map();
+  grupo.traverse((objeto) => {
+    if (!objeto.isMesh) return;
+    objeto.frustumCulled = false;
+    objeto.renderOrder = 20;
+    const original = objeto.material;
+    if (!materiais.has(original.name)) {
+      const material = claro
+        ? new THREE.MeshBasicNodeMaterial()
+        : new THREE.MeshStandardNodeMaterial({ roughness: original.roughness, metalness: 0 });
+      if (!claro) material.lightsNode = lights([luz]);
+      materiais.set(original.name, { material, cor: original.color.clone(), pele: original.name.includes('pele') });
+    }
+    objeto.material = materiais.get(original.name).material;
+  });
+  // O miolo da massa: os vazios "miolo-NN" trazem a posição e o giro de cada
+  // corpo de dentro, e a malha parada "miolo-corpo-*" (a pose do mergulho,
+  // com a pele aplicada) vira instâncias que seguem os vazios: 80 corpos
+  // pelo preço de 3 malhas.
+  const vazios = [];
+  const corposMiolo = [];
+  grupo.traverse((objeto) => {
+    if (/^miolo-\d+$/.test(objeto.name)) vazios.push(objeto);
+    else if (objeto.isMesh && objeto.name.startsWith('miolo-corpo')) corposMiolo.push(objeto);
+  });
+  const instancias = corposMiolo.map((corpo) => {
+    const instancia = new THREE.InstancedMesh(corpo.geometry, corpo.material, vazios.length);
+    instancia.frustumCulled = false;
+    instancia.renderOrder = 20;
+    corpo.removeFromParent();
+    grupo.add(instancia);
+    return instancia;
+  });
+  const misturador = new THREE.AnimationMixer(grupo);
+  modelo.animations.forEach((clipe) => misturador.clipAction(clipe).play());
+  const { fps = 30, quadros = 440, fugas = [] } = grupo.userData.enxame ?? {};
+  return {
+    grupo,
+    materiais: [...materiais.values()],
+    // Leva os clones ao quadro (sem passar do último, que é onde ficam) e
+    // pousa as instâncias do miolo onde os vazios estão.
+    irPara(quadro) {
+      misturador.setTime(Math.min(quadro, quadros - 0.01) / fps);
+      vazios.forEach((vazio, k) => {
+        vazio.updateMatrix();
+        instancias.forEach((instancia) => instancia.setMatrixAt(k, vazio.matrix));
+      });
+      instancias.forEach((instancia) => {
+        instancia.instanceMatrix.needsUpdate = true;
+      });
+    },
+    // Quanto o escolhido já fugiu para o lado no quadro (nas unidades daqui).
+    fuga(quadro) {
+      return fugas.reduce((soma, [de, ate, quanto]) => soma + quanto * suave(trecho(quadro, de, ate)), 0) * ESCALA_ENXAME;
+    },
+  };
+}
 
 function sorteador(semente) {
   let s = semente;
@@ -231,7 +333,10 @@ export function criarEnsaioQueda({ recursos = {}, ensaio = true } = {}) {
   const materialClones = claro ? new THREE.MeshBasicNodeMaterial() : new THREE.MeshLambertNodeMaterial();
   if (!claro) materialClones.lightsNode = lights([luzFigura]);
   const clones = criarBonecos(total, materialClones);
-  clones.partes.forEach((parte) => frente.add(parte));
+  // O enxame gravado, quando o arquivo veio; senão, as cápsulas.
+  const enxame = montarEnxame(recursos.enxame, luzFigura, claro);
+  if (enxame) frente.add(enxame.grupo);
+  else clones.partes.forEach((parte) => frente.add(parte));
   // Cada clone é um pouco diferente: altura, ombros, cabeça, fase, e de onde
   // vem espalhado antes de a pirâmide se formar.
   const jeitos = Array.from({ length: total }, () => ({
@@ -339,12 +444,19 @@ export function criarEnsaioQueda({ recursos = {}, ensaio = true } = {}) {
     const velocidade = (Math.max(entrando, 0.35) + chato) * (1 - pego) * movimento;
     relogio.giro += velocidade * dt;
 
-    // Nos "quase", ele se torce para o lado contrário de cada vez.
+    // Nos "quase", ele se torce para o lado contrário de cada vez. Com o
+    // enxame gravado, as fugas são as da gravação (ele foge um pouco antes de
+    // cada bote e fica lá): é assim que as mãos erram.
+    const quadro = quadroDoEnxame(progresso);
     let foge = 0;
-    QUASE.forEach((q, i) => {
-      foge += (i % 2 ? -1 : 1) * sino(progresso, q + 0.005, 0.02);
-    });
-    lugarEscolhido.set(lx + 0.6 * foge * movimento, ly + DE_ONDE_CAI_ESCOLHIDO * (1 - chegada) + 0.35 * pego, lz);
+    if (enxame) foge = enxame.fuga(quadro);
+    else {
+      QUASE.forEach((q, i) => {
+        foge += (i % 2 ? -1 : 1) * sino(progresso, q + 0.005, 0.02);
+      });
+      foge *= 0.6 * movimento;
+    }
+    lugarEscolhido.set(lx + foge, ly + DE_ONDE_CAI_ESCOLHIDO * (1 - chegada) + 0.35 * pego, lz);
 
     // Atitude: um eixo que passeia (sem controle), quase deitado no giro chato.
     const g = relogio.giro;
@@ -382,7 +494,43 @@ export function criarEnsaioQueda({ recursos = {}, ensaio = true } = {}) {
       parte.visible = luz > 0;
     });
 
-    // --- A pirâmide ---
+    // --- O enxame gravado ---
+    // Preso ao escolhido (sem a fuga: as mãos erram porque ele foge), no
+    // quadro que o scroll pede.
+    if (enxame) {
+      enxame.grupo.position.set(lugarEscolhido.x - foge, lugarEscolhido.y, lugarEscolhido.z);
+      enxame.irPara(quadro);
+    }
+
+    // --- A pirâmide de cápsulas (sem o enxame gravado) ---
+    if (!enxame) atualizarPiramide(segundos, progresso, movimento);
+
+    // A chuva cai com eles; depois que a luz apaga, fica mais fraca.
+    chuva.centro.set(lx, ly, lz + 11);
+    chuva.atualizar(segundos, reduzir);
+
+    // Os relâmpagos: os marcados, e os de fundo fracos (nenhum depois que a
+    // luz apaga).
+    let raio = 0;
+    if (!reduzir) {
+      relogio.raios.forEach((inicio) => {
+        if (inicio !== null) raio = Math.max(raio, relampago(segundos - inicio));
+      });
+      if (progresso < APAGA) raio = Math.max(raio, relampagoDeFundo(segundos));
+    }
+    if (tons) {
+      corFundo.copy(tons.ceuDia).lerp(tons.ceuNoite, noite);
+      corNevoa.copy(tons.nevoaDia).lerp(tons.nevoaNoite, noite);
+    }
+    cena.background.copy(corFundo).lerp(corPico, 0.18 * raio);
+    cena.fog.color.copy(corNevoa).lerp(corPico, 0.18 * raio);
+    luzFigura.intensity = 1.4 * (1 + 2.5 * raio);
+    const silencio = 1 - 0.4 * trecho(progresso, APAGA, APAGA + 0.03);
+    chuva.forca.value = 0.32 * (1 + 1.5 * raio) * silencio;
+  }
+
+  function atualizarPiramide(segundos, progresso, movimento) {
+    const [lx, ly, lz] = LUGAR_ESCOLHIDO;
     const descida = DE_ONDE_CAEM_CLONES * (1 - trecho(progresso, ...CLONES)) ** 2;
     const aproximacao = trecho(progresso, CLONES[1], ALCANCE) ** 1.5;
     const distancia = descida + DISTANCIA_INICIAL + (DISTANCIA_FINAL - DISTANCIA_INICIAL) * aproximacao;
@@ -459,29 +607,6 @@ export function criarEnsaioQueda({ recursos = {}, ensaio = true } = {}) {
       clones.pousar(i, corpo, pose);
     });
     clones.marcar();
-
-    // A chuva cai com eles; depois que a luz apaga, fica mais fraca.
-    chuva.centro.set(lx, ly, lz + 11);
-    chuva.atualizar(segundos, reduzir);
-
-    // Os relâmpagos: os marcados, e os de fundo fracos (nenhum depois que a
-    // luz apaga).
-    let raio = 0;
-    if (!reduzir) {
-      relogio.raios.forEach((inicio) => {
-        if (inicio !== null) raio = Math.max(raio, relampago(segundos - inicio));
-      });
-      if (progresso < APAGA) raio = Math.max(raio, relampagoDeFundo(segundos));
-    }
-    if (tons) {
-      corFundo.copy(tons.ceuDia).lerp(tons.ceuNoite, noite);
-      corNevoa.copy(tons.nevoaDia).lerp(tons.nevoaNoite, noite);
-    }
-    cena.background.copy(corFundo).lerp(corPico, 0.18 * raio);
-    cena.fog.color.copy(corNevoa).lerp(corPico, 0.18 * raio);
-    luzFigura.intensity = 1.4 * (1 + 2.5 * raio);
-    const silencio = 1 - 0.4 * trecho(progresso, APAGA, APAGA + 0.03);
-    chuva.forca.value = 0.32 * (1 + 1.5 * raio) * silencio;
   }
 
   function pintar(paleta) {
@@ -493,6 +618,12 @@ export function criarEnsaioQueda({ recursos = {}, ensaio = true } = {}) {
     luzFigura.color.copy(recorte);
     luzFigura.groundColor.copy(sombra);
     materialClones.color.copy(sombra).lerp(recorte, claro ? 0.55 : 0.12);
+    // O enxame gravado: as cores do modelo (roupa preta, pele cinza); no claro,
+    // claras como as cápsulas, com a pele um pouco mais clara que a roupa.
+    enxame?.materiais.forEach(({ material, cor, pele }) => {
+      if (claro) material.color.copy(sombra).lerp(recorte, pele ? 0.75 : 0.5);
+      else material.color.copy(cor);
+    });
     chuva.cor.copy(recorte);
   }
 

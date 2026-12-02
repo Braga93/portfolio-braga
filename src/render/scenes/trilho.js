@@ -6,20 +6,15 @@
 // Entre dois pontos dessas trilhas, o valor acelera e freia bem suave.
 
 import * as THREE from 'three/webgpu';
+import { limitar, suave, maisSuave } from '../animacao/eases.js';
 
 export const FOV_PADRAO = 50;
 
+// Os eases moram em animacao/eases.js; ficam exportados daqui também porque as
+// cenas os importam deste arquivo.
+export { suave, maisSuave };
+
 const paraVetores = (pontos) => pontos.map(([x, y, z]) => new THREE.Vector3(x, y, z));
-const limitar = (v) => Math.min(Math.max(v, 0), 1);
-export const suave = (v) => {
-  const x = limitar(v);
-  return x * x * (3 - 2 * x);
-};
-// Como suave, mas com a partida e a chegada ainda mais macias.
-export const maisSuave = (v) => {
-  const x = limitar(v);
-  return x * x * x * (x * (x * 6 - 15) + 10);
-};
 
 // Valor de uma trilha [[progresso, valor], ...] no progresso p.
 function lerTrilha(trilha, p, padrao) {

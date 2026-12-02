@@ -10,7 +10,11 @@
 // de cada quadro do retrato (1 = mais perto; a introdução do hero) vem do
 // mesmo gerador. O bloco da cidade da queda (B7): o prédio de Colin.Greenall
 // (CC BY 4.0, crédito na página de créditos), deitado como o do original por
-// tools/bloco_cidade.py.
+// tools/bloco_cidade.py. O enxame da queda (B7, a massa viva de mãos): 20
+// clones com esqueleto e a coreografia gravada no Blender
+// (tools/clone_massa_ensaio.py), do "Low Poly Male Character" de alicewithalex
+// (CC BY 4.0), por tools/gerar_enxame.mjs. Por ora só a cena de ensaio (?ensaio) usa o enxame:
+// "soEnsaio" faz só ela baixar o arquivo (render/app.js).
 
 import { PROJETOS } from '../data/projetos.js';
 import { noSite } from '../data/base.js';
@@ -22,4 +26,5 @@ export const RECURSOS = [
   ...PROJETOS.map(({ slug, imagem }) => ({ nome: `projeto-${slug}`, url: imagem, tipo: 'imagem' })),
   { nome: 'braco', url: noSite('/corredor/braco.glb'), tipo: 'gltf' },
   { nome: 'cidade', url: noSite('/cidade/bloco.glb'), tipo: 'gltf' },
+  { nome: 'enxame', url: noSite('/queda/enxame.glb'), tipo: 'gltf', soEnsaio: true },
 ];

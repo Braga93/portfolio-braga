@@ -233,12 +233,23 @@ async function iniciar({
 
   // Progresso de 0 a 1 para a barra do preloader (a página só desenha).
   const avisarCarga = (fracao) => self.postMessage({ tipo: 'carga', progresso: fracao });
-  const recursos = await carregarRecursos(RECURSOS, {
+  // Os arquivos que só os ensaios usam ficam fora da carga sem ?ensaio.
+  const lista = RECURSOS.filter((recurso) => ensaio || !recurso.soEnsaio);
+  const recursos = await carregarRecursos(lista, {
     renderer,
     lento,
     semCache,
     aoProgredir: (fracao) => avisarCarga(fracao * PARTE_ARQUIVOS),
   });
+
+  // Com ?debug, o diagnóstico de cada glTF (objetos, malhas, ossos, clipes) no
+  // console do worker, para nunca inventar um nome (docs/animation/rigging-conventions.md).
+  if (debug) {
+    const { resumirGLTF } = await import('./animacao/diagnostico.js');
+    for (const [nome, recurso] of Object.entries(recursos)) {
+      if (recurso?.scene) console.log(resumirGLTF(recurso, nome));
+    }
+  }
 
   gerenciador = criarGerenciador(secoes, recursos, cores, { ensaio });
   aplicarTamanho();
