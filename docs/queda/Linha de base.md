@@ -9,6 +9,9 @@ criado: 2026-12-02
 
 # Linha de base
 
+> [!warning] Será refeita na F0b
+> A câmera e a altura da seção mudam na F0b do [[Plano da queda]]. Estes números e capturas valem até lá; as capturas de 0,65 em diante ainda mostram a câmera girando e o portal aberto.
+
 > [!info] Estado
 > F0, 2026-12-02. Capturas: 9 de 9. Qps: 8 de 8. O portão da F0 passou.
 

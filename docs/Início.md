@@ -13,7 +13,8 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (B7), pelo [[Plano da queda]].
-- **Próxima etapa:** F1, animatic com imagens paradas. Ainda não começou.
+- **Próxima etapa:** F0b, ritmo e câmera da queda: a queda mais longa e em reta vertical até 0,90. Depois vem a F1.
+- **Pílulas fora do site por enquanto:** a queda é a última seção ([[Decisões]]).
 - **F0 passou em 2026-12-02:** capturas e qps na [[Linha de base]].
 - **Referências de pose e composição:** [[Referências]].
 
@@ -22,6 +23,7 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 - [[Decisões]]: o que está decidido, com data e motivo.
 - [[Tentativas]]: o que já foi tentado e não volta.
 - [[Escolhido]] e [[Clone]]: os dois personagens da queda.
+- [[Direção da cena]] e [[Fichas das sequências]]: a direção de animação da queda, batida por batida e sequência por sequência.
 - Linguagem de animação: [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
 
 ## Fora do cofre

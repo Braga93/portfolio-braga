@@ -10,24 +10,24 @@ criado: 2026-12-01
 # Plano da queda
 
 > [!info] Estado
-> Etapa atual: **F1**, ainda não começou. A F0 passou em 2026-12-02 (tag `queda-f0`): capturas e qps na [[Linha de base]]. Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
+> Etapa atual: **F0b**, ritmo e câmera da queda, ainda não começou; entrou em 2026-12-02, antes da F1. A F0 passou em 2026-12-02 (tag `queda-f0`): capturas e qps na [[Linha de base]]. Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
 
 ## Objetivo e definição de pronto
 
-Objetivo: trocar as cápsulas de `queda.js` por corpos em quadros renderizados no Blender e contar a queda pelo roteiro abaixo, sem perder desempenho. A cidade, a chuva, os relâmpagos, a câmera e o portal para as pílulas continuam como estão.
+Objetivo: trocar as cápsulas de `queda.js` por corpos em quadros renderizados no Blender e contar a queda pelo roteiro abaixo, sem perder desempenho. A cidade, a chuva e os relâmpagos continuam como estão. A câmera passa a cair em reta vertical até 0,90, e a seção fica mais longa (F0b). As pílulas saem do site por enquanto, e o portal da queda vira o fim do site.
 
 Os tempos vêm do ensaio (`ensaio-queda.js`), que seguiu as referências aprovadas na etapa 0. O plano mantém todos, menos um: o giro chato saiu. O [[Escolhido]] não gira nem se debate; cai de costas, desfalecido e sereno, e só o vento ergue de leve os membros.
 
 | Progresso | Batida | Plano | O que se vê |
 | --- | --- | --- | --- |
-| 0,00–0,10 | Só a cidade | aberto | A câmera cai pela cidade sob chuva. |
+| 0,00–0,10 | Só a cidade | aberto | A câmera cai em reta vertical pela cidade, sob chuva. |
 | 0,10–0,42 | O escolhido entra | aberto | Entra pela borda caindo de costas, desfalecido, e freia; a luz verde estoura em 0,42. |
 | 0,12–0,40 | O enxame chega | aberto | Os clones entram de fora da borda e montam a pirâmide. |
-| 0,30 | Primeiro relâmpago | aberto | O enxame inteiro aparece pela primeira vez. |
+| 0,30 | Primeiro relâmpago | aberto | O enxame inteiro aparece pela primeira vez, num clarão claramente branco, puxado para o verde da cidade. |
 | 0,60–0,79 | A pirâmide se estica | aberto | O escolhido segue flutuando, sereno; a pirâmide se estica na direção dele. |
 | 0,65 · 0,71 · 0,77 | Os três quase | aberto, com corte de 0,71 a 0,75 | A ponta da pirâmide erra; um clone é arremessado a cada vez. |
 | 0,80–0,90 | O alcance | corte de 0,80 a 0,90 | As mãos fecham nele e ele é recolhido; a luz pisca três vezes e apaga. |
-| 0,90–1,00 | O portal | aberto | O portal da cidade cobre a tela e o despertar começa. |
+| 0,90–1,00 | O portal | aberto | A câmera avança e gira até o portal, que cobre a tela. Por enquanto, é o fim do site. |
 
 A seção está pronta quando os sete itens estão marcados:
 
@@ -57,7 +57,7 @@ flowchart TB
   B3 --> P["public/queda/<br/>escolhido.webp · clones.webp · cortes.webp · quadros.json"]
   P -->|"carga.js, que já lê imagem e JSON"| N
   subgraph S["Site: queda.js, no worker de render"]
-    I["Continua igual<br/>cidade, chuva, relâmpago, câmera, portal"]
+    I["Continua igual<br/>cidade, chuva, relâmpago<br/>câmera e portal só mudam na F0b"]
     N["Novo: corpos em planos com quadros<br/>o progresso escolhe a sequência e o corte<br/>o tempo escolhe o quadro"]
   end
 ```
@@ -110,12 +110,13 @@ Esta solução troca liberdade de câmera e de física por controle. Estes são 
 
 ## Etapas com portões
 
-São seis etapas, e uma só começa quando a anterior passou no portão. Cada uma termina num commit com a tag `queda-f0` a `queda-f5`. Regra de todas: no máximo 3 rodadas de correção; na terceira, vale a saída escrita, nunca uma técnica nova.
+São sete etapas (F0, F0b e F1 a F5), e uma só começa quando a anterior passou no portão. Cada uma termina num commit com a tag `queda-f0`, `queda-f0b` e `queda-f1` a `queda-f5`. Regra de todas: no máximo 3 rodadas de correção; na terceira, vale a saída escrita, nunca uma técnica nova.
 
 ```mermaid
 flowchart TB
   F0["F0 · Preparar e medir"] --> G0{"linha de base com 8 qps e 9 capturas"}
-  G0 --> F1["F1 · Animatic com imagens paradas"] --> G1{"sim nas 9 perguntas"}
+  G0 --> F0b["F0b · Ritmo e câmera da queda"] --> G0b{"altura escolhida, câmera reta até 0,90, nova linha de base"}
+  G0b --> F1["F1 · Animatic com imagens paradas"] --> G1{"sim nas 9 perguntas"}
   G1 --> F2["F2 · Um ciclo no site"] --> G2{"qps ≥ base − 5%, sem halo, WebGL igual"}
   G2 --> F3["F3 · Plano aberto completo"] --> G3{"capturas iguais ao animatic, peso e memória no limite"}
   G3 --> F4["F4 · Os dois cortes"] --> G4{"ida e volta sem erro, cortes aprovados"}
@@ -131,9 +132,23 @@ flowchart TB
 - **Passa se:** a nota tem os 8 números de qps e as 9 capturas.
 - **Se não passa:** completar o que faltou. Esta etapa não tem outra saída.
 
+### F0b · Ritmo e câmera da queda
+
+- **Por quê:** a queda de hoje é rápida demais e, a partir da metade, a câmera avança e gira. Isso acelera as batidas e tira o espaço delas. A queda fica mais longa e cai em reta vertical, sem ficar lenta demais: a velocidade ajuda a esconder pequenas faltas de fluidez ([[Decisões]], 2026-12-02).
+- **Entregável:**
+    - Primeiro, `regras/queda.md` recebe o texto atual da seção "Regras para o assistente" deste plano. A regra antiga dizia que a câmera e o portal não mudam.
+    - A seção das pílulas sai da lista de `src/data/secoes.js`, por enquanto. `pilulas.js` e os arquivos dela ficam guardados; o portal da queda vira o fim do site.
+    - Em `src/render/cidade/cidade.js`, o avanço e o giro da câmera (`AVANCO` e `ROLAR`, hoje a partir de 0,45 da viagem da cidade) e a abertura do portal (`PORTAL.abre`, hoje de 0,63 a 0,90) passam para o trecho de 0,90 a 1,00. Até 0,90 a câmera só cai, em reta vertical. A torção da rua ao longe, as paredes e a chuva não mudam.
+    - A altura da seção da queda em `secoes.js` (hoje `910vh`) passa para a escolhida no teste. A distância que a cidade desliza continua a mesma; só a rolagem fica mais longa, e as batidas do roteiro continuam nos mesmos progressos.
+    - A [[Linha de base]] refeita com a câmera nova: 9 capturas e 8 qps. As capturas antigas vão para `linha-de-base/antes-f0b/`.
+- **Quem faz:** o assistente muda e captura; o Braga rola e escolhe.
+- **Teste:** três alturas, rolando a seção inteira com `?debug`: 1100vh (a queda a 83% da velocidade de hoje), 1300vh (70%) e 1500vh (61%). Capturas em 0,65 e 0,82 em cada uma.
+- **Passa se:** o Braga escolhe uma das três; nas capturas de 0,65 e 0,82 a câmera ainda cai reta, sem giro e sem portal; o site termina no portal sem erro no console; os qps continuam acima do piso da F0.
+- **Se não passa:** se nenhuma altura agradar, testar uma vez o meio entre as duas mais próximas do que o Braga quer; depois, fica a melhor. Se o avanço, o giro e o portal ficarem bruscos em 0,90–1,00, esse trecho passa a 0,85–1,00, e as batidas não mudam.
+
 ### F1 · Animatic com imagens paradas
 
-- **Entregável:** 9 imagens 1920 × 1080, uma por progresso da F0, posadas a partir das [[Referências]]. As poses novas (`desfalecido-a`, `desfalecido-b`, `escala` e `arremessado-b`) nascem aqui, e a pose `quase` é refeita com o escolhido desfalecido. São as poses-chave renderizadas com o material de identificação e pintadas por script sobre as capturas da F0. Mais `testes/queda/animatic.html`, que troca as imagens conforme a rolagem e abre direto no navegador.
+- **Entregável:** 9 imagens 1920 × 1080, uma por progresso, sobre as capturas refeitas na F0b, posadas a partir das [[Referências]]. As poses novas (`desfalecido-a`, `desfalecido-b`, `escala` e `arremessado-b`) nascem aqui, e a pose `quase` é refeita com o escolhido desfalecido. São as poses-chave renderizadas com o material de identificação e pintadas por script sobre essas capturas. Mais `testes/queda/animatic.html`, que troca as imagens conforme a rolagem e abre direto no navegador.
 - **Quem faz:** o assistente renderiza e monta; o Braga rola e responde.
 - **Teste:** uma pergunta de sim ou não por imagem. Por exemplo: "Em 0,30, dá para ver que é um enxame de pessoas?", "Em 0,72, a mão quase alcança?", "Em 0,82, dá para ver que ele foi pego?".
 - **Passa se:** sim nas 9.
@@ -142,9 +157,15 @@ flowchart TB
 ### F2 · Um ciclo no site
 
 - **Entregável:** `tools/queda_quadros.py` (render no Blender) e `tools/queda_atlas.py` (atlas e JSON, no modelo do `gerar_retrato.py`); `public/queda/clones.webp` só com o nado; em `queda.js`, as 120 cápsulas dos clones viram 120 planos instanciados com esse atlas. O escolhido continua cápsula nesta etapa.
-- **Teste:** capturas em 0,30 e 0,50; qps nos 4 pontos; as mesmas capturas com `?webgl`; recorte das bordas ampliado 4×.
-- **Passa se:** qps no máximo 5% abaixo da base; nenhuma borda clara ou escura em volta das silhuetas; WebGL igual ao WebGPU; o Braga responde sim a "em 0,30, os clones parecem pessoas?".
-- **Se não passa:** halo → o atlas estende a cor por baixo da transparência e é remontado. Qps abaixo → os planos usam corte por alfa (0,5) em vez de mistura. WebGL diferente → a textura recebe a mesma configuração do retrato (`NoColorSpace`, sem mipmap, `LinearFilter`). Resposta não → a pose do nado volta à F1, com as mesmas 3 rodadas.
+    - O relógio dos ciclos em três modos, trocados no painel `?debug` (ideia do Braga, 2026-12-02: ligar a animação à rolagem):
+        - **A · relógio:** 15 qps fixos, como está na tabela das sequências.
+        - **B · rolagem:** o quadro vem da posição da rolagem. Rolagem parada, corpo parado; rolando para cima, o ciclo toca ao contrário.
+        - **C · vento:** um relógio de 15 qps que nunca para e acelera com a velocidade da rolagem (para cima ou para baixo, sem nunca tocar ao contrário), até o teto de 2× quando se rola uma altura de tela por segundo. A aceleração é suavizada com `amortecer` (0,3 s). Quanto mais rápido ele cai, mais forte o vento.
+    - A velocidade já existe: `estado.scroll.velocidade`, que vem do Lenis e chega ao worker a cada quadro. Nada novo para instalar.
+    - Em qualquer modo, com `parado: true` ou com reduzir movimento, o ciclo fica num quadro fixo, para as capturas continuarem comparáveis.
+- **Teste:** capturas em 0,30 e 0,50; qps nos 4 pontos; as mesmas capturas com `?webgl`; recorte das bordas ampliado 4×. O Braga rola o trecho de 0,25 a 0,55 nos três modos: devagar, rápido, parando e subindo.
+- **Passa se:** qps no máximo 5% abaixo da base; nenhuma borda clara ou escura em volta das silhuetas; WebGL igual ao WebGPU; o Braga responde sim a "em 0,30, os clones parecem pessoas?"; o Braga escolhe um modo, que passa a valer para todos os ciclos e entra na tabela das sequências e nas [[Fichas das sequências]]. As cortinas (`quase`, `alcance`) e a torre continuam presas ao progresso, como já estão.
+- **Se não passa:** halo → o atlas estende a cor por baixo da transparência e é remontado. Qps abaixo → os planos usam corte por alfa (0,5) em vez de mistura. WebGL diferente → a textura recebe a mesma configuração do retrato (`NoColorSpace`, sem mipmap, `LinearFilter`). Resposta não → a pose do nado volta à F1, com as mesmas 3 rodadas. O C agrada mas fica agitado → o teto cai para 1,5×, uma vez. Nenhum modo agrada → fica o A.
 
 ### F3 · Plano aberto completo
 
@@ -203,13 +224,15 @@ paths:
   - "tools/bonecos_*.py"
   - "tools/queda_*.py"
   - "public/queda/**"
+  - "src/render/cidade/**"
+  - "src/data/secoes.js"
 ---
 # Queda (B7): regras fixas
-- Ler docs/Início.md e seguir docs/queda/Plano da queda.md, uma etapa por vez, de F0 a F5.
+- Ler docs/Início.md e seguir docs/queda/Plano da queda.md, uma etapa por vez, de F0 a F5 (com a F0b entre a F0 e a F1).
 - Os corpos são quadros pré-renderizados em atlas. Nunca animação procedural em tempo real.
 - Não adicionar ossos, clones ou curvas, nem procurar outro modelo 3D.
 - ensaio-queda.js está congelado: só leitura, fonte dos tempos e das posições.
-- Cidade, chuva, relâmpago, câmera e portal não mudam.
+- Cidade, chuva e relâmpago não mudam. A câmera, o portal e a altura da seção só mudam na F0b, como está no plano.
 - No máximo 3 rodadas de correção por etapa; na terceira, aplicar a saída escrita no plano.
 - Antes de propor qualquer técnica, ler docs/Tentativas.md.
 ```
@@ -219,6 +242,6 @@ A pasta `local/` está no `.gitignore`, então a regra fica só na máquina do B
 Para abrir cada sessão com uma etapa só:
 
 ```text
-Leia docs/Início.md e docs/queda/Plano da queda.md. Execute só a etapa F0.
+Leia docs/Início.md e docs/queda/Plano da queda.md. Execute só a etapa atual, indicada em Estado.
 No fim, mostre o teste e o critério de passar dessa etapa e pare.
 ```
