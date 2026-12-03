@@ -13,8 +13,9 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (B7), pelo [[Plano da queda]].
-- **Próxima etapa:** F0b, ritmo e câmera da queda: a queda mais longa e em reta vertical até 0,90. Depois vem a F1.
-- **Pílulas fora do site por enquanto:** a queda é a última seção ([[Decisões]]).
+- **Etapa atual:** F1, o animatic com imagens paradas, ainda não começou.
+- **F0b passou em 2026-12-02:** seção de 1100vh, câmera com giro de 90° e [[Linha de base]] refeita, que é a régua de qps das etapas F2 a F5.
+- **Pílulas e portal fora do site por enquanto:** a queda é a última seção e vai até o fim dela ([[Decisões]]).
 - **F0 passou em 2026-12-02:** capturas e qps na [[Linha de base]].
 - **Referências de pose e composição:** [[Referências]].
 

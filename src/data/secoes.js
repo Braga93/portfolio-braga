@@ -64,9 +64,12 @@ export const SECOES = [
     nome: 'queda',
     // Longa: primeiro só a cidade, depois a entrada do escolhido e dos clones,
     // sem pressa.
-    // 910 = os 1000 de antes menos as 0,9 tela que o despertar perdeu (a
-    // transição fica no fim desta seção): a cidade anda no mesmo ritmo.
-    altura: '910vh',
+    // 1100 = a altura que o Braga escolheu no teste da F0b (2026-12-02), entre
+    // 1000, 1100, 1300 e 1500. Como a queda é a última seção, o progresso dela
+    // leva a altura menos uma tela: 10 telas de rolagem. Antes levava 7,5
+    // (910vh menos a 1,6 tela do despertar), então a cidade passa a 75% da
+    // velocidade de antes.
+    altura: '1100vh',
     // A cortina do corredor para a cidade, como no original (ver o corredor).
     transicao: 0.92,
     blocos: [
@@ -79,22 +82,27 @@ export const SECOES = [
       { canto: 'inferior-direito', titulo: 'E esta esperança está morta' },
     ],
   },
-  {
-    nome: 'pilulas',
-    altura: '250vh',
-    // A transição que entra aqui (o despertar) dura 1,6 tela de scroll, e não
-    // uma: a chuva de código que vem do portal da cidade e as pílulas
-    // surgindo. Eram 2,5 com o preto engolindo a tela, que o portal substituiu
-    // (o resto ficou no mesmo passo).
-    transicao: 1.6,
-    blocos: [
-      {
-        canto: 'inferior-esquerdo',
-        titulo: 'Contato',
-        texto: 'Pílula vermelha ou pílula azul. A escolha é sua.',
-      },
-    ],
-  },
 ];
+
+// As pílulas estão fora do site por enquanto (decisão de 2026-12-02,
+// docs/Decisões.md): a queda é a última seção, e o portal dela é o fim do
+// site. A cena (scenes/pilulas.js) e a transição (transicoes/despertar.js)
+// continuam guardadas; para voltar, esta seção entra de novo no fim de SECOES.
+export const SECAO_PILULAS = {
+  nome: 'pilulas',
+  altura: '250vh',
+  // A transição que entra aqui (o despertar) dura 1,6 tela de scroll, e não
+  // uma: a chuva de código que vem do portal da cidade e as pílulas
+  // surgindo. Eram 2,5 com o preto engolindo a tela, que o portal substituiu
+  // (o resto ficou no mesmo passo).
+  transicao: 1.6,
+  blocos: [
+    {
+      canto: 'inferior-esquerdo',
+      titulo: 'Contato',
+      texto: 'Pílula vermelha ou pílula azul. A escolha é sua.',
+    },
+  ],
+};
 
 export const NOMES_SECOES = SECOES.map(({ nome }) => nome);

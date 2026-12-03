@@ -10,11 +10,11 @@ criado: 2026-12-01
 # Plano da queda
 
 > [!info] Estado
-> Etapa atual: **F0b**, ritmo e câmera da queda, ainda não começou; entrou em 2026-12-02, antes da F1. A F0 passou em 2026-12-02 (tag `queda-f0`): capturas e qps na [[Linha de base]]. Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
+> Etapa atual: **F1**, animatic com imagens paradas, ainda não começou. A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
 
 ## Objetivo e definição de pronto
 
-Objetivo: trocar as cápsulas de `queda.js` por corpos em quadros renderizados no Blender e contar a queda pelo roteiro abaixo, sem perder desempenho. A cidade, a chuva e os relâmpagos continuam como estão. A câmera passa a cair em reta vertical até 0,90, e a seção fica mais longa (F0b). As pílulas saem do site por enquanto, e o portal da queda vira o fim do site.
+Objetivo: trocar as cápsulas de `queda.js` por corpos em quadros renderizados no Blender e contar a queda pelo roteiro abaixo, sem perder desempenho. A cidade, a chuva e os relâmpagos continuam como estão. A câmera cai sem avançar e gira de lado, devagar, no ritmo da torção da rua, até 90° ao fim da seção; a seção fica mais longa (F0b). As pílulas e o portal estão fora do site por enquanto: a queda é a última seção e vai até o fim dela.
 
 Os tempos vêm do ensaio (`ensaio-queda.js`), que seguiu as referências aprovadas na etapa 0. O plano mantém todos, menos um: o giro chato saiu. O [[Escolhido]] não gira nem se debate; cai de costas, desfalecido e sereno, e só o vento ergue de leve os membros.
 
@@ -27,13 +27,13 @@ Os tempos vêm do ensaio (`ensaio-queda.js`), que seguiu as referências aprovad
 | 0,60–0,79 | A pirâmide se estica | aberto | O escolhido segue flutuando, sereno; a pirâmide se estica na direção dele. |
 | 0,65 · 0,71 · 0,77 | Os três quase | aberto, com corte de 0,71 a 0,75 | A ponta da pirâmide erra; um clone é arremessado a cada vez. |
 | 0,80–0,90 | O alcance | corte de 0,80 a 0,90 | As mãos fecham nele e ele é recolhido; a luz pisca três vezes e apaga. |
-| 0,90–1,00 | O portal | aberto | A câmera avança e gira até o portal, que cobre a tela. Por enquanto, é o fim do site. |
+| 0,90–1,00 | O portal, fora por enquanto | aberto | Sem o portal, a queda segue até o fim da seção. Quando ele voltar: a câmera avança e gira até o portal, que cobre a tela. |
 
 A seção está pronta quando os sete itens estão marcados:
 
 - [ ] `queda.js` desenha o escolhido e os clones com quadros; nenhuma cápsula sobra.
 - [ ] As 9 capturas de teste mostram o mesmo que o animatic aprovado na F1.
-- [ ] Os qps na queda ficam no máximo 5% abaixo da linha de base da F0, em WebGPU e em `?webgl`.
+- [ ] Os qps na queda ficam no máximo 5% abaixo da [[Linha de base]], refeita na F0b, em WebGPU e em `?webgl`.
 - [ ] Os atlas da queda somam no máximo 4 MB, e nenhum passa de 4096 px de lado.
 - [ ] Rolar para frente e para trás pelos cortes não troca nem prende quadro.
 - [ ] Com "reduzir movimento", as figuras ficam paradas no quadro-chave de cada batida.
@@ -115,7 +115,7 @@ São sete etapas (F0, F0b e F1 a F5), e uma só começa quando a anterior passou
 ```mermaid
 flowchart TB
   F0["F0 · Preparar e medir"] --> G0{"linha de base com 8 qps e 9 capturas"}
-  G0 --> F0b["F0b · Ritmo e câmera da queda"] --> G0b{"altura escolhida, câmera reta até 0,90, nova linha de base"}
+  G0 --> F0b["F0b · Ritmo e câmera da queda"] --> G0b{"altura escolhida, giro da câmera aprovado, nova linha de base"}
   G0b --> F1["F1 · Animatic com imagens paradas"] --> G1{"sim nas 9 perguntas"}
   G1 --> F2["F2 · Um ciclo no site"] --> G2{"qps ≥ base − 5%, sem halo, WebGL igual"}
   G2 --> F3["F3 · Plano aberto completo"] --> G3{"capturas iguais ao animatic, peso e memória no limite"}
@@ -137,14 +137,16 @@ flowchart TB
 - **Por quê:** a queda de hoje é rápida demais e, a partir da metade, a câmera avança e gira. Isso acelera as batidas e tira o espaço delas. A queda fica mais longa e cai em reta vertical, sem ficar lenta demais: a velocidade ajuda a esconder pequenas faltas de fluidez ([[Decisões]], 2026-12-02).
 - **Entregável:**
     - Primeiro, `regras/queda.md` recebe o texto atual da seção "Regras para o assistente" deste plano. A regra antiga dizia que a câmera e o portal não mudam.
-    - A seção das pílulas sai da lista de `src/data/secoes.js`, por enquanto. `pilulas.js` e os arquivos dela ficam guardados; o portal da queda vira o fim do site.
-    - Em `src/render/cidade/cidade.js`, o avanço e o giro da câmera (`AVANCO` e `ROLAR`, hoje a partir de 0,45 da viagem da cidade) e a abertura do portal (`PORTAL.abre`, hoje de 0,63 a 0,90) passam para o trecho de 0,90 a 1,00. Até 0,90 a câmera só cai, em reta vertical. A torção da rua ao longe, as paredes e a chuva não mudam.
-    - A altura da seção da queda em `secoes.js` (hoje `910vh`) passa para a escolhida no teste. A distância que a cidade desliza continua a mesma; só a rolagem fica mais longa, e as batidas do roteiro continuam nos mesmos progressos.
+    - A seção das pílulas sai da lista de `src/data/secoes.js`, por enquanto. `pilulas.js` e os arquivos dela ficam guardados; a queda vira a última seção.
+    - Em `src/render/cidade/cidade.js`, o avanço, o giro do fim e o portal ficam desligados por enquanto (`COM_FIM`); quando voltarem, ocupam o trecho de 0,90 a 1,00. A câmera cai sem avançar e inclina de lado, devagar, do começo ao fim, no ritmo da torção da rua e para o mesmo lado em que ela torce na tela (`GIRO`). A torção da rua ao longe, as paredes e a chuva não mudam.
+    - A altura da seção da queda em `secoes.js` passou de `910vh` para `1100vh`, escolhida no teste. Só a rolagem fica mais longa; as batidas do roteiro continuam nos mesmos progressos.
     - A [[Linha de base]] refeita com a câmera nova: 9 capturas e 8 qps. As capturas antigas vão para `linha-de-base/antes-f0b/`.
 - **Quem faz:** o assistente muda e captura; o Braga rola e escolhe.
-- **Teste:** três alturas, rolando a seção inteira com `?debug`: 1100vh (a queda a 83% da velocidade de hoje), 1300vh (70%) e 1500vh (61%). Capturas em 0,65 e 0,82 em cada uma.
-- **Passa se:** o Braga escolhe uma das três; nas capturas de 0,65 e 0,82 a câmera ainda cai reta, sem giro e sem portal; o site termina no portal sem erro no console; os qps continuam acima do piso da F0.
-- **Se não passa:** se nenhuma altura agradar, testar uma vez o meio entre as duas mais próximas do que o Braga quer; depois, fica a melhor. Se o avanço, o giro e o portal ficarem bruscos em 0,90–1,00, esse trecho passa a 0,85–1,00, e as batidas não mudam.
+- **Teste:** três alturas, rolando a seção inteira com `?debug`: 1100vh (a queda a 75% da velocidade de antes da F0b), 1300vh (63%) e 1500vh (54%). Uma quarta, 1000vh (83%), entrou no teste: a conta antiga não descontava a transição das pílulas (o progresso da queda levava 750vh de rolagem, e não 910). Os botões ficaram no painel `?debug` durante o teste e já saíram. Capturas em 0,65 e 0,82 em cada uma.
+    - Segunda parte do teste, depois da altura: rolar a seção com o deslizador "giro da queda" do painel `?debug`, de 0° (câmera reta) a 90° ao fim da seção. Escolhido: 90°, no sentido anti-horário; as figuras e a chuva inclinam junto, até 65°. O deslizador já saiu do painel.
+- **Passa se:** o Braga escolhe a altura (feito: 1100vh) e a medida do giro (feito: 90°); nas capturas de 0,65 e 0,82 não há portal nem avanço; o site vai até o fim sem erro no console; os qps continuam acima do piso da F0.
+    - Resultado em 2026-12-02: passou em tudo, menos nos qps de 0,80 e 0,95. O Braga aceitou a tabela nova como régua ([[Decisões]]), e a etapa fechou.
+- **Se não passa:** outra medida do giro, até 3 rodadas; depois, fica a melhor. Se nenhuma servir, a câmera volta a cair reta (0°).
 
 ### F1 · Animatic com imagens paradas
 

@@ -1,11 +1,11 @@
 // A queda (B7). A cidade é a do site original (render/cidade/cidade.js): o
-// cânion de prédios em que a câmera cai, avança e rola, com a rua se torcendo
-// ao longe. Por cima dela, o nosso roteiro: primeiro só a cidade; depois o
-// escolhido entra caindo pela borda, e o enxame logo atrás dele (GIRO,
-// ESCOLHIDO e CLONES, abaixo), até alcançá-lo no fim, quando o portal da
-// cidade cobre a tela e o despertar começa. O escolhido, os clones e a chuva caem junto com a câmera, na direção
-// em que a cidade passa (o grupo "frente" acompanha a câmera e o giro da
-// cidade).
+// cânion de prédios em que a câmera cai em reta e, só no fim, avança e rola,
+// com a rua se torcendo ao longe. Por cima dela, o nosso roteiro: primeiro só
+// a cidade; depois o escolhido entra caindo pela borda, e o enxame logo atrás
+// dele (GIRO, ESCOLHIDO e CLONES, abaixo), até alcançá-lo no fim, quando o
+// portal da cidade cobre a tela (por enquanto, o fim do site). O escolhido, os
+// clones e a chuva caem junto com a câmera, na direção em que a cidade passa
+// (o grupo "frente" acompanha a câmera e o giro da cidade).
 //
 // Cores do roteiro (data/cores.js): a cidade sob chuva, na névoa da atmosfera,
 // e relâmpagos de vez em quando. O escolhido é a única luz verde
@@ -51,6 +51,9 @@ const LUGAR_ESCOLHIDO = [0, -2.5, -16];
 // iguais, mas o escolhido fica a 6 em vez de 16, à frente do portal (a 10,5) e
 // dos prédios que a torção traz para perto (lá ele sumia depois de 0,75).
 const ESCALA_FIGURAS = 6 / 16;
+// A que distância da câmera as figuras ficam (6): a cidade usa para saber
+// quanto elas inclinam enquanto a câmera gira (cidade.js, GIRO).
+const FUNDO_FIGURAS = -LUGAR_ESCOLHIDO[2] * ESCALA_FIGURAS;
 
 // Quanto passam do branco: só o que passa de 1 vaza em bloom (pos/cadeia.js).
 const FORCA_ESCOLHIDO = 6;
@@ -170,9 +173,12 @@ export function criarQueda({ recursos = {} } = {}) {
 
   function atualizar(segundos, progresso, estado) {
     const movimento = estado.reduzirMovimento ? 0 : 1;
-    const { noite = 0, giro = 0 } = cidade ? cidade.atualizar(progresso, segundos, camera, estado.reduzirMovimento) : {};
+    const { noite = 0, giro = 0 } = cidade
+      ? cidade.atualizar(progresso, segundos, camera, estado.reduzirMovimento, FUNDO_FIGURAS)
+      : {};
 
-    // As figuras acompanham a câmera e caem na direção em que a cidade passa.
+    // As figuras acompanham a câmera; o giro delas vem da cidade (o da câmera
+    // menos o que a rua torce onde elas estão).
     frente.position.copy(camera.position);
     frente.quaternion.copy(camera.quaternion);
     frente.rotateZ(giro);

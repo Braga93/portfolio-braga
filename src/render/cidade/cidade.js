@@ -11,10 +11,12 @@
 // - O grupo é posto para a câmera ver do OLHO dele, numa escala de 0,1. A
 //   câmera fica parada; a cidade é que anda: primeiro desliza ao longo da rua
 //   (a queda) e depois avança na direção do olhar, enquanto rola um quarto de
-//   volta (AVANCO e ROLAR).
+//   volta (AVANCO e ROLAR). Aqui, o avanço e o giro ficam só no trecho final
+//   (FINAL): até lá a câmera cai em reta.
 // - No fim, um portal se abre na rua, à frente, e a câmera avança até ele
 //   cobrir a tela (PORTAL). Lá ele mostra a cena seguinte; aqui, a chuva de
-//   código (transicoes/codigo.js), de onde o despertar continua.
+//   código (transicoes/codigo.js), que por enquanto é o fim do site (o
+//   despertar para as pílulas está guardado).
 // - A rua se torce ao longe (TORCAO), mais e mais conforme se avança, e os
 //   blocos de cada parede vão e vêm devagar (DERIVA).
 // - Névoa por distância, céu e névoa que escurecem até a noite (NOITE), e as
@@ -69,8 +71,25 @@ const DERIVA = 13.18;
 const NEVOA = { inicio: 45, fim: 340 };
 const TORCAO = { quanto: -Math.PI, fundo: 430, de: 0.24, ate: 1 };
 const NOITE = [0.2, 0.68];
-const AVANCO = { de: 0.45, ate: 1, distancia: 10 };
-const ROLAR = { de: 0.45, ate: 0.9, angulo: Math.PI / 2 };
+// Nosso (F0b, docs/queda/Plano da queda.md): no original o avanço, o giro e o
+// portal começam em 0,45 da viagem. Aqui a câmera só cai, em reta, até FINAL;
+// dali até 1 acontece tudo isso, nas proporções de lá (noFim leva um ponto do
+// trecho de 0,45 a 1 do original para o trecho de FINAL a 1).
+const FINAL = 0.9;
+const noFim = (v) => FINAL + ((v - 0.45) / (1 - 0.45)) * (1 - FINAL);
+// O fim (o avanço, o giro e o portal) está fora por enquanto, a pedido do
+// Braga (2026-12-02): a câmera cai em reta até o fim da seção. Com true, ele
+// volta no trecho de FINAL a 1.
+const COM_FIM = false;
+// O giro da câmera (nosso, F0b, pedido do Braga em 2026-12-02): ela inclina de
+// lado, devagar, do começo ao fim, no ritmo da torção da rua. Na tela a cidade
+// gira para o mesmo lado em que a rua torce (o anti-horário, como no giro do
+// original; o primeiro teste girava ao contrário, e o Braga pediu este). Ao
+// fim da seção ela girou GIRO.angulo: os 90° que o Braga escolheu no teste,
+// entre 0° e 90°.
+const GIRO = { angulo: Math.PI / 2 };
+const AVANCO = { de: FINAL, ate: 1, distancia: 10 };
+const ROLAR = { de: FINAL, ate: noFim(0.9), angulo: Math.PI / 2 };
 const AMORTECER = 5.66;
 // O portal do fim (o "ue" do original). Fica a "fundo" da origem, atravessando
 // a rua de parede a parede (a altura), e se abre de abre[0] a abre[1]: a
@@ -78,8 +97,18 @@ const AMORTECER = 5.66;
 // avançar em "avanco" e, em "fim", o portal cobre a tela ("sobra" 1: na
 // medida). O avanço mistura a trilha normal com a que cobre, com o peso
 // m^entra / (m^entra + (1 − m)^sai). O quadro final também acerta o giro (o
-// "rollFrom" de lá).
-const PORTAL = { abre: [0.63, 0.9], avanco: 0.56, entra: 2, sai: 1.5, sobra: 1, fim: 1, fundo: 105, proporcao: 4 / 3 };
+// "rollFrom" de lá). Lá ele abre de 0,63 a 0,9 e a câmera passa a avançar em
+// 0,56; aqui, os mesmos pontos dentro do trecho final (noFim).
+const PORTAL = {
+  abre: [noFim(0.63), noFim(0.9)],
+  avanco: noFim(0.56),
+  entra: 2,
+  sai: 1.5,
+  sobra: 1,
+  fim: 1,
+  fundo: 105,
+  proporcao: 4 / 3,
+};
 // Os cantos do portal, em frações da meia largura e da meia altura.
 const CANTOS = [
   [-1, 1],
@@ -102,11 +131,15 @@ const sorteio = (s, e) => {
 
 // O avanço na direção do olhar (xo) e o deslize ao longo da rua (os).
 function avanco(s) {
+  if (!COM_FIM) return 0;
   const o = trecho(s, AVANCO.de, AVANCO.ate);
   return (AVANCO.ate - AVANCO.de) * (o ** 3 - o ** 4 / 2) + Math.max(s - AVANCO.ate, 0);
 }
 const deslize = (s) => s - avanco(s);
 const progressoTorcao = (s) => suaveSeno(trecho(s, TORCAO.de, TORCAO.ate));
+// Quanto a rua já torceu a "fundo" da origem, na viagem v: o ângulo na tela,
+// no sentido anti-horário.
+const torcaoEm = (fundo, v) => -limitar(fundo / TORCAO.fundo) * TORCAO.quanto * progressoTorcao(v);
 
 // Os eixos da rua: a origem (o olho), o eixo (para onde se olha), o "através"
 // (para cima na tela) e o lado; a rua desce ao longo de −x.
@@ -163,12 +196,16 @@ const colocacao = (() => {
 // O movimento: o giro (rolar) e o avanço, no espaço da câmera. "cobre": o
 // avanço que, no fim, deixa o portal cobrindo a tela (avancoQueCobre).
 const movimento = new THREE.Matrix4();
+// O giro da câmera na viagem v: o que vai com a torção da rua, para o mesmo
+// lado, e, com o fim, o que deixa o portal de pé.
+const giroEm = (v, angulo) =>
+  -Math.sign(TORCAO.quanto) * GIRO.angulo * progressoTorcao(v) + (COM_FIM ? angulo * degrau(v, ROLAR.de, ROLAR.ate) : 0);
 function matrizDoMovimento(viagem, angulo, saida, cobre = 0) {
   const d = AVANCO.distancia;
   const m = trecho(viagem, PORTAL.avanco, PORTAL.fim);
-  const peso = m ** PORTAL.entra / (m ** PORTAL.entra + (1 - m) ** PORTAL.sai);
+  const peso = COM_FIM ? m ** PORTAL.entra / (m ** PORTAL.entra + (1 - m) ** PORTAL.sai) : 0;
   const p = THREE.MathUtils.lerp(avanco(viagem) * d, avanco(PORTAL.fim) * d + cobre, peso);
-  const g = angulo * degrau(viagem, ROLAR.de, ROLAR.ate);
+  const g = giroEm(viagem, angulo);
   movimento.makeRotationZ(g).setPosition(0, 0, p);
   return saida.multiplyMatrices(movimento, colocacao);
 }
@@ -360,7 +397,7 @@ export function criarCidade(modelo) {
 
   // A cada quadro: o portal no lugar e o quanto ele já abriu.
   function abrirPortal(v) {
-    const abertura = 1 - (1 - trecho(v, ...PORTAL.abre)) ** 3;
+    const abertura = COM_FIM ? 1 - (1 - trecho(v, ...PORTAL.abre)) ** 3 : 0;
     portal.visible = abertura > 0;
     if (!portal.visible) return;
     const meiaAltura = quadroDoPortal(v, quadro);
@@ -409,7 +446,12 @@ export function criarCidade(modelo) {
   }
 
   // viagem: 0 a 1 ao longo da seção; segundos: o relógio da página.
-  function atualizar(v, segundos, camera, reduzirMovimento = false) {
+  // fundoDasFiguras: a que distância da câmera ficam as figuras de quem chama,
+  // em unidades da cena. O giro devolvido é o delas: o da câmera menos o que a
+  // rua torce onde elas estão (a 6 da câmera, a rua torce 25° ao fim, e as
+  // figuras inclinam 65° dos 90° da câmera). Sem a distância (0), giram junto
+  // com a câmera.
+  function atualizar(v, segundos, camera, reduzirMovimento = false, fundoDasFiguras = 0) {
     const dt = estado.antes === null ? 0 : limitar(segundos - estado.antes, 0, 0.1);
     estado.antes = segundos;
     estado.viagem = v;
@@ -421,7 +463,7 @@ export function criarCidade(modelo) {
     relogio.value += reduzirMovimento ? 0 : dt;
     noite.value = degrau(v, ...NOITE);
     deslizeRua.value = deslize(v) * AVANCO.distancia;
-    const cobre = avancoQueCobre(meiaAlturaFinal, quadroFinal, angulo, camera);
+    const cobre = COM_FIM ? avancoQueCobre(meiaAlturaFinal, quadroFinal, angulo, camera) : 0;
     matrizDoMovimento(estado.camera, angulo, grupo.matrix, cobre);
     abrirPortal(v);
     avancarCodigo(segundos, reduzirMovimento);
@@ -432,7 +474,8 @@ export function criarCidade(modelo) {
     // O sol e o ambiente vão para a noite.
     sol.intensity = 0.4 + (0.46 - 0.4) * noite.value;
     ambiente.intensity = 0.88 * Math.PI + (0.51 - 0.88 * Math.PI) * noite.value;
-    return { noite: noite.value, giro: angulo * degrau(estado.camera, ROLAR.de, ROLAR.ate) };
+    const giro = giroEm(estado.camera, angulo) - torcaoEm(fundoDasFiguras / OLHO.escala, estado.camera);
+    return { noite: noite.value, giro };
   }
 
   // As cores do original com a claridade dele, no tom da paleta. Devolve o
