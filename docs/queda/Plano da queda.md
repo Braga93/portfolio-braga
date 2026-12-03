@@ -20,7 +20,7 @@ Os tempos vêm do ensaio (`ensaio-queda.js`), que seguiu as referências aprovad
 
 | Progresso | Batida | Plano | O que se vê |
 | --- | --- | --- | --- |
-| 0,00–0,10 | Só a cidade | aberto | A câmera cai em reta vertical pela cidade, sob chuva. |
+| 0,00–0,10 | Só a cidade | aberto | A câmera cai pela cidade, sob chuva. Depois, inclina de lado com a torção da rua, até 90° no fim; as figuras inclinam junto na tela, até 64°. |
 | 0,10–0,42 | O escolhido entra | aberto | Entra pela borda caindo de costas, desfalecido, e freia; a luz verde estoura em 0,42. |
 | 0,12–0,40 | O enxame chega | aberto | Os clones entram de fora da borda e montam a pirâmide. |
 | 0,30 | Primeiro relâmpago | aberto | O enxame inteiro aparece pela primeira vez, num clarão claramente branco, puxado para o verde da cidade. |
@@ -57,7 +57,7 @@ flowchart TB
   B3 --> P["public/queda/<br/>escolhido.webp · clones.webp · cortes.webp · quadros.json"]
   P -->|"carga.js, que já lê imagem e JSON"| N
   subgraph S["Site: queda.js, no worker de render"]
-    I["Continua igual<br/>cidade, chuva, relâmpago<br/>câmera e portal só mudam na F0b"]
+    I["Continua igual<br/>cidade, chuva, relâmpago<br/>câmera e altura fixadas na F0b, portal fora"]
     N["Novo: corpos em planos com quadros<br/>o progresso escolhe a sequência e o corte<br/>o tempo escolhe o quadro"]
   end
 ```
@@ -150,11 +150,11 @@ flowchart TB
 
 ### F1 · Animatic com imagens paradas
 
-- **Entregável:** 9 imagens 1920 × 1080, uma por progresso, sobre as capturas refeitas na F0b, posadas a partir das [[Referências]]. As poses novas (`desfalecido-a`, `desfalecido-b`, `escala` e `arremessado-b`) nascem aqui, e a pose `quase` é refeita com o escolhido desfalecido. São as poses-chave renderizadas com o material de identificação e pintadas por script sobre essas capturas. Mais `testes/queda/animatic.html`, que troca as imagens conforme a rolagem e abre direto no navegador.
+- **Entregável:** 9 imagens 1920 × 1080, uma por progresso, sobre as capturas refeitas na F0b, posadas a partir das [[Referências]]. As poses novas (`desfalecido-a`, `desfalecido-b`, `escala` e `arremessado-b`) nascem aqui, e a pose `quase` é refeita com o escolhido desfalecido. São as poses-chave renderizadas com o material de identificação e pintadas por script sobre essas capturas. Cada pose é girada na tela pelo ângulo das figuras naquele progresso (36° em 0,65, 56° em 0,82, 64° em 0,95; tabela em [[Linha de base#Limites destas capturas]]). Os cortes giram pelo mesmo ângulo, porque são do mesmo ponto de vista e a mão tem de vir do mesmo lado da tela que no plano aberto. Mais `testes/queda/animatic.html`, que troca as imagens conforme a rolagem e abre direto no navegador.
 - **Quem faz:** o assistente renderiza e monta; o Braga rola e responde.
-- **Teste:** uma pergunta de sim ou não por imagem. Por exemplo: "Em 0,30, dá para ver que é um enxame de pessoas?", "Em 0,72, a mão quase alcança?", "Em 0,82, dá para ver que ele foi pego?".
+- **Teste:** uma pergunta de sim ou não por imagem. Por exemplo: "Em 0,30, dá para ver que é um enxame de pessoas?", "Em 0,72, a mão quase alcança?", "Em 0,82, dá para ver que ele foi pego?". Duas perguntas são fixas: "Em 0,65, a torre se lê contra os prédios escuros?" e "Em 0,82, dá para ver de que lado a mão vem?". A partir de 0,60 o facho de luz da rua já não fica atrás do enxame, e os clones escuros podem sumir no fundo escuro.
 - **Passa se:** sim nas 9.
-- **Se não passa:** refazer só as imagens com não (pose, enquadramento ou tamanho), até 3 rodadas. Se for pose de clone, um vídeo gravado pelo Braga vira a referência da segunda rodada. Depois da terceira: um corte reprovado sai e a batida fica no plano aberto; uma pirâmide reprovada vira a nuvem de `queda.js` (o código já existe); qualquer outra batida fica com a melhor das 3 versões.
+- **Se não passa:** refazer só as imagens com não (pose, enquadramento, tamanho ou a força da luz de trás, no canal B), até 3 rodadas. Se for pose de clone, um vídeo gravado pelo Braga vira a referência da segunda rodada. Depois da terceira: um corte reprovado sai e a batida fica no plano aberto; uma pirâmide reprovada vira a nuvem de `queda.js` (o código já existe); qualquer outra batida fica com a melhor das 3 versões.
 
 ### F2 · Um ciclo no site
 

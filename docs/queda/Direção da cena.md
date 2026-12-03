@@ -14,16 +14,16 @@ A cena se lê como uma perseguição sem heroísmo. O [[Escolhido]] continua ser
 
 ## Batidas
 
-- **0,00–0,10 · cidade e chuva.** O espectador sente o vazio vertical antes de ver qualquer personagem. A câmera cai junto, em reta vertical, e nunca dá a volta.
+- **0,00–0,10 · cidade e chuva.** O espectador sente o vazio vertical antes de ver qualquer personagem. A câmera cai junto e nunca dá a volta em torno deles. Ela inclina de lado com a torção da rua, até 90° no fim, e as figuras inclinam junto na tela, até 64°: o que é cima e baixo para eles vira diagonal na tela.
 - **0,10–0,42 · entrada do escolhido.** Ele entra pela borda, de costas, e freia sem esforço, um pouco abaixo do centro. O vento mexe braços, pernas e sobretudo. A luz verde estoura em 0,42.
 - **0,12–0,40 · o enxame chega.** Os clones entram pelo topo. No plano aberto se leem só como silhueta e gesto: largos em cima, com uma ponta fina apontando para ele. No relâmpago de 0,30, claramente branco e puxado para o verde da cidade, o enxame inteiro aparece pela primeira vez.
 - **0,60–0,79 · a torre se estica e os três quase.** A torre cresce trocando apoios, não numa onda que move todos ao mesmo tempo. Cada quase tem um rumo diferente: em 0,65 a ponta passa ao lado; em 0,71 perde a pegada e arremessa um corpo (é o corte, no clarão); em 0,77 chega mais perto e ainda não toca.
 - **0,80–0,90 · o alcance.** O corte chega mais perto, do mesmo ponto de vista. Tronco, braço, antebraço e punho entram em cascata, e os dedos começam a fechar antes do contato. O corpo verde é puxado e recolhido; a luz pisca três vezes e apaga.
-- **0,90–1,00 · o portal.** O escuro dura o bastante para a perda da luz ser sentida. Depois a câmera avança até o portal e a chuva de código cobre a tela. Por enquanto, é o fim do site.
+- **0,90–1,00 · o fim.** O escuro dura o bastante para a perda da luz ser sentida. O portal está fora por enquanto: a queda segue até o fim da seção, que é o fim do site.
 
 ## Scroll, leitura e ritmo
 
-Rolando devagar, cada sequência tem tempo de mostrar a diferença entre o escolhido que deriva e o clone que trabalha. Rolando rápido, as batidas continuam separadas pelo contraste: verde embaixo, massa preta em cima, clarão nos cortes e o portal no fim. Nenhum movimento de corpo é calculado no site.
+Rolando devagar, cada sequência tem tempo de mostrar a diferença entre o escolhido que deriva e o clone que trabalha. Rolando rápido, as batidas continuam separadas pelo contraste: o verde sozinho de um lado, a massa preta do outro, recortada pela luz de trás, e o clarão nos cortes. A partir de 0,60 o fundo atrás do enxame é de prédios escuros, sem o facho de luz da rua; ali a torre se lê pela luz de trás e pelo verde dele, não pelo fundo. Nenhum movimento de corpo é calculado no site.
 
 O plano aberto mostra massa, silhueta e trajetória. Os cortes mostram o que o aberto não consegue: a sequência de apoios, as mãos e o fechamento.
 
