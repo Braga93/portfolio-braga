@@ -23,7 +23,7 @@ A cena se lê como uma perseguição sem heroísmo. O [[Escolhido]] continua ser
 
 ## Scroll, leitura e ritmo
 
-Rolando devagar, cada sequência tem tempo de mostrar a diferença entre o escolhido que deriva e o clone que trabalha. Rolando rápido, as batidas continuam separadas pelo contraste: o verde sozinho de um lado, a massa preta do outro, recortada pela luz de trás, e o clarão nos cortes. A partir de 0,60 o fundo atrás do enxame é de prédios escuros, sem o facho de luz da rua; ali a torre se lê pela luz de trás e pelo verde dele, não pelo fundo. Nenhum movimento de corpo é calculado no site.
+Rolando devagar, cada sequência tem tempo de mostrar a diferença entre o escolhido que deriva e o clone que trabalha. Rolando rápido, as batidas continuam separadas pelo contraste: o verde sozinho de um lado, a massa preta do outro, recortada pela luz de trás, e o clarão nos cortes. A partir de 0,60 o fundo atrás do enxame é de prédios escuros, sem o facho de luz da rua; ali a torre se lê pela luz de trás e pelo contraste com o verde dele, não pelo fundo. Nenhum movimento de corpo é calculado no site.
 
 O plano aberto mostra massa, silhueta e trajetória. Os cortes mostram o que o aberto não consegue: a sequência de apoios, as mãos e o fechamento.
 
@@ -37,6 +37,7 @@ A torre segue as três regras das formigas: quem tem alguém por cima fica parad
 - Rostos, dedos ou tecido como leitura no plano aberto.
 - Cortes fora do clarão de 0,71 e 0,80 ou do apagão de 0,90.
 - Transformar algum clone em personagem individual.
+- Movimento de clone linear ou instantâneo, de tentativa e recuo. O vento resiste: cada gesto demora a sair, acelera, freia e espera antes de recomeçar.
 
 ## Vídeos de referência
 

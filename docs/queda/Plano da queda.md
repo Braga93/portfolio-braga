@@ -10,7 +10,7 @@ criado: 2026-12-01
 # Plano da queda
 
 > [!info] Estado
-> Etapa atual: **F1**, animatic com imagens paradas, ainda não começou. A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
+> Etapa atual: **F2**, um ciclo no site, ainda não começou. A F1 passou em 2026-12-03 (tag `queda-f1`), na rodada 5: sim nas 9 perguntas de `testes/queda/animatic.html`; a torre e os dois cortes ficam. As rodadas 1 a 3 voltaram com correções de pose do Braga ([[Tentativas]]); as rodadas 4 e 5, fora do limite de 3, foram a pedido dele ([[Decisões]]). A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
 
 ## Objetivo e definição de pronto
 
@@ -80,7 +80,7 @@ Como cada quadro é feito, sempre do mesmo jeito:
 | --- | --- | --- | --- | --- | --- |
 | escolhido · flutuando | `desfalecido-a` ↔ `desfalecido-b` | 60 | 15 qps, vaivém | 192 px | `escolhido.webp` |
 | escolhido · preso | `fechado`, respiração leve | 8 | 15 qps, vaivém | 192 px | `escolhido.webp` |
-| clone · nado | `estica` → `agarra` → `puxa`, um ciclo | 18 | 15 qps, loop | 160 px | `clones.webp` |
+| clone · nado | `estica` → `agarra` → `puxa`, um braço depois do outro | 24 | 15 qps, loop | 160 px | `clones.webp` |
 | clone · segura | `segura`, respiração leve | 8 | 15 qps, vaivém | 160 px | `clones.webp` |
 | clone · escala | `escala`, um passo por cima de outro | 12 | 15 qps, loop | 160 px | `clones.webp` |
 | clone · arremessado A | `arremessado`, caindo de costas | 12 | 15 qps, loop | 160 px | `clones.webp` |
@@ -154,7 +154,8 @@ flowchart TB
 - **Quem faz:** o assistente renderiza e monta; o Braga rola e responde.
 - **Teste:** uma pergunta de sim ou não por imagem. Por exemplo: "Em 0,30, dá para ver que é um enxame de pessoas?", "Em 0,72, a mão quase alcança?", "Em 0,82, dá para ver que ele foi pego?". Duas perguntas são fixas: "Em 0,65, a torre se lê contra os prédios escuros?" e "Em 0,82, dá para ver de que lado a mão vem?". A partir de 0,60 o facho de luz da rua já não fica atrás do enxame, e os clones escuros podem sumir no fundo escuro.
 - **Passa se:** sim nas 9.
-- **Se não passa:** refazer só as imagens com não (pose, enquadramento, tamanho ou a força da luz de trás, no canal B), até 3 rodadas. Se for pose de clone, um vídeo gravado pelo Braga vira a referência da segunda rodada. Depois da terceira: um corte reprovado sai e a batida fica no plano aberto; uma pirâmide reprovada vira a nuvem de `queda.js` (o código já existe); qualquer outra batida fica com a melhor das 3 versões.
+    - Resultado em 2026-12-03: sim nas 9, na rodada 5 (a 4 e a 5 foram exceção ao limite de 3, a pedido do Braga). Nenhuma batida foi reprovada: a torre não vira a nuvem e os dois cortes ficam. A etapa fechou.
+- **Se não passa:** refazer só as imagens com não (pose, enquadramento, tamanho ou a força da luz de trás, no canal B), até 3 rodadas. Se for pose de clone, a referência da segunda rodada é um vídeo do Braga: os de 2026-12-02 (em [[Referências]]) ou um novo, gravado de lado, para o braço atravessar o quadro. Depois da terceira: um corte reprovado sai e a batida fica no plano aberto; uma pirâmide reprovada vira a nuvem de `queda.js` (o código já existe); qualquer outra batida fica com a melhor das 3 versões.
 
 ### F2 · Um ciclo no site
 

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animatic da queda (F1)</title>
+<!--
+  Animatic da queda (B7), F1 do plano (docs/queda/Plano da queda.md).
+  Nove imagens paradas, uma por progresso, trocadas pela rolagem. A página tem
+  1100vh, como a seção do site: 10 telas de rolagem do começo ao fim.
+  As imagens saem de tools/queda_animatic.py. Abre direto no navegador.
+  Teclas: setas esquerda e direita pulam de imagem; P esconde o texto.
+-->
+<style>
+  html, body { margin: 0; background: #000; color: #d8ffe3; font: 15px/1.4 system-ui, sans-serif; }
+  body { height: 1100vh; }
+  #palco { position: fixed; inset: 0; display: grid; place-items: center; }
+  #palco img { position: absolute; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+  #palco img.visivel { visibility: visible; }
+  #texto { position: fixed; left: 16px; bottom: 56px; max-width: 46ch; padding: 10px 14px; background: rgba(1, 7, 3, 0.78); border: 1px solid #1d4a2c; }
+  #texto b { display: block; font-size: 17px; }
+  #texto span { color: #7cff9e; }
+  #barra { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 4px; padding: 8px 16px; background: rgba(1, 7, 3, 0.78); }
+  #barra button { flex: 1; padding: 6px 0; color: #d8ffe3; background: #072410; border: 1px solid #1d4a2c; font: inherit; cursor: pointer; }
+  #barra button.atual { background: #00d639; color: #010703; }
+  body.limpo #texto, body.limpo #barra { display: none; }
+</style>
+</head>
+<body>
+<div id="palco"></div>
+<div id="texto"><b></b><div></div><span></span></div>
+<div id="barra"></div>
+<script>
+  // Cada imagem: o progresso da captura, de onde até onde ela fica na tela
+  // (as bordas dos cortes são as do roteiro: 0,71 a 0,75 e 0,80 a 0,90), a
+  // batida e a pergunta de sim ou não.
+  const IMAGENS = [
+    { p: 0.05, arquivo: 'queda-005', batida: 'Só a cidade', pergunta: 'Dá para sentir o vazio da cidade antes de aparecer alguém?' },
+    { p: 0.25, arquivo: 'queda-025', batida: 'O escolhido entra; o enxame chega', pergunta: 'Dá para ver que ele cai de costas, desfalecido?' },
+    { p: 0.30, arquivo: 'queda-030', batida: 'Primeiro relâmpago', pergunta: 'Dá para ver que é um enxame de pessoas?' },
+    { p: 0.50, arquivo: 'queda-050', batida: 'Entre a chegada e a pirâmide', pergunta: 'A torre aponta para ele, larga em cima e fina na ponta?' },
+    { p: 0.65, arquivo: 'queda-065', batida: 'Primeiro quase', pergunta: 'A torre se lê contra os prédios escuros?' },
+    { p: 0.72, arquivo: 'queda-072', batida: 'Corte do quase', pergunta: 'A mão quase alcança?' },
+    { p: 0.82, arquivo: 'queda-082', batida: 'O alcance', pergunta: 'Dá para ver de que lado a mão vem?' },
+    { p: 0.88, arquivo: 'queda-088', batida: 'O alcance, fim', pergunta: 'Dá para ver que ele foi pego?' },
+    { p: 0.95, arquivo: 'queda-095', batida: 'Fim da seção', pergunta: 'Dá para sentir que a luz dele apagou?' },
+  ];
+  // De que progresso em diante cada imagem aparece. Entre 0,75 e 0,80 a cena
+  // volta ao plano aberto: repete a imagem de 0,65.
+  const TRECHOS = [[0, 0], [0.1, 1], [0.28, 2], [0.42, 3], [0.6, 4], [0.71, 5], [0.75, 4], [0.8, 6], [0.86, 7], [0.9, 8]];
+
+  const palco = document.getElementById('palco');
+  const barra = document.getElementById('barra');
+  const [titulo, pergunta, onde] = document.getElementById('texto').children;
+  const virgula = (n) => n.toFixed(2).replace('.', ',');
+  const imagens = IMAGENS.map(({ arquivo }) => {
+    const img = new Image();
+    img.src = `animatic/${arquivo}.webp`;
+    img.alt = '';
+    palco.append(img);
+    return img;
+  });
+  const botoes = IMAGENS.map(({ p }, i) => {
+    const botao = document.createElement('button');
+    botao.textContent = virgula(p);
+    botao.addEventListener('click', () => irPara(i));
+    barra.append(botao);
+    return botao;
+  });
+
+  const percurso = () => document.documentElement.scrollHeight - innerHeight;
+  const progresso = () => (percurso() > 0 ? Math.min(Math.max(scrollY / percurso(), 0), 1) : 0);
+  function irPara(i) {
+    scrollTo({ top: IMAGENS[i].p * percurso() });
+  }
+
+  let atual = -1;
+  function atualizar() {
+    const p = progresso();
+    let i = 0;
+    for (const [de, qual] of TRECHOS) if (p >= de) i = qual;
+    onde.textContent = `rolagem em ${virgula(p)}`;
+    if (i === atual) return;
+    atual = i;
+    imagens.forEach((img, k) => img.classList.toggle('visivel', k === i));
+    botoes.forEach((botao, k) => botao.classList.toggle('atual', k === i));
+    titulo.textContent = `${virgula(IMAGENS[i].p)} · ${IMAGENS[i].batida}`;
+    pergunta.textContent = IMAGENS[i].pergunta;
+  }
+  addEventListener('scroll', atualizar, { passive: true });
+  addEventListener('resize', atualizar);
+  addEventListener('keydown', (evento) => {
+    if (evento.key === 'p' || evento.key === 'P') document.body.classList.toggle('limpo');
+    if (evento.key === 'ArrowRight') irPara(Math.min(atual + 1, IMAGENS.length - 1));
+    if (evento.key === 'ArrowLeft') irPara(Math.max(atual - 1, 0));
+  });
+  atualizar();
+</script>
+</body>
+</html>

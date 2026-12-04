@@ -12,6 +12,9 @@ origem: rascunho do Manus, revisado em 2026-12-02
 
 Cada sequência é renderizada no Blender a 15 qps e tocada no site como atlas, com fundo transparente (canal A). O vento no sobretudo e na gravata já vem no render. Os quadros indicados são os pontos de aprovação; as intermediárias completam o gesto.
 
+> [!note] Resistência do vento
+> Nenhum movimento de clone é linear ou instantâneo, de tentativa e recuo. Cada gesto demora a sair, ganha velocidade no meio, freia contra o vento e espera um pouco antes de recomeçar. Vale para todas as sequências dos clones e para a mão do alcance (direção do Braga, 2026-12-02).
+
 > [!note] Vaivém
 > "Flutuando", "preso" e "segura" tocam para frente e depois de trás para frente. Duas consequências: o primeiro e o último quadro precisam de velocidade quase zero, senão a volta parece um quique; e todo atraso de movimento secundário vira adiantamento na volta. Nessas três, o atraso fica em no máximo 1 quadro.
 
@@ -33,16 +36,23 @@ Cada sequência é renderizada no Blender a 15 qps e tocada no site como atlas, 
 - **Silhueta:** joelhos e braços fechados formam um bloco diferente do clone.
 - **Aprovação:** a respiração é discreta? · parece capturado, não ativo? · a volta é contínua?
 
-## clone · nado (18 quadros, loop)
+## clone · nado (24 quadros, loop)
 
-Os dois braços se alternam, 9 quadros cada (0,6 s por braçada, perto do alcance real medido de 0,7 s).
+Os braços trabalham um depois do outro, 12 quadros cada: 0,8 s por braçada e 1,6 s por ciclo, a 15 qps. É máquina rápida, mas nada linear (direção do Braga, 2026-12-02). O vídeo do Braga dá a garra aberta e o fechar dos dedos ([[Referências]]).
 
-- **Intenção:** o clone avança como máquina.
-- **Chaves:** 0 braço direito `estica`, esquerdo junto à coxa · 3 direito `agarra` · 6 direito `puxa` até o peito, esquerdo começa a subir · 9 esquerdo `estica` (espelho do 0) · 12 esquerdo `agarra` · 15 esquerdo `puxa` · o 18 é o 0.
-- **Espaçamento:** a subida do braço acelera rápido e desacelera mais devagar; segura 1 quadro no `agarra`. Os dedos começam a fechar de 1 a 2 quadros antes. O tronco fica quase parado.
-- **Secundário:** gravata atrasa 1 quadro.
-- **Silhueta:** corpo reto e um braço sempre esticado à frente da cabeça.
-- **Aprovação:** os braços alternam sem salto do 17 para o 0? · parece máquina, não natação? · lê sem rosto?
+- **Intenção:** o clone avança como máquina, contra o vento.
+- **Chaves do braço direito** (do 12 ao 23, o esquerdo repete em espelho; o braço que descansa fica parado junto ao corpo):
+    - 0: punho junto ao peito, saindo devagar (a demora).
+    - 1 e 2: a subida acelera e a mão abre em garra.
+    - 3 a 5: freia contra o vento, com o braço quase esticado; os dedos começam a fechar no 4.
+    - 6: `agarra`, parado.
+    - 7 a 9: `puxa` até o peito, rápido no começo e freando no fim.
+    - 10 e 11: o retardo, quase parado, antes de o outro braço sair.
+    - O 24 é o 0.
+- **Espaçamento:** a velocidade da subida chega ao máximo perto do quadro 2, a 40% do caminho, e a freada (do 3 ao 5) dura mais que a aceleração (1 e 2). Nenhum quadro anda a mesma distância que o anterior.
+- **Secundário:** a gravata atrasa 1 quadro e assenta durante o retardo.
+- **Silhueta:** corpo reto; na subida, um braço esticado à frente da cabeça.
+- **Aprovação:** dá para ver a demora na saída e o retardo antes do outro braço? · parece máquina, não natação nem tentativa e recuo? · o 23 emenda no 0 sem salto? · lê sem rosto?
 
 ## clone · segura (8 quadros, vaivém)
 

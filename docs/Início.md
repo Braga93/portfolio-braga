@@ -13,7 +13,8 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (B7), pelo [[Plano da queda]].
-- **Etapa atual:** F1, o animatic com imagens paradas, ainda não começou.
+- **Etapa atual:** F2, um ciclo no site, ainda não começou.
+- **F1 passou em 2026-12-03:** sim nas 9 perguntas do animatic (`testes/queda/animatic.html`), na rodada 5; a torre e os dois cortes ficam.
 - **F0b passou em 2026-12-02:** seção de 1100vh, câmera com giro de 90° e [[Linha de base]] refeita, que é a régua de qps das etapas F2 a F5.
 - **Pílulas e portal fora do site por enquanto:** a queda é a última seção e vai até o fim dela ([[Decisões]]).
 - **F0 passou em 2026-12-02:** capturas e qps na [[Linha de base]].
