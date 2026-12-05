@@ -10,36 +10,38 @@ criado: 2026-12-01
 # Plano da queda
 
 > [!info] Estado
-> Etapa atual: reescrever as etapas F3 a F5 em volta dos três clarões, antes de qualquer código. A **F2c** passou em 2026-12-05 (tag `queda-f2c`): o Braga respondeu "sim, é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`). A F2b, protótipo da massa, rodou e ficou suspensa: o movimento melhorou, mas o desenho não agradou ao Braga. A F2 não passou: o nado em atlas ficou robótico, e os clones leram como cardume ([[Tentativas]]). A F1 passou em 2026-12-03 (tag `queda-f1`), na rodada 5: sim nas 9 perguntas de `testes/queda/animatic.html`; a torre e os dois cortes ficam. As rodadas 1 a 3 voltaram com correções de pose do Braga ([[Tentativas]]); as rodadas 4 e 5, fora do limite de 3, foram a pedido dele ([[Decisões]]). A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
+> Etapa atual: **F3 · Um clarão no site**. As etapas F3 a F6 foram reescritas em volta dos três clarões em 2026-12-05 e aprovadas pelo Braga, antes de qualquer código ([[Decisões]]). A **F2c** passou em 2026-12-05 (tag `queda-f2c`): o Braga respondeu "sim, é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`). A F2b, protótipo da massa, rodou e ficou suspensa: o movimento melhorou, mas o desenho não agradou ao Braga. A F2 não passou: o nado em atlas ficou robótico, e os clones leram como cardume ([[Tentativas]]). A F1 passou em 2026-12-03 (tag `queda-f1`), na rodada 5: sim nas 9 perguntas de `testes/queda/animatic.html`; a torre e os dois cortes ficam. As rodadas 1 a 3 voltaram com correções de pose do Braga ([[Tentativas]]); as rodadas 4 e 5, fora do limite de 3, foram a pedido dele ([[Decisões]]). A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
 
 ## Objetivo e definição de pronto
 
-Objetivo: trocar as cápsulas de `queda.js` por corpos em quadros renderizados no Blender e contar a queda pelo roteiro abaixo, sem perder desempenho. A cidade, a chuva e os relâmpagos continuam como estão. A câmera cai sem avançar e gira de lado, devagar, no ritmo da torção da rua, até 90° ao fim da seção; a seção fica mais longa (F0b). As pílulas e o portal estão fora do site por enquanto: a queda é a última seção e vai até o fim dela.
+Objetivo: contar a queda só nos clarões, sem perder desempenho. Entre os relâmpagos, só a cidade, a chuva e a luz verde do [[Escolhido]], que cai sozinho, em quadros renderizados no Blender. Em cada um dos três clarões marcados, uma imagem parada com silhuetas pretas grandes dos [[Clone|clones]], cada vez mais perto dele ([[Decisões]], 2026-12-04 e 2026-12-05). Nenhuma cápsula sobra em `queda.js`. A cidade e a chuva continuam como estão. A câmera cai sem avançar e gira de lado, devagar, no ritmo da torção da rua, até 90° ao fim da seção (F0b). As pílulas e o portal estão fora do site por enquanto: a queda é a última seção e vai até o fim dela.
 
-Os tempos vêm do ensaio (`ensaio-queda.js`), que seguiu as referências aprovadas na etapa 0. O plano mantém todos, menos um: o giro chato saiu. O [[Escolhido]] não gira nem se debate; cai de costas, desfalecido e sereno, e só o vento ergue de leve os membros.
+Os tempos vêm do ensaio (`ensaio-queda.js`), que seguiu as referências aprovadas na etapa 0: a entrada dele, os três pontos dos relâmpagos marcados e a luta da luz. O [[Escolhido]] não gira nem se debate; cai de costas, desfalecido e sereno, e só o vento ergue de leve os membros.
 
-| Progresso | Batida | Plano | O que se vê |
-| --- | --- | --- | --- |
-| 0,00–0,10 | Só a cidade | aberto | A câmera cai pela cidade, sob chuva. Depois, inclina de lado com a torção da rua, até 90° no fim; as figuras inclinam junto na tela, até 64°. |
-| 0,10–0,42 | O escolhido entra | aberto | Entra pela borda caindo de costas, desfalecido, e freia; a luz verde estoura em 0,42. |
-| 0,12–0,40 | O enxame chega | aberto | Os clones entram de fora da borda e montam a pirâmide. |
-| 0,30 | Primeiro relâmpago | aberto | O enxame inteiro aparece pela primeira vez, como silhueta preta contra um clarão claramente branco, puxado para o verde da cidade. O escolhido é o único ponto de cor. |
-| 0,60–0,79 | A pirâmide se estica | aberto | O escolhido segue flutuando, sereno; a pirâmide se estica na direção dele. |
-| 0,65 · 0,71 · 0,77 | Os três quase | aberto, com corte de 0,71 a 0,75 | A ponta da pirâmide erra; um clone é arremessado a cada vez. |
-| 0,80–0,90 | O alcance | corte de 0,80 a 0,90 | As mãos fecham nele e ele é recolhido; a luz pisca três vezes e apaga. |
-| 0,90–1,00 | O portal, fora por enquanto | aberto | Sem o portal, a queda segue até o fim da seção. Quando ele voltar: a câmera avança e gira até o portal, que cobre a tela. |
+| Progresso | Batida | O que se vê |
+| --- | --- | --- |
+| 0,00–0,10 | Só a cidade | A câmera cai pela cidade, sob chuva. Depois, inclina de lado com a torção da rua, até 90° no fim; ele e a chuva inclinam junto na tela, até 64°. |
+| 0,10–0,42 | Ele entra | Entra pela borda caindo de costas, desfalecido, e freia; a luz verde estoura em 0,42. Sozinho. |
+| 0,30 | Clarão 1: longe | Eles aparecem pela primeira vez: silhuetas pretas grandes vindo de cima, longe dele, contra um clarão claramente branco, puxado para o verde da cidade. Ele é o único ponto de cor. |
+| 0,42–0,71 | O escuro | Só a cidade, a chuva e a luz dele. |
+| 0,71 | Clarão 2: perto | O quase: uma garra aberta a um vão dele. |
+| 0,80 | Clarão 3: sobre ele | A imagem aprovada na F2c: a garra fechando nele. |
+| 0,86–0,90 | A luz luta | No escuro, a luz dele pisca três vezes, cada vez mais fraca e mais curta, e apaga em 0,90. |
+| 0,90–1,00 | O fim | Só a cidade e a chuva, mais fraca, sem relâmpagos. O portal está fora por enquanto; quando voltar, a câmera avança e gira até ele, que cobre a tela. |
+
+Depois de cada clarão, volta o escuro. Fora dos três pontos, os relâmpagos de fundo continuam fracos, como hoje, e não mostram figura.
 
 A seção está pronta quando os sete itens estão marcados:
 
-- [ ] `queda.js` desenha o escolhido e os clones com quadros; nenhuma cápsula sobra.
-- [ ] As 9 capturas de teste mostram o mesmo que o animatic aprovado na F1.
-- [ ] Os qps na queda ficam no máximo 5% abaixo da [[Linha de base]], refeita na F0b, em WebGPU e em `?webgl`.
-- [ ] Os atlas da queda somam no máximo 4 MB, e nenhum passa de 4096 px de lado.
-- [ ] Rolar para frente e para trás pelos cortes não troca nem prende quadro.
-- [ ] Com "reduzir movimento", as figuras ficam paradas no quadro-chave de cada batida.
-- [ ] O site abre e roda a seção inteira no celular.
+- [ ] `queda.js` não desenha cápsula nem clone: ele aparece em quadros, e as silhuetas, só nos três clarões.
+- [ ] No pico, a captura de cada clarão mostra o mesmo que a imagem aprovada (0,30, 0,71 e 0,80).
+- [ ] Os qps na queda ficam no máximo 5% abaixo da [[Linha de base]], refeita na F0b, em WebGPU e em `?webgl`, também com o clarão no pico.
+- [ ] As imagens da queda (as máscaras dos clarões e o atlas dele) somam no máximo 4 MB, e nenhuma passa de 4096 px de lado.
+- [ ] Rolar para frente e para trás pelos três pontos dispara o mesmo clarão, nenhuma silhueta fica presa na tela, e nunca há mais de 3 golpes por segundo.
+- [ ] Com "reduzir movimento", não há clarão: cada quadro entra e sai em fusão lenta perto do seu ponto, ele fica parado, e a luz apaga sem piscar.
+- [ ] O site abre e roda a seção inteira no celular, e os três quadros se leem com a tela em pé.
 
-Ficam fora do escopo o pano com molas, a exportação GLB definitiva e as texturas assadas: com os corpos em quadros, esses passos deixam de ser necessários.
+Ficam fora do escopo o pano com molas, a exportação GLB definitiva e as texturas assadas. Saíram com a nova direção a torre, o nado, os arremessados, os dois cortes e a massa em clipe ([[Tentativas]]).
 
 ## O que já foi tentado
 
@@ -47,70 +49,70 @@ O fato que decide: na tela, o escolhido tem cerca de 80 px de altura. Nesse tama
 
 ## A solução escolhida
 
-Os corpos viram quadros renderizados no Blender; a cidade, a chuva, os relâmpagos e a câmera continuam em Three.js.
+Ele vira quadros renderizados no Blender, tocados em atlas. Os clones só aparecem nos três clarões, como silhuetas paradas: a máscara de uma imagem que o Braga aprovou antes de qualquer código. O clarão em dois tons é feito pelo site, no pós-processamento. A cidade, a chuva, os relâmpagos de fundo e a câmera continuam em Three.js.
 
 ```mermaid
 flowchart TB
-  subgraph B["Blender, fora do site: roda de novo só quando uma pose muda"]
-    B1["Bonecos e poses<br/>ver Escolhido e Clone"] --> B2["queda_quadros.py (novo)<br/>R escolhido · G clones<br/>B luz de trás · A silhueta"] --> B3["queda_atlas.py (novo)<br/>grade e JSON, até 4096 px"]
+  subgraph B["Blender, fora do site: roda de novo só quando uma imagem muda"]
+    B1["O clone posado<br/>queda_clarao.py<br/>só a forma, no canal A"] --> B2["queda_clarao_montar.py<br/>a imagem para aprovar<br/>e a máscara para o site"]
+    B3["O escolhido posado<br/>queda_quadros.py<br/>o flutuando"] --> B4["queda_atlas.py<br/>grade e JSON, até 4096 px"]
   end
-  B3 --> P["public/queda/<br/>escolhido.webp · clones.webp · cortes.webp · quadros.json"]
+  B2 --> P["public/queda/<br/>claroes.webp · escolhido.webp · quadros.json"]
+  B4 --> P
   P -->|"carga.js, que já lê imagem e JSON"| N
-  subgraph S["Site: queda.js, no worker de render"]
-    I["Continua igual<br/>cidade, chuva, relâmpago<br/>câmera e altura fixadas na F0b, portal fora"]
-    N["Novo: corpos em planos com quadros<br/>o progresso escolhe a sequência e o corte<br/>o tempo escolhe o quadro"]
+  subgraph S["Site, no worker de render"]
+    I["Continua igual<br/>cidade, chuva, relâmpagos de fundo<br/>câmera e altura fixadas na F0b, portal fora"]
+    N["Novo em queda.js<br/>ele em quadros, sozinho<br/>três clarões marcados: 0,30 · 0,71 · 0,80<br/>a máscara do quadro, presa a ele"]
+    C["Novo em cadeia.js<br/>o clarão em dois tons, antes do filtro de TV"]
+    N -->|"a força do clarão"| C
   end
 ```
 
-Três fatos do código sustentam a escolha:
+Quatro fatos do código sustentam a escolha:
 
-- **A câmera nunca dá a volta nas figuras.** O grupo `frente` copia a posição e a rotação da câmera e só gira no eixo da tela. Um quadro renderizado desse ângulo fica igual ao modelo 3D na tela.
-- **O site já faz isso.** O retrato do hero é um atlas de 213 quadros (`quadros.webp`, 1,47 MB) tocado num shader que mistura dois quadros vizinhos.
+- **A câmera nunca dá a volta nas figuras.** O grupo `frente` copia a posição e a rotação da câmera e só gira no eixo da tela. Uma imagem feita desse ângulo fica no lugar em qualquer ponto da seção.
+- **O site já toca atlas.** O retrato do hero é um atlas de 213 quadros (`quadros.webp`, 1,47 MB) tocado num shader que mistura dois quadros vizinhos.
+- **O filtro de TV vem depois da cor.** Em `cadeia.js`, a ordem dos passos é lente, brilho, cor e TV. Um passo de dois tons antes da TV recebe dela o tremor de cada linha, o grão e o nível de preto. Na imagem aprovada, essa textura de fita foi feita à mão; a F3 confere se o filtro a entrega.
 - **Nada novo para carregar.** `carga.js` já lê imagem e JSON; não entra nenhuma dependência.
 
-Como cada quadro é feito, sempre do mesmo jeito:
+Como um clarão acontece:
 
-1. Os bonecos são os das notas [[Escolhido]] e [[Clone]].
-2. A câmera do Blender fica no mesmo ângulo e com o mesmo campo de visão da câmera do site (60,655°, uns 20 mm): olha ao longo do cânion, uns 17° para baixo.
-3. Um material de identificação: o escolhido emite vermelho puro (canal R), os clones emitem verde puro (G), uma luz de trás acende só o azul (B) e o fundo é transparente (A). A transformação de vista é "Standard".
-4. No site, o shader pinta: clones com a sombra da paleta, escolhido com `VERDE_CODIGO` × 6 (vai para o bloom), e o canal B soma a cor de recorte vezes a força do relâmpago.
-5. Os cortes são dois grupos dentro de `frente`, o aberto e o de corte. Qual aparece depende só do progresso, então rolar para trás funciona igual.
+1. **O disparo.** Quando a rolagem cruza o ponto, descendo ou subindo, o clarão dispara e toca pelo relógio. Parado em cima do ponto, nada pisca de novo; para repetir, é preciso sair e cruzar outra vez. Um salto que cruza mais de um ponto dispara só o último.
+2. **Os golpes.** Dois, em menos de 0,6 s, como o relâmpago de hoje em `queda.js` (0,09 s e 0,14 s). Os quatro golpes do ensaio passam do limite de 3 por segundo ([[Decisões]], 2026-12-03). Um contador único vale para tudo o que pisca (os clarões marcados, os relâmpagos de fundo e a luta da luz): nunca mais de 3 golpes em 1 s. Se dois clarões marcados caem no mesmo segundo, o segundo espera; nunca some.
+3. **Os dois tons.** No pico, o escuro vira a sombra da paleta (`#030604`) e o claro vira o pico (`#e8fff0`, o branco puxado para o verde). Só a luz dele fica de fora: é a única cor.
+4. **As silhuetas.** Um plano dentro de `frente`, preso a ele, com a máscara do quadro aprovado; visível só durante o clarão.
+5. **Ele no clarão.** Aparece na pose da imagem aprovada. A troca de pose acontece no pico, que esconde a emenda.
 
-| Sequência | Poses | Quadros | Ritmo | Célula | Atlas |
-| --- | --- | --- | --- | --- | --- |
-| escolhido · flutuando | `desfalecido-a` ↔ `desfalecido-b` | 60 | 15 qps, vaivém | 192 px | `escolhido.webp` |
-| escolhido · preso | `fechado`, respiração leve | 8 | 15 qps, vaivém | 192 px | `escolhido.webp` |
-| clone · nado | `estica` → `agarra` → `puxa`, um braço depois do outro | 24 | 15 qps, loop | 160 px | `clones.webp` |
-| clone · segura | `segura`, respiração leve | 8 | 15 qps, vaivém | 160 px | `clones.webp` |
-| clone · escala | `escala`, um passo por cima de outro | 12 | 15 qps, loop | 160 px | `clones.webp` |
-| clone · arremessado A | `arremessado`, caindo de costas | 12 | 15 qps, loop | 160 px | `clones.webp` |
-| clone · arremessado B | `arremessado-b`, de cabeça para baixo | 12 | 15 qps, loop | 160 px | `clones.webp` |
-| corte · quase | escolhido em `quase` e um clone em `estica` | 12 | progresso de 0,71 a 0,75 | 640 px | `cortes.webp` |
-| corte · alcance | escolhido de `puxado` a `fechado` e 4 clones em `agarra` | 24 | progresso de 0,80 a 0,86; segura o último até 0,90 | 640 px | `cortes.webp` |
+Como cada imagem de clarão é feita, sempre do mesmo jeito (o da F2c):
 
-Os atlas ficam com 4032 × 768 px (escolhido), 4000 × 480 px (clones) e 3840 × 3840 px (cortes). Cada clone recebe uma fase e um espelhamento próprios; a onda da pirâmide é a fase atrasada 0,14 s por camada, como no ensaio.
+1. O fundo é a captura real do site naquele ponto, no pico do clarão, sem figuras.
+2. As silhuetas são renders de `clone-agente-rig.blend`, só a forma (canal A), posadas pelas poses da F1 e pelas [[Referências]] de mãos (`tools/queda_clarao.py`).
+3. `tools/queda_clarao_montar.py` põe as silhuetas sobre o fundo, com ele como a única cor, e grava a imagem para aprovar. A partir da F3, grava também a máscara que o site usa.
+4. A imagem passa pela pergunta "é isso?", ao lado do hero e do corredor, antes de qualquer código.
 
-A pirâmide segue as três regras das torres de formigas: quem tem alguém por cima fica parado (`segura`); quem está por cima escala a superfície até achar vaga (`escala`); quem acha vaga ao lado de outros se agarra (`agarra`, depois `segura`). A ordem de chegada de cada clone é fixa e depende só do progresso, então rolar para trás desfaz a torre do mesmo jeito. A forma é um sino invertido: larga em cima, flancos côncavos e ponta fina de um ou dois corpos. Cada clone também recebe um desvio e um giro sorteados, para a pilha não parecer uma grade.
+| Arquivo | O que guarda | Ritmo | Tamanho |
+| --- | --- | --- | --- |
+| `escolhido.webp` | `flutuando`, de `desfalecido-a` a `desfalecido-b`, em 60 quadros; mais a pose dele em cada clarão | 15 qps, vaivém | células de 192 px; cabe em 4032 × 576 px |
+| `claroes.webp` | as máscaras das silhuetas de 0,30, 0,71 e 0,80 | paradas | definido na F3, até 4096 px de lado |
+| `quadros.json` | onde fica cada quadro e cada máscara | | |
 
 ## Limitações explícitas
 
-Esta solução troca liberdade de câmera e de física por controle. Estes são os limites, aceitos antes de começar:
+Esta solução troca movimento por imagem. Estes são os limites, aceitos antes de começar:
 
-1. **Ângulo fixo.** Os corpos só existem do ângulo renderizado. Uma câmera que dê a volta neles exige renderizar de novo; a câmera atual não faz isso.
-2. **Movimento fixo.** As figuras não reagem ao mouse nem à física. A variedade vem de deslocar a fase e espelhar cada clone.
-3. **Vaivém.** "Flutuando", "preso" e "segura" tocam para frente e para trás, como o retrato. Quem olhar uma figura por mais de 4 s seguidos pode notar a volta.
-4. **Mudar uma pose custa um render.** Corrigir um gesto é rodar o Blender e remontar o atlas, não trocar um número no JS.
-5. **Luz de um lado só.** O relâmpago acende as figuras pela luz de trás gravada no canal B; ela não muda de direção.
-6. **Cortes mais macios em tela 2×.** Os quadros dos cortes têm 640 px e ficam ampliados em telas de alta densidade. A lente de TV do site disfarça parte disso.
-7. **Memória.** Os três atlas ocupam cerca de 79 MB na placa de vídeo, sem compressão, depois que a queda é desenhada pela primeira vez. O retrato já ocupa cerca de 55 MB.
-8. **Pano.** O sobretudo não tem simulação de pano. Numa silhueta de 80 px isso não aparece.
-9. **Download.** Até 4 MB a mais no preloader.
-10. **Só na máquina do Braga.** O render usa o Blender 5.3 em `D:/blender/blender.exe` e o Python de `.venv-retrato`, como as ferramentas que já existem.
-11. **O julgamento é do Braga.** O plano define as perguntas e as saídas, mas só ele decide se a cena emociona. Por isso a F1 testa a história com imagens paradas, antes de qualquer produção.
+1. **O clarão dura uma fração de segundo.** Quem rolar muito rápido ou piscar pode perder um quadro. Rolar de volta repete.
+2. **Silhuetas paradas, de um ângulo só.** Não se movem nem reagem ao mouse. Mudar uma silhueta custa um render e uma nova aprovação.
+3. **Compostas para tela deitada.** Os quadros nascem em 16:9. Em tela em pé, valem se a F4 mostrar que se leem; senão, entra um segundo arranjo.
+4. **Clarão de tela cheia.** Mesmo dentro do limite de 3 golpes por segundo, é um clarão forte. Com reduzir movimento, ele não acontece.
+5. **Vaivém.** Ele é o único corpo em movimento e toca para frente e para trás, como o retrato. Sozinho na tela, quem olhar por mais de 4 s seguidos pode notar a volta.
+6. **Ângulo fixo.** Ele só existe do ângulo renderizado. Uma câmera que dê a volta nele exige renderizar de novo; a câmera atual não faz isso.
+7. **O clarão segue o relógio.** Disparado pela rolagem, toca no tempo dele: rolando muito rápido, a cidade atrás já andou quando o segundo golpe cai.
+8. **Só na máquina do Braga.** O render usa o Blender 5.3 em `D:/blender/blender.exe` e o Python de `.venv-retrato`, como as ferramentas que já existem.
+9. **O julgamento é do Braga.** O plano define as perguntas e as saídas, mas só ele decide se a cena emociona. Por isso cada imagem passa parada, antes de qualquer código.
 
 ## Etapas com portões
 
-São nove etapas (F0, F0b, F1, F2, F2b, F2c e F3 a F5), e uma só começa quando a anterior passou no portão; a F2b entrou porque a F2 não passou, e a F2c, porque nenhum teste agradou no desenho. Cada etapa que passa termina num commit com a tag dela (`queda-f0`, `queda-f0b`, `queda-f1`, `queda-f2b` e assim por diante). Regra de todas: no máximo 3 rodadas de correção; na terceira, vale a saída escrita, nunca uma técnica nova.
+São dez etapas (F0, F0b, F1, F2, F2b, F2c e F3 a F6), e uma só começa quando a anterior passou no portão. A F2b entrou porque a F2 não passou, e a F2c, porque nenhum teste agradou no desenho. As etapas F3 a F6 foram reescritas em 2026-12-05, em volta dos três clarões, depois que a F2c passou ([[Decisões]]). Cada etapa que passa termina num commit com a tag dela (`queda-f0`, `queda-f0b`, `queda-f1`, `queda-f2c` e assim por diante). Regra de todas: no máximo 3 rodadas de correção; na terceira, vale a saída escrita, nunca uma técnica nova. Desde a F2c, beleza é portão: nenhuma imagem vai para o código sem passar parada pela pergunta "é isso?", ao lado do hero e do corredor.
 
 ```mermaid
 flowchart TB
@@ -120,11 +122,12 @@ flowchart TB
   G1 --> F2["F2 · Um ciclo no site"] --> G2{"qps ≥ base − 5%, sem halo, WebGL igual"}
   G2 -->|"não passou: robótico"| F2b["F2b · Protótipo da massa"] --> G2b{"mesa de fluidez, 4 sins, qps"}
   G2b -->|"desenho não agradou"| F2c["F2c · O quadro do clarão"] --> G2c{"uma imagem: é isso?"}
-  G2c -->|"não"| V["Volta: tag queda-antes-quadros ou cena sem figuras"]
-  G2c -->|"sim: plano reescrito"| F3["F3 · Plano aberto completo"] --> G3{"capturas iguais ao animatic, peso e memória no limite"}
-  G3 --> F4["F4 · Os dois cortes"] --> G4{"ida e volta sem erro, cortes aprovados"}
-  G4 --> F5["F5 · Acabamento e entrega"] --> G5{"os 7 itens de pronto"}
-  G5 --> OK["Pronto · tag queda-pronta"]
+  G2c -->|"sim: plano reescrito"| F3["F3 · Um clarão no site"] --> G3{"o pico é a imagem aprovada, lê rolando, qps"}
+  G3 -->|"não, depois das saídas"| V["Volta: tag queda-antes-quadros ou cena sem figuras"]
+  G3 --> F4["F4 · Os quadros de 0,30 e 0,71"] --> G4{"é isso? nas duas, a sequência e a tela em pé"}
+  G4 --> F5["F5 · A queda inteira"] --> G5{"os três picos, a história rolando, a mesa, os orçamentos"}
+  G5 --> F6["F6 · Acabamento e entrega"] --> G6{"os 7 itens de pronto"}
+  G6 --> OK["Pronto · tag queda-pronta"]
 ```
 
 ### F0 · Preparar e medir
@@ -208,49 +211,86 @@ flowchart TB
 - **Se não passa:** não há segunda rodada. A queda volta ao estado da tag `queda-antes-quadros` ou à cena sem figuras, como o Braga escolher, e o plano fecha.
 - **Resultado em 2026-12-05:** passou. O Braga respondeu "sim, é isso" a `testes/queda/clarao-080.png`, ao lado do hero e do corredor (`testes/queda/clarao-080-comparar.png`): três garras, a principal na diagonal da queda e fechando nele, e os corpos numa massa preta de contorno duro, sobre o branco puxado para o verde; as silhuetas cobrem 42% do quadro. O clarão em silhueta e a textura de fita foram feitos na imagem, não pelo site, e as posições são colagem 2D; o como está no cabeçalho de `tools/queda_clarao.py` e de `tools/queda_clarao_montar.py`. A seguir, as etapas F3 a F5 são reescritas.
 
-### F3 · Plano aberto completo
+### F3 · Um clarão no site
 
-- **Entregável:** todas as sequências do plano aberto (escolhido: flutuando, preso; clones: nado, segura, escala, arremessado A e B). Em `queda.js`, o roteiro da primeira seção, com as posições e a onda tiradas do ensaio e a torre pelas três regras, ou a nuvem, se a F1 decidiu assim. Nenhuma cápsula sobra.
-    - Se a F2b passou, os clones do plano aberto são a massa em clipe, e as sequências de clone em atlas (nado, segura, escala, arremessado A e B) saem desta etapa; o escolhido continua em atlas.
-    - O relâmpago em silhueta (ideia do Braga, 2026-12-03), no clarão de 0,30. No pico, o passo de cor do pós-processamento (`cadeia.js`) esmaga as sombras e sobe os claros: o fundo estoura em branco puxado para o verde, os clones viram silhueta preta, e o canal B sobe, deixando um fio de luz de trás na borda. O escolhido, que já passa do branco no bloom, continua verde e vira o único ponto de cor. Com e sem, trocados no `?debug`.
-- **Teste:** as 9 capturas lado a lado com o animatic; qps; tamanho dos arquivos de `public/queda`. O clarão de 0,30 capturado no pico, com e sem a silhueta.
-- **Passa se:** o Braga responde sim a "cada captura mostra o mesmo que a imagem aprovada?" nas batidas do plano aberto; qps e limites de "Orçamentos e testes" cumpridos; no pico do clarão, os clones são silhueta preta contra o fundo claro e o escolhido é o ponto mais forte da tela, e o Braga escolhe com ou sem a silhueta.
-- **Se não passa:** peso ou memória acima do limite → cortar nesta ordem até caber: flutuando de 15 para 10 qps (60 → 40 quadros), alcance de 24 para 16 quadros, célula dos cortes de 640 para 512 px. Captura diferente do animatic → corrigir posição ou tempo no código, nunca a pose, até 3 rodadas; depois, fica a melhor. A silhueta apaga a pose de algum clone → o canal B sobe mais, uma vez; depois, fica sem.
+- **Por quê:** a imagem de 0,80 passou parada. O que ninguém viu ainda é se um clarão de fração de segundo, com a rolagem andando, entrega essa imagem. É o risco da direção inteira, então vem antes das outras duas imagens ([[Decisões]], 2026-12-05).
+- **Entregável:**
+    - Primeiro, `regras/queda.md` recebe o texto atual da seção "Regras para o assistente" deste plano (mudou em 2026-12-05).
+    - Um commit guarda a F2 e a F2b como estão, com a tag `queda-f2b-suspensa`, inclusive a linha de crédito do modelo dos clones, que fica. Depois, a massa, o enxame em atlas e as cápsulas saem do site (`queda.js`, `recursos.js`, `public/queda` e as opções deles no painel `?debug`). Ficam `tools/queda_quadros.py`, `tools/queda_atlas.py` e `tools/queda_fluidez.py`, que o flutuando da F5 usa; as ferramentas e os testes só da massa e do nado ficam na tag.
+    - O clarão de 0,80, como em "A solução escolhida": dispara ao cruzar o ponto, descendo ou subindo, e toca pelo relógio, com dois golpes em menos de 0,6 s.
+    - Os dois tons, num passo novo de `cadeia.js`, antes do filtro de TV.
+    - As silhuetas: a máscara da imagem aprovada, num plano preso a ele (grupo `frente`), visível só durante o clarão. `tools/queda_clarao_montar.py` passa a gravar a máscara em `public/queda/claroes.webp`.
+    - Ele deixa de ser cápsula: um plano com dois quadros da F1 em `public/queda/escolhido.webp`, `desfalecido-a` fora do clarão e `quase` nele. Ainda sem movimento, que entra na F5.
+    - No painel `?debug`: prender o clarão no pico, para a captura sair igual em toda rodada, e um contador de golpes por segundo.
+- **Quem faz:** o assistente implementa e captura; o Braga rola e responde.
+- **Teste:** a captura do pico em 0,80 ao lado da imagem aprovada, do hero e do corredor, em WebGPU e em `?webgl`. O Braga rola de 0,70 a 0,90: devagar, rápido, parando no ponto e subindo. Qps nos 4 pontos e com o clarão preso no pico. A inclinação da captura pode diferir em até 2° da imagem: ela usou os 56° de 0,82, e em 0,80 as figuras inclinam 54°.
+- **Passa se:** sim a três perguntas: "a captura do pico é a imagem que você aprovou?", "rolando, deu para ver as mãos nele?" e "o clarão tem a força do resto do site?". Qps no máximo 5% abaixo da base, também com o clarão preso. WebGL igual ao WebGPU. Nunca mais de 3 golpes por segundo. Nenhuma silhueta na tela fora do clarão.
+- **Se não passa:**
+    - O acabamento difere da imagem aprovada (fita, serrilhado, branco) → o passo do clarão recebe os números dela (`tools/queda_clarao_montar.py`), até 3 rodadas.
+    - Não deu para ver as mãos → o segundo golpe passa de 0,14 s para 0,3 s; se ainda não, entra um terceiro golpe, que é o teto do limite.
+    - Qps abaixo com o clarão no pico → os dois tons entram no passo de cor, em vez de serem um passo a mais.
+    - WebGL diferente → a máscara recebe a configuração do retrato (`NoColorSpace`, sem mipmap, `LinearFilter`).
+    - Nada disso resolve → não entra técnica nova: a queda fica na cena sem figuras ou volta à tag `queda-antes-quadros`, como o Braga escolher, e o plano fecha.
 
-### F4 · Os dois cortes
+### F4 · Os quadros de 0,30 e 0,71
 
-- **Entregável:** `public/queda/cortes.webp`. Em `queda.js`, o grupo de corte dentro de `frente`: o quase de 0,71 a 0,75 (entra no relâmpago) e o alcance de 0,80 a 0,90 (entra no relâmpago e sai no escuro do apagar). A luz que luta, com as três piscadas do ensaio, passa para o canal R.
-    - Se a silhueta passou na F3, ela vale também nos clarões de entrada dos cortes (0,71 e 0,80): o corte acontece no quadro do pico, que esconde a emenda.
-    - Os respingos de chuva no contato (ideia do Braga, 2026-12-03): um punhado de gotas se soltando da mão no `agarra` e do sobretudo quando ele é puxado, com o sistema de partículas da chuva (`criarParticulas`). Só nos cortes; com e sem, trocados no `?debug`.
-    - De reserva, só se a emenda ainda aparecer: as falhas do filtro de TV (`cadeia.js`) sobem por 2 ou 3 quadros na entrada de cada corte.
-- **Teste:** rolar de 0,60 a 0,95 e voltar, 5 vezes; capturas em 0,72, 0,82 e 0,88. Os dois cortes com e sem respingos.
-- **Passa se:** nenhum quadro mostra os dois grupos juntos ou nenhum dos dois; o Braga responde sim a "os cortes contam o quase e a captura?"; o Braga escolhe com ou sem respingos, e nenhum respingo cobre a mão.
-- **Se não passa:** erro de troca → o grupo visível passa a ser decidido por uma única comparação do progresso com as bordas fixas. Na aprovação, até 3 rodadas; depois, o corte reprovado sai e a batida fica no plano aberto. Respingo cobrindo a mão ou o vão → fica sem.
+- **Por quê:** a lição da F2b ([[Tentativas]]): beleza é portão antes de código. As duas imagens que faltam passam paradas, como a de 0,80.
+- **Entregável:** só imagens; nenhuma linha de código no site.
+    - `testes/queda/clarao-030.png` e `testes/queda/clarao-071.png`, 1920 × 1080, feitas como a de 0,80. O fundo já sai do site em dois tons, pelo passo da F3, com o clarão preso no pico.
+    - **0,30, longe.** Eles aparecem pela primeira vez, vindo de cima. Grandes e perto da câmera, cortados pela borda. Ele perto do centro, pequeno. Entre eles e ele, o maior vão de branco dos três quadros.
+    - **0,71, perto.** O quase: uma garra aberta a um vão dele (`mao-garra-aberta` e `mao-quase`, em [[Referências]]). Esse vão de luz é a leitura principal.
+    - A inclinação segue a conta de `cidade.js`: as figuras inclinam 1° em 0,30 e 44° em 0,71.
+    - Valem as regras da F2c: silhuetas grandes, um só ponto focal, dedos separados por vãos de luz, o resto vazio, e ele como a única cor. Nenhuma silhueta se repete entre os três quadros.
+    - `testes/queda/claroes-sequencia.png`: os três em ordem, ao lado do hero e do corredor. E `testes/queda/claroes-em-pe.png`: os três no recorte da tela em pé, como o celular mostra.
+- **Quem faz:** o assistente monta; o Braga olha.
+- **Teste:** quatro perguntas: "é isso?" para cada imagem, "em ordem, os três contam que eles chegam cada vez mais perto?" e "com a tela em pé, ainda se lê?".
+- **Passa se:** sim nas quatro.
+- **Se não passa:** refazer só a imagem com não, até 3 rodadas (pose, tamanho ou enquadramento). Depois da terceira, o quadro reprovado sai, e naquele ponto o clarão mostra só a cidade em dois tons e ele. Se o problema for a tela em pé, entra um segundo arranjo das mesmas silhuetas para ela, aprovado do mesmo jeito.
 
-### F5 · Acabamento e entrega
+### F5 · A queda inteira
 
-- **Entregável:** reduzir movimento (cada sequência mostra o quadro-chave; sem relâmpago, como hoje); teste no celular; `README.md` atualizado; [[Tentativas]] e [[Decisões]] com o resultado; a tag `queda-pronta`.
+- **Entregável:**
+    - Os três clarões no site, com as máscaras aprovadas em `claroes.webp`. Se dois caem no mesmo segundo, o segundo espera; nunca some.
+    - Ele entre os clarões: a sequência `flutuando` das [[Fichas das sequências]] (de `desfalecido-a` a `desfalecido-b`, 60 quadros, em vaivém), em `escolhido.webp`. É o único movimento de corpo da seção: segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa (`tools/queda_fluidez.py`) antes de chegar ao Braga.
+    - O fim, pelos tempos do ensaio: a luz dele luta a partir de 0,86 (três voltas, cada uma mais fraca e mais curta) e apaga em 0,90. Dali em diante, sem relâmpagos e com a chuva mais fraca.
+    - Pergunta ao Braga no começo da etapa, ainda sem resposta: de 0,80 a 0,90, depois de pego, ele continua no `flutuando` ou passa à pose `fechado` da F1?
+- **Quem faz:** o assistente implementa e passa na mesa; o Braga rola e responde.
+- **Teste:** os três picos ao lado das três imagens aprovadas. O relatório da mesa. O Braga rola a seção inteira, ida e volta. Qps nos 4 pontos, peso e memória. O contador de golpes, rolando o mais rápido possível de 0,25 a 0,95.
+- **Passa se:** sim a quatro perguntas: "cada pico é a imagem aprovada?", "rolando, a história se entende: longe, perto, pego, a luz apaga?", "o escuro entre os clarões segura?" e "ele cai sereno, sem parecer troca de imagens?". A mesa sem reprovação. Limites de "Orçamentos e testes" cumpridos.
+- **Se não passa:**
+    - Pico diferente da imagem → corrigir posição ou tamanho no código, nunca a imagem, até 3 rodadas; depois, fica a melhor.
+    - A mesa reprova → corrigir só as curvas apontadas, até 3 rodadas.
+    - O flutuando parece troca de imagens → fica uma pose só, parada (`desfalecido-a`).
+    - O escuro pesa → um teste de alturas da seção, como o da F0b. Hoje são 4 telas de rolagem entre o primeiro e o segundo clarão. Nunca uma figura nova entre os clarões.
+    - A história não se entende → até 3 rodadas só de tempo (os golpes e a luta da luz); depois, fica a melhor.
+
+### F6 · Acabamento e entrega
+
+- **Entregável:** reduzir movimento (nenhum clarão; cada quadro entra e sai em fusão lenta perto do seu ponto; ele parado; a luz cai sem piscar de 0,86 a 0,90); teste no celular e numa tela ultralarga; `README.md` atualizado; a linha de crédito do modelo dos clones dizendo o que o site publica de verdade; [[Tentativas]], [[Decisões]], [[Direção da cena]] e [[Fichas das sequências]] com o resultado; a tag `queda-pronta`.
+- **Quem faz:** o assistente ajusta e mede; o Braga confere no celular e responde.
 - **Teste:** a definição de pronto, item por item.
 - **Passa se:** os 7 itens marcados.
-- **Se não passa:** corrigir o item que falhou; nenhuma ideia nova entra nesta etapa. Celular sem memória → o atlas dos cortes em 512 px só quando a variável `celular`, que o gerenciador já calcula, estiver ligada.
+- **Se não passa:** corrigir o item que falhou; nenhuma ideia nova entra nesta etapa. Tela em pé sem leitura → vale o arranjo em pé da F4.
 
 ## Orçamentos e testes
 
-Todo teste usa o que o projeto já tem: o painel `?debug` e as capturas do `__medicao`. Quando um limite estoura, a única resposta é a ordem de cortes da F3.
+Todo teste usa o que o projeto já tem: o painel `?debug` e as capturas do `__medicao`. Quando um limite estoura, vale a saída escrita na etapa.
 
 | Medida | Limite | Como medir | Etapas |
 | --- | --- | --- | --- |
-| Qps na queda | no máximo 5% abaixo da base | painel `?debug`, lido por `tools/medicao/qps-queda.mjs`: 30 s parado em 0,20 · 0,50 · 0,80 · 0,95 (ver [[Linha de base]]) | F2 a F5 |
-| Download dos atlas | até 4 MB somados | tamanho dos arquivos de `public/queda` | F3 a F5 |
-| Memória de textura | até 85 MB (o plano usa cerca de 79) | largura × altura × 4 bytes de cada atlas | F3, F4 |
-| Lado de um atlas | até 4096 px | o JSON gerado pelo `queda_atlas.py` | todas |
-| Halo nas bordas | nenhum | recorte da captura ampliado 4× | F2 |
-| WebGL | igual ao WebGPU | as mesmas capturas com `?debug&webgl` | F2, F5 |
-| Rolar para trás | nenhum quadro trocado ou preso | 0,60 → 0,95 → 0,60, cinco vezes | F4 |
-| Fluidez | a mesa sem reprovação: nenhuma parte começa ou para junto com outra, pico entre 35% e 65% de cada trecho, pausa entre ações, laço sem salto | `tools/queda_fluidez.py`, com gráfico ([[receita-da-fluidez]]) | F2b a F4 |
-| Clarões | no máximo 3 por segundo, contando as três piscadas do alcance; desligados com reduzir movimento | rolar de 0,25 a 0,95 contando os clarões | F3 a F5 |
-| Reduzir movimento | figuras paradas, sem relâmpago | ligar a opção no sistema e rolar a seção | F5 |
-| Celular | carrega e roda a seção inteira | o site publicado no GitHub Pages | F5 |
+| Qps na queda | no máximo 5% abaixo da base, também com o clarão preso no pico | painel `?debug`, lido por `tools/medicao/qps-queda.mjs`: 30 s parado em 0,20 · 0,50 · 0,80 · 0,95 (ver [[Linha de base]]) | F3 a F6 |
+| Download das imagens | até 4 MB somados | tamanho de `claroes.webp`, `escolhido.webp` e `quadros.json` em `public/queda` | F3 a F6 |
+| Memória de textura | até 85 MB | largura × altura × 4 bytes de cada imagem | F3, F5 |
+| Lado de uma imagem | até 4096 px | o JSON gerado pelo `queda_atlas.py` e o tamanho da máscara | todas |
+| Halo nas bordas | nenhum em volta dele | recorte da captura ampliado 4× | F3, F5 |
+| WebGL | igual ao WebGPU | as mesmas capturas com `?debug&webgl` | F3, F5, F6 |
+| Imagem de clarão | cor só nele: na imagem montada, nenhum pixel com vermelho ou azul acima do verde; na captura do site, nenhuma cor forte longe dele | conta sobre a imagem (`tools/queda_clarao_montar.py`) e sobre a captura do pico | F3 a F5 |
+| Rolar para trás | o mesmo clarão nos dois sentidos; nenhuma silhueta presa na tela | 0,25 → 0,95 → 0,25, cinco vezes | F3, F5 |
+| Clarões | no máximo 3 golpes por segundo, somando os clarões marcados, os relâmpagos de fundo e as piscadas da luz; nenhum com reduzir movimento | o contador do painel `?debug`, rolando o mais rápido possível de 0,25 a 0,95 | F3 a F6 |
+| Fluidez | a mesa sem reprovação: nenhuma parte começa ou para junto com outra, pico entre 35% e 65% de cada trecho, pausa entre ações, laço sem salto | `tools/queda_fluidez.py`, com gráfico ([[receita-da-fluidez]]) | F5 |
+| Janelas | os quadros se leem, e nenhuma borda de máscara aparece | 1920 × 1080, uma tela em pé (390 × 844) e uma ultralarga (2560 × 1080) | F4, F6 |
+| Reduzir movimento | nenhum clarão; os quadros em fusão lenta; ele parado | ligar a opção no sistema e rolar a seção | F6 |
+| Celular | carrega e roda a seção inteira | o site publicado no GitHub Pages | F6 |
 
 As capturas saem do console, com o site aberto em `?debug`. A queda é a quarta seção de `secoes.js` (índice 3), e `instante: 100` fixa o relógio do render, então a mesma captura sai igual em toda rodada:
 
@@ -259,9 +299,11 @@ await __medicao.irPara(3, 0.30);
 await __medicao.capturar('queda-030.png', { largura: 1920, altura: 1080, parado: true, instante: 100 });
 ```
 
+`parado: true` desenha com reduzir movimento, sem clarão. Para capturar o pico de um clarão, o painel `?debug` prende o clarão (F3), e a captura sai sem `parado`, com o mesmo `instante`.
+
 ## Regras para o assistente
 
-A regra abaixo entra na F0, em `regras/queda.md`, e só carrega quando o assistente lê ou edita um destes arquivos:
+A regra abaixo fica em `regras/queda.md` (entrou na F0; este é o texto de 2026-12-05) e só carrega quando o assistente lê ou edita um destes arquivos:
 
 ```markdown
 ---
@@ -276,12 +318,15 @@ paths:
   - "src/data/secoes.js"
 ---
 # Queda (B7): regras fixas
-- Ler docs/Início.md e seguir docs/queda/Plano da queda.md, uma etapa por vez, de F0 a F5 (com a F0b entre a F0 e a F1).
-- Os corpos são quadros pré-renderizados em atlas, exceto a massa de clones da F2b, que é clipe animado no Blender e tocado pela rolagem. Nunca animação procedural em tempo real.
-- Não adicionar ossos nem procurar outro modelo 3D. A massa da F2b usa de 15 a 20 cópias do clone que já existe. Curvas só se corrigem para passar na mesa de fluidez, até 3 rodadas.
+- Ler docs/Início.md e seguir docs/queda/Plano da queda.md, uma etapa por vez, de F3 a F6.
+- A história é contada só nos clarões. Entre eles, nenhuma figura além do escolhido: nunca clone, massa ou enxame fora dos três clarões marcados (0,30, 0,71 e 0,80).
+- Cada clarão é uma imagem parada. Nenhuma imagem de clarão vai para o código sem o Braga responder "é isso?" a ela, parada, ao lado do hero e do corredor. No site, as silhuetas são a máscara dessa imagem; nunca corpo animado.
+- O escolhido é quadro pré-renderizado em atlas. Nunca animação procedural de pose em tempo real.
+- Não adicionar ossos nem procurar outro modelo 3D. Curvas só se corrigem para passar na mesa de fluidez, até 3 rodadas.
 - ensaio-queda.js está congelado: só leitura, fonte dos tempos e das posições.
-- Cidade, chuva e relâmpago não mudam, a não ser pelos efeitos que o plano manda testar (o relâmpago em silhueta, na F3 e na F4). A câmera, o portal e a altura da seção só mudam na F0b, como está no plano.
-- Efeito visual acompanha, não conserta: cada sequência passa primeiro sem efeito; o efeito entra depois, com e sem, e nunca é a saída de uma etapa que falhou. Nenhum efeito novo na F5.
+- Cidade e chuva não mudam. Do relâmpago, só muda o que o plano manda: os três clarões marcados, em dois tons; os de fundo ficam como estão. A câmera, o portal e a altura da seção só mudam por decisão do Braga (a F0b e a saída de ritmo da F5).
+- Clarões: no máximo 3 golpes por segundo, somando os marcados, os de fundo e as piscadas da luz; nenhum com reduzir movimento.
+- Nenhum efeito visual novo além do clarão em dois tons. Efeito acompanha, não conserta, e nunca é a saída de uma etapa que falhou. Nenhuma ideia nova na F6.
 - No máximo 3 rodadas de correção por etapa; na terceira, aplicar a saída escrita no plano.
 - Antes de propor qualquer técnica, ler docs/Tentativas.md.
 - Todo movimento novo segue docs/animation/receita-da-fluidez.md e passa na mesa de fluidez antes de chegar ao Braga.

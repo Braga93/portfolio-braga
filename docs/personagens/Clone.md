@@ -11,10 +11,10 @@ aliases:
 > Não comparar com personagens existentes.
 
 - **Quem é:** um homem alto, de terno escuro, gravata e óculos escuros. Todos iguais: a variedade vem da pose, da fase e do espelhamento, nunca da roupa.
-- **Na cena:** sombras escuras (a cor de sombra da paleta). No relâmpago, viram silhueta preta contra o fundo claro, com um fio de luz de trás ([[Decisões]], 2026-12-03).
-- **Como se move:** como uma máquina. O corpo fica reto e quase parado; só os braços trabalham, um de cada vez. Mergulham de cabeça na direção do escolhido.
-- **A torre:** segue as três regras das torres de formigas. Quem tem alguém por cima fica parado (`segura`); quem está por cima escala até achar vaga (`escala`); quem acha vaga se agarra (`agarra`, depois `segura`). A forma é um sino invertido com ponta fina de um ou dois corpos.
-- **Poses da queda:** `estica`, `agarra`, `puxa` (o nado), `segura`, `escala` (nova), `arremessado` e `arremessado-b` (nova).
+- **Na cena:** só aparecem nos três clarões (0,30, 0,71 e 0,80), como silhuetas pretas grandes e paradas contra o branco puxado para o verde, cada vez mais perto do escolhido ([[Decisões]], 2026-12-04 e 2026-12-05). Entre os clarões não há clone na tela.
+- **Como são:** máquinas. O corpo reto, o rosto virado para o escolhido, a palma para ele e os dedos em garra ([[Decisões]], 2026-12-03). Mergulham de cabeça na direção dele, vindo de cima.
+- **Mãos dos clarões:** a garra que fecha, a mão que se estica e o gancho, vistas de três quartos pelo dorso, com vãos de luz entre os dedos (`tools/queda_clarao.py`). A mão espalmada parada não se usa.
+- **Poses da queda:** as da F1 (`estica`, `agarra`, `puxa`, `segura`, `escala`, `arremessado` e `arremessado-b`) servem de base às silhuetas. A torre, o nado em atlas e a massa em clipe saíram ([[Tentativas]]).
 - **Aparência:** não se modifica (cores, silhueta, materiais). Malha, ossos e pesos podem mudar.
 - **Referências:** [[Referências]].
 
