@@ -1111,4 +1111,6 @@ def principal():
         renderizar(nome)
 
 
-principal()
+# tools/queda_quadros.py importa as poses e o render daqui sem rodar a F1.
+if __name__ == '__main__':
+    principal()

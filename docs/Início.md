@@ -13,7 +13,9 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (B7), pelo [[Plano da queda]].
-- **Etapa atual:** F2, um ciclo no site, ainda não começou.
+- **Etapa atual:** reescrever as etapas F3 a F5 do [[Plano da queda]] em volta dos três clarões, antes de qualquer código.
+- **F2c passou em 2026-12-05:** o Braga disse "é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`); a queda segue com a história contada só nos clarões. A F2b ficou suspensa e a F2 não passou em 2026-12-04 ([[Tentativas]]).
+- **Fluidez:** todo movimento novo segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa de fluidez antes de chegar ao Braga.
 - **F1 passou em 2026-12-03:** sim nas 9 perguntas do animatic (`testes/queda/animatic.html`), na rodada 5; a torre e os dois cortes ficam.
 - **F0b passou em 2026-12-02:** seção de 1100vh, câmera com giro de 90° e [[Linha de base]] refeita, que é a régua de qps das etapas F2 a F5.
 - **Pílulas e portal fora do site por enquanto:** a queda é a última seção e vai até o fim dela ([[Decisões]]).
@@ -26,7 +28,7 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 - [[Tentativas]]: o que já foi tentado e não volta.
 - [[Escolhido]] e [[Clone]]: os dois personagens da queda.
 - [[Direção da cena]] e [[Fichas das sequências]]: a direção de animação da queda, batida por batida e sequência por sequência.
-- Linguagem de animação: [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
+- Linguagem de animação: [[receita-da-fluidez]], [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
 
 ## Fora do cofre
 
