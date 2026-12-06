@@ -4,7 +4,7 @@
 import { estado } from './store.js';
 import { iniciarScroll, atualizarScroll, nomesSecoes, irPara, irParaTransicao } from './scroll.js';
 import { iniciarPonteiro, atualizarPonteiro } from './pointer.js';
-import { debugAtivo, criarPainelDebug, mostrarDebug, coresGuardadas } from './debug.js';
+import { debugAtivo, criarPainelDebug, mostrarDebug, coresGuardadas, opcoesGuardadas } from './debug.js';
 import { iniciarListaProjetos, atualizarListaProjetos } from './projetos.js';
 import { iniciarPreloader, mostrarProgresso, esconderPreloader } from './preloader.js';
 import { iniciarMenu, atualizarMenu } from './menu.js';
@@ -98,6 +98,10 @@ function criarWorker(canvas) {
       performance.mark('render-pronto');
       esconderPreloader();
       liberarEmbaralhar();
+      // As opções de teste das cenas escolhidas no painel ?debug da última vez.
+      for (const [cena, opcoes] of Object.entries(opcoesGuardadas())) {
+        worker.postMessage({ tipo: 'opcoes', cena, opcoes });
+      }
     }
     if (data.tipo === 'debug') mostrarDebug(data);
     if (data.tipo === 'erro') falhar(data.mensagem);
@@ -160,6 +164,7 @@ export function iniciarRender() {
     alternarPasso: (nome, ligado) => worker?.postMessage({ tipo: 'pos', nome, ligado }),
     escolherCor: (secao, paleta) => worker?.postMessage({ tipo: 'cores', secao, paleta }),
     repetirIntro: () => worker?.postMessage({ tipo: 'intro' }),
+    escolherOpcao: (cena, opcoes) => worker?.postMessage({ tipo: 'opcoes', cena, opcoes }),
   });
 
   // Sem worker, o scroll e o ponteiro continuam funcionando para o HTML.

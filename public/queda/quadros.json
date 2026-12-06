@@ -1,0 +1,26 @@
+{
+  "clones": {
+    "largura": 4000,
+    "altura": 480,
+    "celula": 160,
+    "colunas": 25,
+    "linhas": 3,
+    "premultiplicado": true,
+    "arquivos": {
+      "normal": "clones.webp"
+    },
+    "sequencias": {
+      "nado": {
+        "inicio": 0,
+        "quadros": 24,
+        "qps": 15,
+        "modo": "loop",
+        "metros": 2.7946,
+        "centro": [
+          0.0,
+          0.0157
+        ]
+      }
+    }
+  }
+}

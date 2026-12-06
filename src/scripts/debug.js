@@ -5,8 +5,43 @@
 // do progresso dela, botões para ligar e desligar os passos do pós e, para o
 // roteiro de cor (data/cores.js), a paleta de cada seção. A escolha das
 // paletas fica guardada neste navegador e volta na próxima carga com ?debug.
+// Por último, as opções de teste das cenas (OPCOES_CENAS), também guardadas.
 
 import { OPCOES_CORES, PALETAS } from '../data/cores.js';
+
+// Opções de teste das cenas: uma linha de botões cada, um por valor. A cena
+// recebe { [chave]: valor } (render/scenes/gerenciador.js, ajustarCena).
+const OPCOES_CENAS = [
+  {
+    cena: 'queda',
+    chave: 'clones',
+    rotulo: 'clones',
+    valores: [
+      ['massa', 'massa (F2b)'],
+      ['atlas', 'enxame em atlas (F2)'],
+    ],
+  },
+  {
+    cena: 'queda',
+    chave: 'relogio',
+    rotulo: 'relógio do nado',
+    valores: [
+      ['A', 'A · relógio'],
+      ['B', 'B · rolagem'],
+      ['C', 'C · vento'],
+    ],
+  },
+  {
+    cena: 'queda',
+    chave: 'luz',
+    rotulo: 'luz de trás',
+    valores: [
+      ['animatic', 'do animatic'],
+      ['plano', 'do plano'],
+      ['forte', 'forte'],
+    ],
+  },
+];
 
 export const debugAtivo = new URLSearchParams(window.location.search).has('debug');
 
@@ -25,8 +60,30 @@ let botoesPos = [];
 let estadoPos = {};
 // Botões das paletas, por seção: [{ secao, nome, botao }].
 let botoesCores = [];
+// Botões das opções das cenas: [{ cena, chave, valor, botao }].
+let botoesOpcoes = [];
 
 const CHAVE_CORES = 'debug-cores';
+const CHAVE_OPCOES = 'debug-opcoes';
+
+// As opções escolhidas no painel, por cena, guardadas neste navegador (só com ?debug).
+export function opcoesGuardadas() {
+  if (!debugAtivo) return {};
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_OPCOES)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarOpcao(cena, chave, valor) {
+  const todas = opcoesGuardadas();
+  try {
+    localStorage.setItem(CHAVE_OPCOES, JSON.stringify({ ...todas, [cena]: { ...todas[cena], [chave]: valor } }));
+  } catch {
+    // Sem armazenamento: a escolha vale até recarregar.
+  }
+}
 
 // As paletas escolhidas no painel, guardadas neste navegador (só com ?debug).
 export function coresGuardadas() {
@@ -112,7 +169,29 @@ function criarLinhasCores(escolherCor) {
   return bloco;
 }
 
-function criarControles(irPara, irParaTransicao, alternarPasso, escolherCor, repetirIntro) {
+// Uma linha de botões por opção de teste das cenas que existem nesta página.
+function criarLinhasOpcoes(escolherOpcao) {
+  const bloco = document.createElement('div');
+  bloco.className = 'debug-opcoes';
+  botoesOpcoes = [];
+  OPCOES_CENAS.filter(({ cena }) => nomes.includes(cena)).forEach(({ cena, chave, rotulo, valores }) => {
+    const linha = criarBotoes(
+      valores.map(([, texto]) => texto),
+      (i) => {
+        guardarOpcao(cena, chave, valores[i][0]);
+        escolherOpcao(cena, { [chave]: valores[i][0] });
+      },
+    );
+    const titulo = document.createElement('span');
+    titulo.textContent = `${cena}: ${rotulo}`;
+    linha.linha.prepend(titulo);
+    linha.botoes.forEach((botao, i) => botoesOpcoes.push({ cena, chave, valor: valores[i][0], botao }));
+    bloco.append(linha.linha);
+  });
+  return bloco;
+}
+
+function criarControles(irPara, irParaTransicao, alternarPasso, escolherCor, repetirIntro, escolherOpcao) {
   const controles = document.createElement('div');
   controles.className = 'debug-controles';
 
@@ -149,6 +228,7 @@ function criarControles(irPara, irParaTransicao, alternarPasso, escolherCor, rep
     linhaPos.linha,
     criarBotoes(['repetir a introdução'], () => repetirIntro()).linha,
     criarLinhasCores(escolherCor),
+    criarLinhasOpcoes(escolherOpcao),
   );
   return controles;
 }
@@ -160,6 +240,7 @@ export function criarPainelDebug({
   alternarPasso = () => {},
   escolherCor = () => {},
   repetirIntro = () => {},
+  escolherOpcao = () => {},
 } = {}) {
   if (!debugAtivo) return;
 
@@ -168,12 +249,15 @@ export function criarPainelDebug({
   painel.id = 'painel-debug';
   texto = document.createElement('pre');
   texto.textContent = 'aguardando o worker…';
-  painel.append(texto, criarControles(irPara, irParaTransicao, alternarPasso, escolherCor, repetirIntro));
+  painel.append(
+    texto,
+    criarControles(irPara, irParaTransicao, alternarPasso, escolherCor, repetirIntro, escolherOpcao),
+  );
   // Dentro de #depuracao, que fica igual na troca de página (Base.astro).
   (document.getElementById('depuracao') ?? document.body).append(painel);
 }
 
-export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {} }) {
+export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {}, opcoes = {} }) {
   if (!painel) return;
 
   const { scroll: s, ponteiro: p } = estado;
@@ -217,4 +301,7 @@ export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {} 
   estadoPos = pos;
   botoesPos.forEach((botao, i) => botao.setAttribute('aria-pressed', String(Boolean(pos[PASSOS_POS[i]]))));
   botoesCores.forEach(({ secao, nome, botao }) => botao.setAttribute('aria-pressed', String(cores[secao] === nome)));
+  botoesOpcoes.forEach(({ cena: nome, chave, valor, botao }) =>
+    botao.setAttribute('aria-pressed', String(opcoes[nome]?.[chave] === valor)),
+  );
 }

@@ -173,6 +173,7 @@ function enviarDebug(tempoMs) {
     cena: gerenciador.descricao,
     pos: gerenciador.cadeia.estado,
     cores: gerenciador.cores,
+    opcoes: gerenciador.opcoes,
     fps: (quadrosDesdeDebug * 1000) / passou,
   });
   quadrosDesdeDebug = 0;
@@ -296,6 +297,12 @@ self.addEventListener('message', ({ data }) => {
   // Troca a paleta de uma seção (painel ?debug).
   if (data.tipo === 'cores') {
     gerenciador?.pintarSecao(data.secao, data.paleta);
+    return;
+  }
+
+  // Troca uma opção de teste de uma cena (painel ?debug).
+  if (data.tipo === 'opcoes') {
+    gerenciador?.ajustarCena(data.cena, data.opcoes);
     return;
   }
 

@@ -233,6 +233,17 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
       if (cena) pintar(cena, nomePaleta);
     },
 
+    // Opções de teste de uma cena (painel ?debug), como o relógio dos ciclos
+    // dos clones da queda.
+    ajustarCena(nome, opcoes) {
+      cenas.find((c) => c.nome === nome)?.ajustar?.(opcoes);
+    },
+
+    // As opções de teste de cada cena que tem alguma, para o painel ?debug.
+    get opcoes() {
+      return Object.fromEntries(cenas.filter((c) => c.opcoes).map(({ nome, opcoes }) => [nome, opcoes]));
+    },
+
     // opcoes.rastro = false mantém o rastro do mouse como está (a captura de
     // quadros desenha num tamanho próprio e não pode apagar o rastro).
     redimensionar(largura, altura, pixelRatio, opcoes = {}) {
