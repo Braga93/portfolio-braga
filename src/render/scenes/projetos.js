@@ -346,6 +346,32 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     return acerto?.uv ?? null;
   }
 
+  // Onde o cursor cai na imagem do hero, com ele como painel (como no
+  // original, o mouse desmancha o retrato também aí): o raio da câmera pelo
+  // cursor acerta o painel e continua até o plano do retrato, como no shader
+  // da janela; o ponto do plano vira o ponto da imagem (bx e by de −1 a 1, y
+  // para baixo, a imagem com a margem). null fora do painel ou da imagem.
+  const raioRetrato = new THREE.Ray();
+  const naImagemHero = { bx: 0, by: 0 };
+  function apontarHero(ponteiro) {
+    if (!janelaHero || !mostraHero || !ponteiro?.dentro) return null;
+    const [bx, by] = buscarNaTela(ponteiro.x, -ponteiro.y);
+    ndc.set(bx, -by);
+    camera.updateMatrixWorld();
+    raio.setFromCamera(ndc, camera);
+    janelaHero.updateMatrixWorld();
+    if (raio.intersectObject(janelaHero, false).length === 0) return null;
+    raioRetrato.copy(raio.ray).applyMatrix4(inversaRetrato.value);
+    if (Math.abs(raioRetrato.direction.z) < 1e-6) return null;
+    const t = -raioRetrato.origin.z / raioRetrato.direction.z;
+    const u = 0.5 + (raioRetrato.origin.x + raioRetrato.direction.x * t) * escalaRetrato.value.x;
+    const v = 0.5 - (raioRetrato.origin.y + raioRetrato.direction.y * t) * escalaRetrato.value.y;
+    if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+    naImagemHero.bx = u * 2 - 1;
+    naImagemHero.by = v * 2 - 1;
+    return naImagemHero;
+  }
+
   // O plano do retrato do hero, preso ao painel (RETRATO), e a medida que leva
   // o plano à imagem: a do painel aberto, para o hero aberto ficar idêntico à
   // própria cena.
@@ -495,6 +521,7 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     pintar,
     clicar,
     lente,
+    apontarHero,
     // O gerenciador desenha a cena vizinha numa textura só quando o painel dela aparece.
     precisaAnterior: () => mostraHero,
     precisaSeguinte: () => mostraCorredor,

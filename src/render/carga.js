@@ -7,6 +7,9 @@
 // - KTX2, texturas comprimidas (Basis) ou não;
 // - imagens comuns (WebP, PNG), que viram ImageBitmap sem mexer nas cores nem
 //   no alfa (o retrato do hero lê os pixels de cada quadro);
+// - HDR (RGBE), pelo leitor do three.js, que viram uma textura de dados em
+//   meio float, como no original (a sonda de luz do corredor; os pixels ficam
+//   em texture.image.data);
 // - JSON.
 // Os decodificadores de Draco e Basis vêm de public/decodificadores/
 // (tools/copiar-decodificadores.mjs); o de Meshopt é um módulo.
@@ -18,16 +21,18 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { DataTexture } from 'three/webgpu';
 import { noSite } from '../data/base.js';
 
 const DECODIFICADORES = noSite('/decodificadores/');
 
 // Os leitores baixam seus decodificadores sozinhos, na primeira vez que
 // precisam. Baixados antes por aqui, contam na barra; depois os leitores os
-// pegam do cache do navegador. (O de Basis só é usado por texturas KTX2
-// comprimidas, que são as de verdade.)
+// pegam do cache do navegador. (O de Basis é usado pelas texturas KTX2
+// comprimidas: as de verdade e as de dentro do glTF do corredor do original.)
 const DECODIFICADORES_POR_TIPO = {
-  gltf: ['draco/draco_wasm_wrapper.js', 'draco/draco_decoder.wasm'],
+  gltf: ['draco/draco_wasm_wrapper.js', 'draco/draco_decoder.wasm', 'basis/basis_transcoder.js', 'basis/basis_transcoder.wasm'],
   ktx2: ['basis/basis_transcoder.js', 'basis/basis_transcoder.wasm'],
 };
 
@@ -37,12 +42,20 @@ function criarLeitores(renderer) {
   const draco = new DRACOLoader().setDecoderPath(`${DECODIFICADORES}draco/`);
   const ktx2 = new KTX2Loader().setTranscoderPath(`${DECODIFICADORES}basis/`).detectSupport(renderer);
   const gltf = new GLTFLoader().setDRACOLoader(draco).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  const hdr = new HDRLoader();
   return {
     gltf: (bytes, url) => gltf.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1)),
     ktx2: (bytes) => new Promise((ok, erro) => ktx2.parse(bytes, ok, erro)),
     imagem: (bytes) =>
       createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
     json: (bytes) => JSON.parse(new TextDecoder().decode(bytes)),
+    hdr: (bytes) => {
+      const { data, width, height, type, colorSpace, flipY, minFilter, magFilter, generateMipmaps } = hdr.parse(bytes);
+      const textura = new DataTexture(data, width, height);
+      Object.assign(textura, { type, colorSpace, flipY, minFilter, magFilter, generateMipmaps });
+      textura.needsUpdate = true;
+      return textura;
+    },
     liberar() {
       draco.dispose();
       ktx2.dispose();
@@ -84,7 +97,7 @@ async function baixar(url, { aoReceber, lento, semCache }) {
   return bytes.buffer;
 }
 
-// lista: [{ nome, url, tipo: 'gltf' | 'ktx2' | 'imagem' | 'json' }]
+// lista: [{ nome, url, tipo: 'gltf' | 'ktx2' | 'imagem' | 'hdr' | 'json' }]
 // aoProgredir(fração de 0 a 1, dos bytes de todos os arquivos)
 // Devolve { [nome]: resultado }. Um arquivo que falha vira null e um aviso:
 // a cena usa a forma provisória no lugar, em vez de o site não abrir.
@@ -92,7 +105,7 @@ export async function carregarRecursos(arquivos, { renderer, aoProgredir = () =>
   const leitores = criarLeitores(renderer);
   // Os decodificadores que os tipos da lista vão pedir entram primeiro.
   const tipos = new Set(arquivos.map(({ tipo }) => tipo));
-  const decodificadores = [...tipos].flatMap((tipo) => DECODIFICADORES_POR_TIPO[tipo] ?? []).map((caminho) => ({
+  const decodificadores = [...new Set([...tipos].flatMap((tipo) => DECODIFICADORES_POR_TIPO[tipo] ?? []))].map((caminho) => ({
     nome: null,
     url: `${DECODIFICADORES}${caminho}`,
     tipo: 'bruto',

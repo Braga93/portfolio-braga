@@ -10,6 +10,7 @@ import { iniciarPreloader, mostrarProgresso, esconderPreloader } from './preload
 import { iniciarMenu, atualizarMenu } from './menu.js';
 import { iniciarEmbaralhar, liberarEmbaralhar } from './embaralhar.js';
 import { atualizarTema } from './tema.js';
+import { iniciarTextos, atualizarTextos } from './textos.js';
 import { ligarSala } from './sala.js';
 
 const parametros = new URLSearchParams(window.location.search);
@@ -68,6 +69,7 @@ function iniciarLaco(worker) {
     atualizarListaProjetos();
     atualizarMenu();
     atualizarTema();
+    atualizarTextos();
     worker?.postMessage({ tipo: 'estado', estado });
 
     requestAnimationFrame(quadro);
@@ -156,6 +158,8 @@ export function iniciarRender() {
   // A cada troca de página, a lista de projetos é procurada de novo.
   document.addEventListener('astro:page-load', iniciarListaProjetos);
   document.addEventListener('astro:page-load', iniciarEmbaralhar);
+  iniciarTextos();
+  document.addEventListener('astro:page-load', iniciarTextos);
   let worker = null;
   criarPainelDebug({
     nomesSecoes: nomesSecoes(),

@@ -1,11 +1,18 @@
 // Lê os qps da queda no painel ?debug, do mesmo jeito em toda etapa do plano
-// (docs/queda/Plano da queda.md, F0 a F5). Abre um Chrome à parte, com perfil
+// (docs/queda/Plano da queda.md, F0 a F6). Abre um Chrome à parte, com perfil
 // temporário, em 1920 × 1080, vai a 0,20 · 0,50 · 0,80 · 0,95 da queda, em
 // WebGPU e em ?webgl, e imprime a média das leituras do painel em cada ponto.
+// Com "preso", lê os mesmos pontos outra vez com o clarão preso no pico (a
+// opção do painel, F3): é o quanto custam os dois tons e as silhuetas.
+// Com "corredor", lê o corredor dos braços em vez da queda, nos dois pontos de
+// comparação do porte (docs/corredor/Porte do corredor.md): as rolagens de
+// 4992 e 5453 px numa janela de 768 px de altura, 0,254 e 0,762 da seção.
 //
 // Uso, com o site rodando (npm run dev):
-//   node tools/medicao/qps-queda.mjs       30 s por ponto (uns 6 minutos)
-//   node tools/medicao/qps-queda.mjs 15    15 s por ponto
+//   node tools/medicao/qps-queda.mjs            30 s por ponto (uns 6 minutos)
+//   node tools/medicao/qps-queda.mjs 15         15 s por ponto
+//   node tools/medicao/qps-queda.mjs 30 preso   também com o clarão preso (uns 11 minutos)
+//   node tools/medicao/qps-queda.mjs 30 corredor   o corredor (uns 3 minutos)
 //
 // A janela que abre tem de ficar na frente, e a máquina parada, até o fim. Com
 // outra janela na frente a leitura trava perto de 92 qps, e usar a máquina
@@ -20,16 +27,19 @@ import { join } from 'node:path';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const SITE = process.env.SITE ?? 'http://localhost:4321/';
 const PORTA = 9333;
-const SECAO_QUEDA = 3;
-const PONTOS = [0.2, 0.5, 0.8, 0.95];
 const SEGUNDOS = Number(process.argv[2] ?? 30);
+const CORREDOR = process.argv.includes('corredor');
+const COM_PRESO = !CORREDOR && process.argv.includes('preso');
+const CENA = CORREDOR ? 'corredor' : 'queda';
+const SECAO = CORREDOR ? 2 : 3;
+const PONTOS = CORREDOR ? [0.254, 0.762] : [0.2, 0.5, 0.8, 0.95];
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // Roda na página: vai ao ponto, espera 3 s e junta as leituras do painel.
 const lerPonto = (p) => `(async () => {
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  await __medicao.irPara(${SECAO_QUEDA}, ${p});
+  await __medicao.irPara(${SECAO}, ${p});
   await espera(3000);
   const painel = document.querySelector('pre');
   const leituras = [];
@@ -100,7 +110,21 @@ async function ligar() {
   return { ws, enviar, avaliar };
 }
 
-async function medir({ enviar, avaliar }, modo) {
+// Lê os quatro pontos; com "preso", com o clarão da queda preso no pico.
+async function lerPontos({ avaliar }, modo, preso) {
+  if (!CORREDOR) await avaliar(`__medicao.opcao('queda', { clarao: '${preso ? 'preso' : 'solto'}' })`, 5000);
+  const pontos = [];
+  for (const p of PONTOS) {
+    const ponto = await avaliar(lerPonto(p), (SEGUNDOS + 30) * 1000);
+    if (ponto.backend !== modo) throw new Error(`pedi ${modo} e o painel mostra ${ponto.backend}`);
+    if (ponto.naTela !== `na tela ${CENA}`) throw new Error(`a cena na tela não é a ${CENA}: ${ponto.naTela}`);
+    pontos.push(ponto);
+  }
+  return pontos;
+}
+
+async function medir(navegador, modo) {
+  const { enviar, avaliar } = navegador;
   await enviar('Page.navigate', { url: `${SITE}?debug${modo === 'webgl' ? '&webgl' : ''}` });
   let pronto = false;
   for (let i = 0; i < 40 && !pronto; i += 1) {
@@ -110,14 +134,9 @@ async function medir({ enviar, avaliar }, modo) {
   if (!pronto) throw new Error(`o site não ficou pronto em ${SITE} (npm run dev está rodando?)`);
   // O preloader e a introdução do hero acabam antes da primeira leitura.
   await espera(8000);
-  const pontos = [];
-  for (const p of PONTOS) {
-    const ponto = await avaliar(lerPonto(p), (SEGUNDOS + 30) * 1000);
-    if (ponto.backend !== modo) throw new Error(`pedi ${modo} e o painel mostra ${ponto.backend}`);
-    if (ponto.naTela !== 'na tela queda') throw new Error(`a cena na tela não é a queda: ${ponto.naTela}`);
-    pontos.push(ponto);
-  }
-  return pontos;
+  const solto = await lerPontos(navegador, modo, false);
+  const preso = COM_PRESO ? await lerPontos(navegador, modo, true) : null;
+  return { solto, preso };
 }
 
 const perfil = await mkdtemp(join(tmpdir(), 'qps-queda-'));
@@ -148,12 +167,17 @@ try {
   const webgpu = await medir(navegador, 'webgpu');
   const webgl = await medir(navegador, 'webgl');
   const n = (valor) => String(Math.round(valor)).padStart(3);
-  console.log('\nprogresso  webgpu (menor a maior)   webgl (menor a maior)');
-  PONTOS.forEach((p, i) => {
-    const [a, b] = [webgpu[i], webgl[i]];
-    console.log(`${p.toFixed(2).replace('.', ',')}       ${n(a.media)}    (${n(a.menor)} a ${n(a.maior)})        ${n(b.media)}   (${n(b.menor)} a ${n(b.maior)})`);
-  });
-  if ([...webgpu, ...webgl].some((ponto) => ponto.menor < 110)) {
+  const tabela = (titulo, gpu, gl) => {
+    console.log(`\n${titulo}\nprogresso  webgpu (menor a maior)   webgl (menor a maior)`);
+    PONTOS.forEach((p, i) => {
+      const [a, b] = [gpu[i], gl[i]];
+      console.log(`${p.toFixed(CORREDOR ? 3 : 2).replace('.', ',').padEnd(10)} ${n(a.media)}    (${n(a.menor)} a ${n(a.maior)})        ${n(b.media)}   (${n(b.menor)} a ${n(b.maior)})`);
+    });
+  };
+  tabela(CORREDOR ? 'O corredor como ele roda' : 'A queda como ela roda', webgpu.solto, webgl.solto);
+  if (COM_PRESO) tabela('Com o clarão preso no pico', webgpu.preso, webgl.preso);
+  const todos = [webgpu.solto, webgl.solto, webgpu.preso ?? [], webgl.preso ?? []].flat();
+  if (todos.some((ponto) => ponto.menor < 110)) {
     console.log('\nAtenção: houve segundos abaixo de 110 qps. Se a janela saiu da frente, repita.');
   }
 } finally {

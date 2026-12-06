@@ -11,6 +11,16 @@
 //   cinema: tinge as sombras e as luzes separadamente, ajusta a saturação,
 //   segura as luzes que passam do branco e escurece os cantos (vinheta). Os
 //   números vêm da seção na tela e se misturam durante as transições;
+// - "clarao" (só enquanto dura um clarão marcado da queda; scenes/queda.js e
+//   docs/queda/Plano da queda.md): a imagem em dois tons. O escuro vira a
+//   sombra da paleta e o claro vira o pico; a luz verde do escolhido fica como
+//   está e é a única cor. Vem antes da TV, que põe por cima o tremor das
+//   linhas, o granulado e o nível de preto. As duas cores entram corrigidas
+//   para a TV devolver, na tela, as da paleta (antesDaTV), e a vinheta do tubo
+//   some com o clarão, como no carrossel: o branco chega inteiro às bordas. O
+//   brilho também apaga durante o clarão (pedido do Braga, 2026-12-05: a mão
+//   toda preta e só o escolhido, pequeno, em verde): os halos, cortados em
+//   dois tons, viravam manchas brancas por cima das silhuetas;
 // - "tv" (ligado): a fita VHS e o tubo de TV do site original (Dominik Fojcik,
 //   lidos com a permissão do autor; material/medicao/b6-original-efeitos.md),
 //   no lugar do nosso filtro (linhas, máscara de fósforo, aberração, tranco,
@@ -141,6 +151,48 @@ const PARA_YIQ = [
   [0.596, -0.274, -0.322],
   [0.211, -0.523, 0.312],
 ];
+// A volta, com os mesmos números que o passo da TV usa no fim.
+const DE_YIQ = [
+  [1, 0.956, 0.621],
+  [1, -0.272, -0.647],
+  [1, -1.106, 1.703],
+];
+
+// O clarão em dois tons (o passo "clarao"). Os números vêm da imagem aprovada
+// na F2c (tools/queda_clarao_montar.py: LO, HI e TETO):
+// - limiares: abaixo do primeiro é sombra, acima do segundo é pico, na
+//   luminância em luz linear. Lá eram 0,05 e 0,13 em sRGB (0,004 e 0,015 em
+//   luz linear), mas com a luz espalhada por um borrão largo, que aqui não
+//   existe; sem ele, é com estes números mais baixos que a captura do site
+//   fica com o mesmo tanto de branco (58%) e só o desenho dos prédios;
+// - teto: o branco fica um pouco abaixo do máximo, para as linhas e o
+//   granulado da fita aparecerem nele (com o branco no máximo, a fita some);
+// - verde: a luz do escolhido é onde o verde passa de "vezes" o maior entre o
+//   vermelho e o azul. Medido na saída do passo "cor", em 0,80: na cidade de
+//   noite, sem clarão, o verde passa de 2 vezes em um quarto dos pixels e não
+//   chega a 3 em 99,9% deles; na luz dele, a mediana é 4,4 (no corpo, 6,7).
+//   "ganho" é a dureza desse corte;
+// - semBrilho: a força do clarão em que o passo "brilho" já apagou de todo (e
+//   deixa de ser desenhado).
+const CLARAO = { limiares: [0.001, 0.004], teto: 0.975, verde: { vezes: 3, ganho: 30 }, semBrilho: 0.25 };
+
+// A cor que tem de entrar na TV para ela devolver "alvo" na tela (as duas em
+// luz linear), num campo liso, fora da faixa de tracking e sem a vinheta. A TV
+// multiplica a cor (FITA.cor.ganho), soma o brilho do tubo, escurece com a
+// barra de zumbido (aqui, pela média) e levanta o nível de preto; esta conta
+// desfaz as quatro coisas. O que ficaria abaixo de zero vira zero: o preto da
+// tela nunca é mais escuro que o nível de preto.
+function antesDaTV(alvo, destino = new THREE.Color()) {
+  const yiq = (r, g, b) => PARA_YIQ.map(([x, y, z]) => r * x + g * y + b * z);
+  const zumbido = 1 - TUBO.zumbido.forca / 2;
+  const [y, i, q] = yiq(...[alvo.r, alvo.g, alvo.b].map((v) => (Math.max(v, 0) ** (1 / 2.2) - FITA.preto) / zumbido));
+  const [yb, ib, qb] = yiq(...TUBO.corBrilho).map((v) => v * TUBO.brilho);
+  // A luma que, somada ao brilho do tubo (yb · luma²), dá a pedida.
+  const luma = (Math.sqrt(Math.max(1 + 4 * yb * y, 0)) - 1) / (2 * yb);
+  const brilho = luma * luma;
+  const cor = [(i - ib * brilho) / FITA.cor.ganho, (q - qb * brilho) / FITA.cor.ganho];
+  return destino.setRGB(...DE_YIQ.map(([a, b, c]) => Math.max(a * luma + b * cor[0] + c * cor[1], 0) ** 2.2));
+}
 
 function criarAlvoPos() {
   return new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -159,6 +211,9 @@ function criarPasso(nome, montar, ligado = false) {
   return {
     nome,
     ligado,
+    // Desligado por um instante pela própria fila (o brilho, no clarão da
+    // queda), sem mexer no botão do painel ?debug.
+    suspenso: false,
     set textura(valor) {
       leituras.forEach((leitura) => {
         leitura.value = valor;
@@ -263,6 +318,35 @@ export function criarCadeia(imagemDaCena, rastro) {
     vinheta: uniform(TUBO.vinheta.forca), // a força da vinheta (some no carrossel)
   };
   let vinhetaMostrada = TUBO.vinheta.forca;
+
+  // O clarão em dois tons (ver o cabeçalho e CLARAO). "forca" vai de 0 a 1; as
+  // duas cores já vêm corrigidas para a TV (ajustarClarao).
+  const clarao = {
+    forca: uniform(0),
+    sombra: uniform(new THREE.Color()),
+    pico: uniform(new THREE.Color()),
+  };
+  // As cores da paleta para as quais as duas acima foram calculadas, e se a TV
+  // estava ligada na conta.
+  const claraoVisto = { sombra: new THREE.Color(-1, -1, -1), pico: new THREE.Color(-1, -1, -1), tv: null };
+  const alvoClarao = new THREE.Color();
+  // A força do bloom que a correção de cor pede e o quanto o clarão a apaga
+  // (0 a 1).
+  let brilhoDaGrade = 0;
+  let semBrilho = 0;
+  const aplicarBrilho = () => {
+    u.brilho.value = brilhoDaGrade * (1 - semBrilho);
+    brilho.suspenso = semBrilho >= 1;
+  };
+  const doisTons = criarPasso('clarao', (entrada) => {
+    const c = entrada.rgb;
+    const tom = smoothstep(CLARAO.limiares[0], CLARAO.limiares[1], luminance(c));
+    const dois = mix(clarao.sombra, clarao.pico, tom);
+    // A luz do escolhido: onde o verde domina, a imagem fica como está.
+    const dele = c.g.sub(max(c.r, c.b).mul(CLARAO.verde.vezes)).mul(CLARAO.verde.ganho).clamp(0, 1);
+    return mix(c, mix(dois, c, dele), clarao.forca);
+  });
+
   const filtroTV = criarPasso(
     'tv',
     (entrada, amostrar) => {
@@ -351,7 +435,7 @@ export function criarCadeia(imagemDaCena, rastro) {
     mix(entrada.rgb, vec3(0.1, 1, 0.35), clamp(texturaRastro.x, 0, 1).mul(0.75)),
   );
 
-  const passos = [brilho, cor, filtroTV, verRastro];
+  const passos = [brilho, cor, doisTons, filtroTV, verRastro];
 
   return {
     lente,
@@ -377,7 +461,48 @@ export function criarCadeia(imagemDaCena, rastro) {
       u.tomLuzes.value.lerpVectors(a.tomLuzes, b.tomLuzes, t);
       u.forcaLuzes.value = m(a.forcaLuzes, b.forcaLuzes);
       u.vinheta.value = m(a.vinheta, b.vinheta);
-      u.brilho.value = m(a.brilho, b.brilho);
+      brilhoDaGrade = m(a.brilho, b.brilho);
+      aplicarBrilho();
+    },
+
+    // O clarão marcado deste quadro (scenes/queda.js): { forca, sombra, pico },
+    // a força de 0 a 1 e as duas cores da paleta, em luz linear; sem clarão,
+    // null. Com força 0 o passo desliga e não custa nada. Chamar antes de
+    // ajustarTV, que apaga a vinheta do tubo na medida do clarão. O brilho
+    // apaga logo no começo do clarão e volta no fim dele.
+    ajustarClarao(marcado) {
+      const forca = marcado ? Math.min(Math.max(marcado.forca, 0), 1) : 0;
+      clarao.forca.value = forca;
+      doisTons.ligado = forca > 0;
+      const x = Math.min(forca / CLARAO.semBrilho, 1);
+      semBrilho = x * x * (3 - 2 * x);
+      aplicarBrilho();
+      if (forca <= 0) return;
+      // As contas das cores só se refazem quando a paleta (ou a TV) muda.
+      const comTV = filtroTV.ligado;
+      if (claraoVisto.tv === comTV && claraoVisto.sombra.equals(marcado.sombra) && claraoVisto.pico.equals(marcado.pico)) return;
+      claraoVisto.tv = comTV;
+      claraoVisto.sombra.copy(marcado.sombra);
+      claraoVisto.pico.copy(marcado.pico);
+      // O teto vale sobre a cor como ela aparece na tela (em sRGB).
+      alvoClarao.copy(marcado.pico).convertLinearToSRGB().multiplyScalar(CLARAO.teto).convertSRGBToLinear();
+      if (comTV) {
+        antesDaTV(alvoClarao, clarao.pico.value);
+        antesDaTV(marcado.sombra, clarao.sombra.value);
+      } else {
+        clarao.pico.value.copy(alvoClarao);
+        clarao.sombra.value.copy(marcado.sombra);
+      }
+    },
+
+    // Desenha uma vez o passo do clarão, que só liga no primeiro clarão: o
+    // shader dele fica pronto antes e não trava a rolagem na hora. Chamar
+    // depois de redimensionar e antes do primeiro quadro.
+    aquecer(renderer) {
+      doisTons.textura = alvos[0].texture;
+      renderer.setRenderTarget(alvos[1]);
+      doisTons.quadro.render(renderer);
+      renderer.setRenderTarget(null);
     },
 
     // O tempo da fita, a cada quadro. Com reduzir movimento, tudo parado
@@ -392,7 +517,8 @@ export function criarCadeia(imagemDaCena, rastro) {
       const V = TUBO.vinheta;
       const meta = V.forca + (V.carrossel - V.forca) * carrossel;
       vinhetaMostrada = reduzirMovimento ? meta : meta + (vinhetaMostrada - meta) * Math.exp(-V.amortecer * dt);
-      tv.vinheta.value = vinhetaMostrada;
+      // No clarão em dois tons a vinheta some, para o branco chegar às bordas.
+      tv.vinheta.value = vinhetaMostrada * (1 - clarao.forca.value);
       if (reduzirMovimento) return;
       const fase = (segundos % FITA.laco) / FITA.laco;
       tv.fase.value = fase;
@@ -408,7 +534,7 @@ export function criarCadeia(imagemDaCena, rastro) {
 
     // Desenha a fila inteira em "destino" (null = a tela).
     desenhar(renderer, destino = null) {
-      const ativos = passos.filter((passo) => passo.ligado);
+      const ativos = passos.filter((passo) => passo.ligado && !passo.suspenso);
       texturaRastro.value = rastro.textura;
       renderer.setRenderTarget(ativos.length ? alvos[0] : destino);
       lente.desenhar(renderer);

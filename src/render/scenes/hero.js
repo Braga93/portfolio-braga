@@ -73,6 +73,7 @@ import { sortearEm } from '../animacao/ruido.js';
 import { analisarRetrato, PARAMETROS } from '../retrato/analise.js';
 import { criarBuraco, agitacaoDoRastro, soltoDoBloco } from '../retrato/buraco.js';
 import { MARGEM, buscarNaTela } from '../pos/lente.js';
+import { SAIDA_HERO } from '../../data/secoes.js';
 
 const RELEVO = 0.85; // força do relevo de cada bloco, de 0 a 1
 // Fresta entre blocos, em fração do bloco. Como na referência, a junta de
@@ -121,6 +122,14 @@ const limiarEm = (s) => INTRO.limiar[0] + (INTRO.limiar[1] - INTRO.limiar[0]) * 
 // primeiro quadro cai 6,85 s depois do portão na gravação
 // (gravacao-site-original.mp4), com o clipe de 7,1 s.
 const VIDEO_ANTES = 0.2;
+// O vídeo só anda com o hero em vista, como no original (scene: o relógio do
+// vídeo avança só com controller.isInView, que é a abertura do painel do hero
+// maior que zero). A abertura cai a zero nas primeiras SAIDA_HERO.fechar telas
+// de rolagem; dali em diante a cabeça fica parada no quadro em que estava, e
+// volta a andar dali quando o hero reabre. PASSO_VIDEO_MAX: o maior passo do
+// relógio do vídeo num quadro (a cena volta a ser desenhada depois de um tempo
+// sem aparecer).
+const PASSO_VIDEO_MAX = 0.1;
 const FORCA_BRILHO = 1.2; // chega perto do branco; só os pontos mais claros vazam em bloom
 
 // Pinos (os blocos 3D) e o que o movimento faz com eles.
@@ -556,15 +565,19 @@ export function criarHero({ recursos = {} } = {}) {
   const passoMouse = { a: new THREE.Vector2(), b: new THREE.Vector2(), ativo: 0, rapidez: 0 };
   const velocidadeSuave = new THREE.Vector2(); // blocos por segundo
   let ativoSuave = 0;
-  function lerMouse(ponteiro, dt) {
+  // noPainel: com o hero como painel do carrossel, o ponto da imagem dele em
+  // que o cursor cai (scenes/projetos.js, apontarHero); sem ele, o cursor na
+  // tela, com o hero na tela inteira.
+  function lerMouse(ponteiro, dt, noPainel = null) {
     // y para baixo; o ponto da imagem com margem e, dele, o da tela sem margem.
-    const [bx, by] = buscarNaTela(ponteiro.x, -ponteiro.y);
+    const [bx, by] = noPainel ? [noPainel.bx, noPainel.by] : buscarNaTela(ponteiro.x, -ponteiro.y);
+    const dentro = noPainel ? true : ponteiro.dentro;
     const telaX = 0.5 + 0.5 * bx * MARGEM.x;
     const telaY = 0.5 + 0.5 * by * MARGEM.y;
     const aspecto = camera.aspect;
     const x = (telaX * aspecto - (aspecto * 0.5 - dados.cabeca.centroX * BX * bloco)) / bloco;
     const y = (telaY - (PARAMETROS.CENTRO_CABECA_Y - dados.cabeca.centroY * BY * bloco)) / bloco;
-    if (mouseAnterior && ponteiro.dentro && dt > 0 && (x !== mouseAnterior.x || y !== mouseAnterior.y)) {
+    if (mouseAnterior && dentro && dt > 0 && (x !== mouseAnterior.x || y !== mouseAnterior.y)) {
       const passo = Math.max(dt, 0.008);
       mouse.vx = mouse.vx * 0.35 + ((x - mouseAnterior.x) / passo) * 0.65;
       mouse.vy = mouse.vy * 0.35 + ((y - mouseAnterior.y) / passo) * 0.65;
@@ -580,14 +593,26 @@ export function criarHero({ recursos = {} } = {}) {
     mouse.x = x;
     mouse.y = y;
     mouse.telaY = telaY;
-    mouse.ativo = ponteiro.dentro;
+    mouse.ativo = dentro;
     mouseAnterior = { x, y };
+  }
+
+  // Com o hero como painel do carrossel, o gerenciador diz a cada quadro onde
+  // o cursor cai na imagem dele (ou null, fora do painel). Como no original
+  // (scene: o raio do cursor vale enquanto o portal do hero aparece), o mouse
+  // desmancha o retrato também no painel.
+  let apontadoNoPainel = null;
+  function apontarNoPainel(ponto) {
+    apontadoNoPainel = ponto ? { bx: ponto.bx, by: ponto.by } : null;
   }
 
   // --- tempo -------------------------------------------------------------------------
   let principalAtual = -1;
   let inicioIntro = null; // segundos em que a introdução começou
   let introAcabou = false;
+  // O relógio do vídeo da cabeça: anda só com o hero em vista (VIDEO_ANTES).
+  let relogioVideo = VIDEO_ANTES;
+  let segundosVideo = null;
 
   // Cada bloco aparece quando a profundidade dele (no mínimo INTRO.corte) passa do
   // limiar; o brilho fica na borda, onde ele está aparecendo.
@@ -636,6 +661,8 @@ export function criarHero({ recursos = {} } = {}) {
     if (inicioIntro === null) {
       inicioIntro = segundos;
       introAcabou = false;
+      relogioVideo = VIDEO_ANTES;
+      segundosVideo = null;
     }
     const s = segundos - inicioIntro;
 
@@ -659,10 +686,14 @@ export function criarHero({ recursos = {} } = {}) {
 
     // A cabeça toca o roteiro do vídeo em loop (do fim para o começo e de
     // volta, como no original), já andando quando o portão abre; com reduzir
-    // movimento, fica parada.
+    // movimento, fica parada. Só anda com o hero em vista (PASSO_VIDEO_MAX):
+    // fora dele, como painel do carrossel, a cabeça fica parada.
+    const passoVideo = segundosVideo === null ? 0 : Math.min(Math.max(segundos - segundosVideo, 0), PASSO_VIDEO_MAX);
+    segundosVideo = segundos;
+    const emVista = (estado.scroll?.telas ?? 0) < SAIDA_HERO.fechar;
+    if (emVista) relogioVideo += passoVideo;
     const n = dados.roteiro.length;
-    const tempoVideo = s + VIDEO_ANTES;
-    const posicao = estado.reduzirMovimento ? 0 : (tempoVideo * dados.fps) % n;
+    const posicao = estado.reduzirMovimento ? 0 : (relogioVideo * dados.fps) % n;
     const k = Math.floor(posicao);
     const fracao = posicao - k;
     u.quadroA.value = dados.roteiro[k];
@@ -682,9 +713,12 @@ export function criarHero({ recursos = {} } = {}) {
     // continua andando sempre, para os blocos voltarem ao lugar.
     const dt = segundosAnteriores === null ? 0 : Math.min(Math.max(segundos - segundosAnteriores, 0), 1 / 30);
     segundosAnteriores = segundos;
-    lerMouse(estado.ponteiro, dt);
     const naTela = (estado.scroll.secao ?? 0) <= 0 && (estado.scroll.transicoes?.[0] ?? 0) <= 0;
-    const ativa = naTela && s >= INTRO.revelar * INTRO.mouse && !estado.reduzirMovimento && mouse.ativo;
+    const noPainel = naTela ? null : apontadoNoPainel;
+    lerMouse(estado.ponteiro, dt, noPainel);
+    // No toque, só arrastando (como no original).
+    const toque = estado.ponteiro.toque && !estado.ponteiro.pressionado;
+    const ativa = (naTela || noPainel !== null) && s >= INTRO.revelar * INTRO.mouse && !estado.reduzirMovimento && mouse.ativo && !toque;
     const rapidez = Math.hypot(mouse.vx, mouse.vy);
     // Abre buraco com qualquer movimento de verdade. A velocidade e a força são
     // suavizadas: movimentos pequenos para todo lado se anulam, e o buraco não
@@ -739,6 +773,8 @@ export function criarHero({ recursos = {} } = {}) {
   function irParaIntro(t, segundos) {
     inicioIntro = segundos - t;
     introAcabou = false;
+    relogioVideo = VIDEO_ANTES + t;
+    segundosVideo = null;
   }
 
   // Cores do roteiro (data/cores.js): o fundo é a sombra, e a luz que tinge o
@@ -759,5 +795,5 @@ export function criarHero({ recursos = {} } = {}) {
     u.matiz.value = new THREE.Color(cores.recorte).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).h;
   }
 
-  return { cena, camera, posicionar, atualizar, pintar, reiniciarIntro, irParaIntro, zerarMouse };
+  return { cena, camera, posicionar, atualizar, pintar, reiniciarIntro, irParaIntro, zerarMouse, apontarNoPainel };
 }

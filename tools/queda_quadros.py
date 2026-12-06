@@ -526,6 +526,8 @@ def principal():
     print('BLEND', BLEND)
 
 
-# tools/queda_massa.py importa as chaves e as curvas daqui sem renderizar o nado.
+# Só roda quando chamado direto: outra ferramenta pode importar as chaves e as
+# curvas daqui sem renderizar o nado (era o caso de tools/queda_massa.py, que
+# ficou na tag queda-f2b-suspensa).
 if __name__ == '__main__':
     principal()

@@ -174,6 +174,7 @@ function enviarDebug(tempoMs) {
     pos: gerenciador.cadeia.estado,
     cores: gerenciador.cores,
     opcoes: gerenciador.opcoes,
+    medidas: gerenciador.medidas,
     fps: (quadrosDesdeDebug * 1000) / passou,
   });
   quadrosDesdeDebug = 0;

@@ -13,8 +13,10 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (B7), pelo [[Plano da queda]].
-- **Etapa atual:** F3 · Um clarão no site, do [[Plano da queda]].
-- **Plano reescrito em 2026-12-05:** as etapas F3 a F6, em volta dos três clarões, aprovadas pelo Braga ([[Decisões]]). Nenhum código ainda.
+- **Etapa atual:** F3 · Um clarão no site, do [[Plano da queda]], em andamento.
+- **Corredor:** porte para os arquivos do original; a E1 e a E2 passaram, a passagem para a queda foi refeita pelo código do original e espera o olho do Braga; falta a E3 ([[Porte do corredor]]).
+- **Bancada de tempo na F3:** o teste do Theatre.js, aprovado em 2026-12-05. O Braga acerta o tempo do clarão com o olho, só no computador dele; o site publicado não leva o Theatre.js ([[Decisões]], [[ferramentas]]).
+- **Plano reescrito em 2026-12-05:** as etapas F3 a F6, em volta dos três clarões, aprovadas pelo Braga ([[Decisões]]).
 - **F2c passou em 2026-12-05:** o Braga disse "é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`); a queda segue com a história contada só nos clarões. A F2b ficou suspensa e a F2 não passou em 2026-12-04 ([[Tentativas]]).
 - **Fluidez:** todo movimento novo segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa de fluidez antes de chegar ao Braga.
 - **F1 passou em 2026-12-03:** sim nas 9 perguntas do animatic (`testes/queda/animatic.html`), na rodada 5; a torre e os dois cortes ficam.
@@ -29,7 +31,7 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 - [[Tentativas]]: o que já foi tentado e não volta.
 - [[Escolhido]] e [[Clone]]: os dois personagens da queda.
 - [[Direção da cena]] e [[Fichas das sequências]]: a direção de animação da queda, batida por batida e sequência por sequência.
-- Linguagem de animação: [[receita-da-fluidez]], [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
+- Linguagem de animação: [[receita-da-fluidez]], [[ferramentas]], [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
 
 ## Fora do cofre
 

@@ -5,8 +5,15 @@
 // tamanho do scroll de cada cena.
 //
 // Textos (B1): cada seção tem blocos de texto presos num canto da tela enquanto
-// ela passa (canto: inferior-esquerdo, inferior-direito, superior-esquerdo ou
-// superior-direito). O título de cada bloco se embaralha ao entrar na tela.
+// ela passa (canto: inferior-esquerdo, inferior-direito, superior-esquerdo,
+// superior-direito ou cena). O título de cada bloco se embaralha ao
+// entrar na tela. Desde 2026-12-06 (pedido do Braga), o arranjo e a tipografia
+// seguem o original; as palavras são do Braga:
+// - hero (intro): como a abertura do original, o nome com "// portfólio" e o
+//   ano embaixo, à esquerda, e a frase à direita, os dois no meio da altura;
+// - corredor: o bloco "sobre" do original (canto "cena"): preso à tela, a 72 px
+//   da esquerda, sobe com a rolagem e é cortado pela cortina para a cidade
+//   (scripts/textos.js), com o trilho tracejado e as duas setas ao lado.
 // São rascunhos propostos pelo assistente, para o Braga ajustar; o texto da queda
 // é do próprio Braga.
 
@@ -30,14 +37,12 @@ export const SECOES = [
     nome: 'hero',
     // Uma tela só: como no original, rolar já gira o carrossel (sem tela parada).
     altura: '100vh',
-    blocos: [
-      {
-        canto: 'inferior-esquerdo',
-        titulo: 'Desenvolvedor',
-        texto: 'Sites e experiências em 3D para a web, construídos peça por peça.',
-      },
-      { canto: 'inferior-direito', titulo: 'Role para baixo', seta: true },
-    ],
+    intro: {
+      nome: 'Braga',
+      rotulo: '// portfólio',
+      ano: '©2026',
+      frase: 'Desenvolvedor. Sites e experiências em 3D para a web, construídos peça por peça.',
+    },
   },
   // Os painéis vêm de src/data/projetos.js.
   // 3 telas para os painéis (um por tela) mais a abertura do corredor.
@@ -53,7 +58,8 @@ export const SECOES = [
     transicao: ABERTURA_CORREDOR.linear + ABERTURA_CORREDOR.abrir,
     blocos: [
       {
-        canto: 'inferior-esquerdo',
+        canto: 'cena',
+        trilho: true,
         titulo: 'Sobre',
         texto:
           'Trato cada projeto como uma máquina: cada peça no lugar, cada movimento com um motivo, até tudo funcionar sozinho.',

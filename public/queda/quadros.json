@@ -1,25 +1,37 @@
 {
-  "clones": {
-    "largura": 4000,
-    "altura": 480,
-    "celula": 160,
-    "colunas": 25,
-    "linhas": 3,
-    "premultiplicado": true,
-    "arquivos": {
-      "normal": "clones.webp"
-    },
-    "sequencias": {
-      "nado": {
-        "inicio": 0,
-        "quadros": 24,
-        "qps": 15,
-        "modo": "loop",
-        "metros": 2.7946,
-        "centro": [
-          0.0,
-          0.0157
-        ]
+  "escolhido": {
+    "arquivo": "escolhido.webp",
+    "largura": 384,
+    "altura": 192,
+    "celula": 192,
+    "colunas": 2,
+    "linhas": 1,
+    "metros": 3.4,
+    "quadros": {
+      "desfalecido-a": 0,
+      "quase": 1
+    }
+  },
+  "claroes": {
+    "arquivo": "claroes.webp",
+    "largura": 2944,
+    "altura": 1656,
+    "quadro": [
+      512,
+      288,
+      1920,
+      1080
+    ],
+    "mascaras": {
+      "080": {
+        "canal": 0,
+        "ele": [
+          1622,
+          934
+        ],
+        "px_por_metro": 37.0,
+        "giro": 56.0,
+        "pose": "quase"
       }
     }
   }

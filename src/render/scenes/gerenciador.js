@@ -233,8 +233,8 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
       if (cena) pintar(cena, nomePaleta);
     },
 
-    // Opções de teste de uma cena (painel ?debug), como o relógio dos ciclos
-    // dos clones da queda.
+    // Opções de teste de uma cena (painel ?debug), como prender no pico o
+    // clarão da queda.
     ajustarCena(nome, opcoes) {
       cenas.find((c) => c.nome === nome)?.ajustar?.(opcoes);
     },
@@ -242,6 +242,12 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
     // As opções de teste de cada cena que tem alguma, para o painel ?debug.
     get opcoes() {
       return Object.fromEntries(cenas.filter((c) => c.opcoes).map(({ nome, opcoes }) => [nome, opcoes]));
+    },
+
+    // O que cada cena mede para o painel ?debug, como os golpes de clarão por
+    // segundo da queda.
+    get medidas() {
+      return Object.fromEntries(cenas.filter((c) => c.medidas).map(({ nome, medidas }) => [nome, medidas]));
     },
 
     // opcoes.rastro = false mantém o rastro do mouse como está (a captura de
@@ -284,6 +290,12 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
       }
       renderer.setRenderTarget(null);
       alvoCompilar.dispose();
+      // O que as cenas assam uma vez na GPU, como o atlas das sombras do
+      // corredor, fica pronto aqui.
+      cenas.forEach((cena) => cena.aquecer?.(renderer));
+      // O passo do clarão da queda só liga no primeiro clarão: o shader dele
+      // fica pronto aqui, para não travar a rolagem na hora.
+      cadeia.aquecer(renderer);
     },
 
     // Para o painel ?debug, para a captura de quadros e, na B4, para as cenas
@@ -298,6 +310,11 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
       ultimoScroll = scroll;
       const { indice, t } = lerPosicao(scroll, cenas.length);
       const a = cenas[indice];
+      // O cursor na imagem do hero, quando ele é painel do carrossel (a cena
+      // que o mostra diz onde, pelo quadro anterior dela): na passagem do hero
+      // para os projetos, o hero é a cena que sai.
+      if (t > 0) a.apontarNoPainel?.(cenas[indice + 1]?.apontarHero?.(estado.ponteiro) ?? null);
+      else a.apontarNoPainel?.(null);
       preparar(a, scroll.progressoSecoes[indice] ?? 0, segundos, estado, t > 0 ? { saida: t } : {});
 
       cadeia.ajustarCor(a.grade, cenas[indice + 1]?.grade ?? a.grade, t);
@@ -324,6 +341,8 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
         dt,
         reduzirMovimento: estado.reduzirMovimento,
       });
+      // O clarão marcado da cena na tela (só a queda tem): os dois tons.
+      cadeia.ajustarClarao(a.clarao ?? null);
       cadeia.ajustarTV(segundos, estado.reduzirMovimento, { estatica, carrossel: 1 - Math.min(aberto, 1), dt });
 
       if (t <= 0) {
@@ -332,6 +351,7 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
         const anterior = cenas[indice - 1];
         const seguinte = cenas[indice + 1];
         if (anterior && a.precisaAnterior?.()) {
+          anterior.apontarNoPainel?.(a.apontarHero?.(estado.ponteiro) ?? null);
           preparar(anterior, 1, segundos, estado);
           desenhar(anterior, alvoA);
         }

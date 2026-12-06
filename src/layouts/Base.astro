@@ -1,9 +1,13 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import 'lenis/dist/lenis.css';
-// Fontes (B1, licença OFL): Doto nos textos, Silkscreen nos títulos.
-import '@fontsource/doto/600.css';
-import '@fontsource/silkscreen/400.css';
+// Fontes: Doto (licença OFL) nos textos, nos pesos do original (400, 500, 700
+// e 800). Os títulos e o nome usam a OffBit, declarada no global.css (decisão
+// do Braga, 2026-12-06).
+import '@fontsource/doto/400.css';
+import '@fontsource/doto/500.css';
+import '@fontsource/doto/700.css';
+import '@fontsource/doto/800.css';
 import '../styles/global.css';
 import Menu from '../components/Menu.astro';
 import Cabecalho from '../components/Cabecalho.astro';
@@ -36,7 +40,7 @@ const { titulo = 'Portfólio Braga', pagina = 'inicio' } = Astro.props;
       aria-valuenow="0"
       transition:persist="preloader"
     >
-      <p class="preloader__texto">LOADING</p>
+      <p class="preloader__texto">Loading</p>
       <div class="preloader__barra"><span class="preloader__preenchido"></span></div>
     </div>
     <Cabecalho />

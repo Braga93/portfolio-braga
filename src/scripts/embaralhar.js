@@ -1,83 +1,154 @@
-// Texto embaralhado (B1): ao entrar na tela, as letras de cada [data-embaralhar]
-// trocam por caracteres sorteados e se acertam uma a uma, da esquerda para a
-// direita, até formar o texto. Cada vez que o texto sai e volta à tela, o
-// efeito se repete. Com "reduzir movimento", o texto aparece pronto.
+// Texto embaralhado, como no original (anime.js 4, scrambleText; lido com a
+// permissão do autor, 2026-12-06). O algoritmo é o dele, portado:
+// - cada letra começa a embaralhar num instante (da esquerda para a direita) e
+//   fica sorteando caracteres por ASSENTAR ms, trocando "trocas" vezes por
+//   segundo, até assentar na letra certa;
+// - "antes": o que a letra mostra antes de começar. " " = espaço (a entrada
+//   da abertura); false = a letra que já estava (o mouse).
 //
-// Os caracteres sorteados são os que a fonte dos títulos (Silkscreen) tem:
-// letras, algarismos e alguns símbolos.
+// Onde o original usa (e só aí, como lá):
+// - a abertura do hero entra embaralhando em 700 ms, com espaços antes
+//   (entrarEmbaralhando, chamado por scripts/textos.js);
+// - passar o mouse num link ou botão embaralha o texto dele de novo em 700 ms,
+//   freando no fim (out(3)), com as letras de verdade antes; o nome no topo
+//   (data-logo) não. Clicar ou trocar de página assenta o texto na hora.
+// Com "reduzir movimento", o texto aparece pronto.
 
 import { estado } from './store.js';
 
-const SORTEIO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+=<>/?!';
-const TROCA_MS = 45; // de quanto em quanto tempo um caractere ainda solto troca
-const DURACAO_MIN = 450;
-const DURACAO_POR_LETRA = 28;
-const DURACAO_MAX = 1300;
-
+// Os caracteres do original: a-z, A-Z, 0-9 e ! % # _.
+const SORTEIO = [
+  ...'abcdefghijklmnopqrstuvwxyz',
+  ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  ...'0123456789',
+  ...'!%#_',
+];
+const ASSENTAR = 300; // ms que cada letra fica sorteando
 const sortear = () => SORTEIO[Math.floor(Math.random() * SORTEIO.length)];
+const linear = (x) => x;
+const saida = (p) => (x) => 1 - (1 - x) ** p;
 
-const emAndamento = new WeakMap();
-let observador = null;
+const textos = new WeakMap(); // o texto certo de cada elemento
+const animacoes = new WeakMap();
 // Enquanto o preloader está na tela, nada embaralha (ninguém veria).
 let liberado = false;
 
-function embaralhar(elemento) {
-  const final = elemento.dataset.final ?? elemento.textContent;
-  elemento.dataset.final = final;
-  cancelAnimationFrame(emAndamento.get(elemento));
-  if (estado.reduzirMovimento) {
-    elemento.textContent = final;
-    return;
-  }
+const textoDe = (elemento) => {
+  if (!textos.has(elemento)) textos.set(elemento, (elemento.textContent ?? '').replace(/\s+/gu, ' ').trim());
+  return textos.get(elemento);
+};
 
-  const letras = [...final];
-  const duracao = Math.min(DURACAO_MIN + letras.length * DURACAO_POR_LETRA, DURACAO_MAX);
-  // Quando cada letra se acerta: da esquerda para a direita, com um pouco de
-  // acaso para não parecer uma régua.
-  const acerto = letras.map((_, i) => (duracao * 0.75 * i) / Math.max(letras.length - 1, 1) + Math.random() * duracao * 0.25);
-  const atual = letras.map((letra) => (letra === ' ' ? ' ' : sortear()));
-  const inicio = performance.now();
-  let ultimaTroca = 0;
-
-  const passo = (agora) => {
-    const t = agora - inicio;
-    const trocar = agora - ultimaTroca >= TROCA_MS;
-    if (trocar) ultimaTroca = agora;
-    let pronto = true;
-    letras.forEach((letra, i) => {
-      if (letra === ' ' || t >= acerto[i]) {
-        atual[i] = letra;
-      } else {
-        pronto = false;
-        if (trocar) atual[i] = sortear();
-      }
-    });
-    elemento.textContent = atual.join('');
-    if (!pronto) emAndamento.set(elemento, requestAnimationFrame(passo));
-  };
-  emAndamento.set(elemento, requestAnimationFrame(passo));
+function parar(elemento) {
+  cancelAnimationFrame(animacoes.get(elemento) ?? 0);
+  animacoes.delete(elemento);
 }
 
-// Procura os textos da página (de novo a cada troca de página) e passa a
-// observar quando cada um entra na tela.
-export function iniciarEmbaralhar() {
-  observador?.disconnect();
-  observador = new IntersectionObserver(
-    (entradas) => {
-      entradas.forEach((entrada) => {
-        if (entrada.isIntersecting && liberado) embaralhar(entrada.target);
-      });
-    },
-    { threshold: 0.6 },
-  );
-  document.querySelectorAll('[data-embaralhar]').forEach((elemento) => observador.observe(elemento));
-}
-
-// Chamado quando o preloader some: embaralha o que já está na tela.
-export function liberarEmbaralhar() {
-  liberado = true;
-  document.querySelectorAll('[data-embaralhar]').forEach((elemento) => {
-    const caixa = elemento.getBoundingClientRect();
-    if (caixa.bottom > 0 && caixa.top < window.innerHeight && caixa.width > 0) embaralhar(elemento);
+// Põe o texto certo na hora.
+export function assentar(raiz = document) {
+  raiz.querySelectorAll('[data-embaralhar]').forEach((elemento) => {
+    parar(elemento);
+    elemento.textContent = textoDe(elemento);
   });
 }
+
+// O scrambleText do original. duracao em ms; trocas: por segundo; antes: " "
+// ou false; curva: de 0 a 1.
+function animar(elemento, { duracao = 700, trocas = 30, antes = ' ', curva = linear } = {}) {
+  parar(elemento);
+  const alvo = textoDe(elemento);
+  if (estado.reduzirMovimento) {
+    elemento.textContent = alvo;
+    return;
+  }
+  const atual = elemento.textContent ?? '';
+  const n = Math.max(atual.length, alvo.length);
+  const fracaoAssentar = ASSENTAR / duracao;
+  const passo = (1 - fracaoAssentar) / n;
+  // O quantum das trocas, em fração da duração.
+  const quantum = 1000 / (trocas * duracao);
+  const comeca = new Float32Array(n);
+  const assenta = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    comeca[i] = i * passo;
+    assenta[i] = Math.ceil((comeca[i] + fracaoAssentar) / quantum) * quantum;
+  }
+  const sorteados = Array.from({ length: n }, sortear);
+  const inicio = performance.now();
+  let ultimoQuantum = -1;
+
+  const quadro = (agora) => {
+    const f = Math.min((agora - inicio) / duracao, 1);
+    if (f >= 1) {
+      elemento.textContent = alvo;
+      animacoes.delete(elemento);
+      return;
+    }
+    const q = Math.floor(f / quantum);
+    const trocar = q !== ultimoQuantum;
+    ultimoQuantum = q;
+    const p = curva(f);
+    let saidaTexto = '';
+    for (let i = 0; i < n; i += 1) {
+      if (p >= assenta[i]) {
+        if (i < alvo.length) saidaTexto += alvo[i];
+      } else if (p <= 0 || p < comeca[i]) {
+        // Ainda não começou: espaço, ou a letra que estava.
+        if (i < atual.length) saidaTexto += atual[i] === ' ' || antes === ' ' ? ' ' : atual[i];
+      } else if ((i < alvo.length && alvo[i] === ' ') || (i < atual.length && atual[i] === ' ')) {
+        saidaTexto += ' ';
+      } else {
+        if (trocar) sorteados[i] = sortear();
+        saidaTexto += sorteados[i];
+      }
+    }
+    elemento.textContent = saidaTexto;
+    animacoes.set(elemento, requestAnimationFrame(quadro));
+  };
+  // O primeiro quadro já mostra o começo (os espaços, na entrada).
+  quadro(inicio);
+}
+
+// A entrada da abertura: 700 ms, espaços antes, 15 trocas por segundo.
+export function entrarEmbaralhando(elementos) {
+  if (!liberado) return;
+  elementos.forEach((elemento) => animar(elemento, { duracao: 700, trocas: 15, antes: ' ' }));
+}
+
+// O mouse num link ou botão: 700 ms, freando no fim, com as letras de verdade.
+function aoEntrar(evento) {
+  if (!liberado || evento.pointerType === 'touch' || !(evento.target instanceof Element)) return;
+  const controle = evento.target.closest('a, button');
+  if (!controle) return;
+  // Só quando o mouse entra no controle, não quando anda dentro dele.
+  if (evento.relatedTarget instanceof Node && controle.contains(evento.relatedTarget)) return;
+  controle.querySelectorAll('[data-embaralhar]:not([data-logo])').forEach((elemento) => {
+    animar(elemento, { duracao: 700, trocas: 30, antes: false, curva: saida(3) });
+  });
+}
+
+function aoClicar(evento) {
+  if (!(evento.target instanceof Element)) return;
+  const controle = evento.target.closest('a, button');
+  if (controle) assentar(controle);
+}
+
+let ouvindo = false;
+
+// A cada troca de página: guarda o texto certo de cada elemento e assenta.
+export function iniciarEmbaralhar() {
+  document.querySelectorAll('[data-embaralhar]').forEach(textoDe);
+  assentar();
+  if (ouvindo) return;
+  ouvindo = true;
+  document.addEventListener('pointerover', aoEntrar);
+  document.addEventListener('pointerdown', aoClicar, true);
+  document.addEventListener('click', aoClicar, true);
+  document.addEventListener('astro:before-preparation', () => assentar());
+}
+
+// Chamado quando o preloader some.
+export function liberarEmbaralhar() {
+  liberado = true;
+}
+
+export const embaralharLiberado = () => liberado;

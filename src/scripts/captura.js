@@ -99,6 +99,14 @@ export function ligarCaptura(worker, { irPara, irParaTransicao }) {
     ligarPasso: (nome, ligado) => worker.postMessage({ tipo: 'pos', nome, ligado }),
     // Começa de novo a introdução do hero.
     repetirIntro: () => worker.postMessage({ tipo: 'intro' }),
+    // Troca uma opção de teste de uma cena (as mesmas do painel), como prender
+    // o clarão da queda no pico antes de capturar:
+    //   await __medicao.opcao('queda', { clarao: 'preso' })
+    opcao: async (cena, opcoes) => {
+      worker.postMessage({ tipo: 'opcoes', cena, opcoes });
+      await proximoQuadro();
+      await proximoQuadro();
+    },
     irPara: async (indice, progresso) => {
       irPara(indice, progresso);
       await proximoQuadro();
@@ -115,9 +123,9 @@ export function ligarCaptura(worker, { irPara, irParaTransicao }) {
       await proximoQuadro();
       await proximoQuadro();
     },
-    // Todos os braços do corredor numa pose (ângulos das juntas), ou null; em
-    // opcoes.dz, as bases andam ao longo do corredor (para longe da câmera):
-    //   await __medicao.pose(2, [0, -1.57, 1.57, -1.57, -1.57, 0], { dz: 0.3 })
+    // Todos os braços do corredor parados num instante do clipe do original
+    // (segundos, de 0 a 5), ou null para voltar ao ciclo:
+    //   await __medicao.pose(2, 2.6)
     pose: async (indice, angulos, opcoes = {}) => {
       worker.postMessage({ tipo: 'pose', indice, angulos, opcoes });
       await proximoQuadro();

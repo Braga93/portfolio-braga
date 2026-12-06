@@ -10,7 +10,7 @@ criado: 2026-12-01
 # Plano da queda
 
 > [!info] Estado
-> Etapa atual: **F3 · Um clarão no site**. As etapas F3 a F6 foram reescritas em volta dos três clarões em 2026-12-05 e aprovadas pelo Braga, antes de qualquer código ([[Decisões]]). A **F2c** passou em 2026-12-05 (tag `queda-f2c`): o Braga respondeu "sim, é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`). A F2b, protótipo da massa, rodou e ficou suspensa: o movimento melhorou, mas o desenho não agradou ao Braga. A F2 não passou: o nado em atlas ficou robótico, e os clones leram como cardume ([[Tentativas]]). A F1 passou em 2026-12-03 (tag `queda-f1`), na rodada 5: sim nas 9 perguntas de `testes/queda/animatic.html`; a torre e os dois cortes ficam. As rodadas 1 a 3 voltaram com correções de pose do Braga ([[Tentativas]]); as rodadas 4 e 5, fora do limite de 3, foram a pedido dele ([[Decisões]]). A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
+> Etapa atual: **F3 · Um clarão no site**, em andamento. Em 2026-12-05, a F3 ganhou a bancada de tempo, o teste do Theatre.js: o Braga acerta o tempo do clarão com o olho, numa linha do tempo que só existe no computador dele ([[Decisões]]). As etapas F3 a F6 foram reescritas em volta dos três clarões em 2026-12-05 e aprovadas pelo Braga, antes de qualquer código ([[Decisões]]). A **F2c** passou em 2026-12-05 (tag `queda-f2c`): o Braga respondeu "sim, é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`). A F2b, protótipo da massa, rodou e ficou suspensa: o movimento melhorou, mas o desenho não agradou ao Braga. A F2 não passou: o nado em atlas ficou robótico, e os clones leram como cardume ([[Tentativas]]). A F1 passou em 2026-12-03 (tag `queda-f1`), na rodada 5: sim nas 9 perguntas de `testes/queda/animatic.html`; a torre e os dois cortes ficam. As rodadas 1 a 3 voltaram com correções de pose do Braga ([[Tentativas]]); as rodadas 4 e 5, fora do limite de 3, foram a pedido dele ([[Decisões]]). A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
 
 ## Objetivo e definição de pronto
 
@@ -73,12 +73,12 @@ Quatro fatos do código sustentam a escolha:
 - **A câmera nunca dá a volta nas figuras.** O grupo `frente` copia a posição e a rotação da câmera e só gira no eixo da tela. Uma imagem feita desse ângulo fica no lugar em qualquer ponto da seção.
 - **O site já toca atlas.** O retrato do hero é um atlas de 213 quadros (`quadros.webp`, 1,47 MB) tocado num shader que mistura dois quadros vizinhos.
 - **O filtro de TV vem depois da cor.** Em `cadeia.js`, a ordem dos passos é lente, brilho, cor e TV. Um passo de dois tons antes da TV recebe dela o tremor de cada linha, o grão e o nível de preto. Na imagem aprovada, essa textura de fita foi feita à mão; a F3 confere se o filtro a entrega.
-- **Nada novo para carregar.** `carga.js` já lê imagem e JSON; não entra nenhuma dependência.
+- **Nada novo para carregar.** `carga.js` já lê imagem e JSON; no site publicado não entra nenhuma dependência. A bancada de tempo da F3 usa o Theatre.js só no `npm run dev`, no computador do Braga.
 
 Como um clarão acontece:
 
 1. **O disparo.** Quando a rolagem cruza o ponto, descendo ou subindo, o clarão dispara e toca pelo relógio. Parado em cima do ponto, nada pisca de novo; para repetir, é preciso sair e cruzar outra vez. Um salto que cruza mais de um ponto dispara só o último.
-2. **Os golpes.** Dois, em menos de 0,6 s, como o relâmpago de hoje em `queda.js` (0,09 s e 0,14 s). Os quatro golpes do ensaio passam do limite de 3 por segundo ([[Decisões]], 2026-12-03). Um contador único vale para tudo o que pisca (os clarões marcados, os relâmpagos de fundo e a luta da luz): nunca mais de 3 golpes em 1 s. Se dois clarões marcados caem no mesmo segundo, o segundo espera; nunca some.
+2. **Os golpes.** Dois, em menos de 0,6 s, como o relâmpago de hoje em `queda.js` (0,09 s e 0,14 s). Os quatro golpes do ensaio passam do limite de 3 por segundo ([[Decisões]], 2026-12-03). Um contador único vale para tudo o que pisca (os clarões marcados, os relâmpagos de fundo e a luta da luz): nunca mais de 3 golpes em 1 s. Se dois clarões marcados caem no mesmo segundo, o segundo espera; nunca some. Desde a bancada de tempo (F3), a forma e o tempo dos golpes de um clarão marcado são as curvas que o Braga desenha; o limite fica no código, fora delas.
 3. **Os dois tons.** No pico, o escuro vira a sombra da paleta (`#030604`) e o claro vira o pico (`#e8fff0`, o branco puxado para o verde). Só a luz dele fica de fora: é a única cor.
 4. **As silhuetas.** Um plano dentro de `frente`, preso a ele, com a máscara do quadro aprovado; visível só durante o clarão.
 5. **Ele no clarão.** Aparece na pose da imagem aprovada. A troca de pose acontece no pico, que esconde a emenda.
@@ -222,14 +222,25 @@ flowchart TB
     - As silhuetas: a máscara da imagem aprovada, num plano preso a ele (grupo `frente`), visível só durante o clarão. `tools/queda_clarao_montar.py` passa a gravar a máscara em `public/queda/claroes.webp`.
     - Ele deixa de ser cápsula: um plano com dois quadros da F1 em `public/queda/escolhido.webp`, `desfalecido-a` fora do clarão e `quase` nele. Ainda sem movimento, que entra na F5.
     - No painel `?debug`: prender o clarão no pico, para a captura sair igual em toda rodada, e um contador de golpes por segundo.
+    - **A bancada de tempo,** o teste do Theatre.js (revisão de código e licenças em [[ferramentas]]). Só no `npm run dev`, com `?debug&tempo`: a linha do tempo do Theatre.js abre sobre o site, e o Braga desenha com o olho as duas curvas do clarão de 0,80.
+        - **As curvas:** a `força` (os golpes, o tempo no pico e a saída) e as `silhuetas` (quando a máscara entra e sai). A linha do tempo dura 1 s. As curvas começam iguais ao site de hoje (`GOLPES`, `PLATO` e `SILHUETAS_INTEIRAS`, em `queda.js`).
+        - **Ver o que desenha:** mover a agulha ou tocar a linha do tempo mostra aquele instante do clarão no site. Rolar a página solta a agulha, e o clarão volta a disparar ao cruzar 0,80.
+        - **A pose dele** segue a curva: troca quando a força chega ao pico pela primeira vez e volta quando ela deixa o pico pela última.
+        - **Os limites ficam no código, fora das curvas:** no máximo 3 golpes por segundo (cada subida da força acima de 0,5 conta um golpe; o contador e a espera entre relâmpagos passam a contar os golpes da curva), nenhuma silhueta fora do clarão, nenhum clarão com reduzir movimento e a força entre 0 e 1. Uma curva que passe de um limite não chega ao site, e o painel diz qual.
+        - **Gravar:** o Braga exporta as curvas pelo próprio Theatre.js. O assistente copia o arquivo para `public/queda/tempos.json`, que `recursos.js` carrega como carrega o `quadros.json`.
+        - **O site publicado não leva o Theatre.js.** Ele lê `tempos.json` com um avaliador próprio, `src/render/animacao/curvas.js`, conferido contra o `@theatre/core`: no máximo 0,001 de diferença em 200 pontos por curva. Os relâmpagos de fundo continuam com `GOLPES`.
+        - **Instalação:** `@theatre/core` e `@theatre/studio` na versão exata 0.7.2, em `devDependencies`, carregados por import dinâmico só dentro de `import.meta.env.DEV`. Nenhum outro pacote.
 - **Quem faz:** o assistente implementa e captura; o Braga rola e responde.
 - **Teste:** a captura do pico em 0,80 ao lado da imagem aprovada, do hero e do corredor, em WebGPU e em `?webgl`. O Braga rola de 0,70 a 0,90: devagar, rápido, parando no ponto e subindo. Qps nos 4 pontos e com o clarão preso no pico. A inclinação da captura pode diferir em até 2° da imagem: ela usou os 56° de 0,82, e em 0,80 as figuras inclinam 54°.
-- **Passa se:** sim a três perguntas: "a captura do pico é a imagem que você aprovou?", "rolando, deu para ver as mãos nele?" e "o clarão tem a força do resto do site?". Qps no máximo 5% abaixo da base, também com o clarão preso. WebGL igual ao WebGPU. Nunca mais de 3 golpes por segundo. Nenhuma silhueta na tela fora do clarão.
+- **Teste da bancada:** antes do Braga, o assistente confere o avaliador contra o `@theatre/core`, roda `npm run build` e busca `@theatre` e `theatrejs` em `dist/` (nenhum resultado), mede os qps com a bancada fechada e captura o pico com as curvas iniciais, que sai igual à captura de antes da bancada. Depois, o Braga acerta o clarão na bancada pelo tempo que quiser e exporta as curvas. As três perguntas valem para as curvas dele, já em `tempos.json`, e entra uma quarta: "acertar o tempo com o olho na linha do tempo foi melhor do que pedir rodadas ao assistente?".
+- **Passa se:** sim a três perguntas: "a captura do pico é a imagem que você aprovou?", "rolando, deu para ver as mãos nele?" e "o clarão tem a força do resto do site?". Qps no máximo 5% abaixo da base, também com o clarão preso. WebGL igual ao WebGPU. Nunca mais de 3 golpes por segundo. Nenhuma silhueta na tela fora do clarão. A pergunta da bancada não segura a F3: com sim, a bancada fica para a F5 (os três clarões e a luta da luz); com não, ela sai.
 - **Se não passa:**
     - O acabamento difere da imagem aprovada (fita, serrilhado, branco) → o passo do clarão recebe os números dela (`tools/queda_clarao_montar.py`), até 3 rodadas.
-    - Não deu para ver as mãos → o segundo golpe passa de 0,14 s para 0,3 s; se ainda não, entra um terceiro golpe, que é o teto do limite.
+    - Não deu para ver as mãos → na bancada, o Braga alonga o segundo golpe (de 0,14 s para uns 0,3 s); se ainda não, desenha um terceiro golpe, que é o teto do limite.
     - Qps abaixo com o clarão no pico → os dois tons entram no passo de cor, em vez de serem um passo a mais.
     - WebGL diferente → a máscara recebe a configuração do retrato (`NoColorSpace`, sem mipmap, `LinearFilter`).
+    - A bancada quebra algo (erro no console, qps abaixo com ela fechada, `@theatre` em `dist/`, avaliador diferente do `@theatre/core`) → corrigir, até 3 rodadas; depois, ela sai como na linha de baixo.
+    - Não à pergunta da bancada → o Theatre.js sai (`npm uninstall @theatre/core @theatre/studio`), e a bancada sai do painel. O clarão fica com as últimas curvas gravadas ou volta à fórmula, como o Braga escolher; o avaliador e `tempos.json` só ficam se as curvas ficarem.
     - Nada disso resolve → não entra técnica nova: a queda fica na cena sem figuras ou volta à tag `queda-antes-quadros`, como o Braga escolher, e o plano fecha.
 
 ### F4 · Os quadros de 0,30 e 0,71
@@ -253,6 +264,7 @@ flowchart TB
     - Os três clarões no site, com as máscaras aprovadas em `claroes.webp`. Se dois caem no mesmo segundo, o segundo espera; nunca some.
     - Ele entre os clarões: a sequência `flutuando` das [[Fichas das sequências]] (de `desfalecido-a` a `desfalecido-b`, 60 quadros, em vaivém), em `escolhido.webp`. É o único movimento de corpo da seção: segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa (`tools/queda_fluidez.py`) antes de chegar ao Braga.
     - O fim, pelos tempos do ensaio: a luz dele luta a partir de 0,86 (três voltas, cada uma mais fraca e mais curta) e apaga em 0,90. Dali em diante, sem relâmpagos e com a chuva mais fraca.
+    - Se a bancada de tempo ficou na F3, ela ganha as curvas dos clarões de 0,30 e 0,71 e as da luta da luz, e os tempos desta etapa são desenhados nela pelo Braga.
     - Pergunta ao Braga no começo da etapa, ainda sem resposta: de 0,80 a 0,90, depois de pego, ele continua no `flutuando` ou passa à pose `fechado` da F1?
 - **Quem faz:** o assistente implementa e passa na mesa; o Braga rola e responde.
 - **Teste:** os três picos ao lado das três imagens aprovadas. O relatório da mesa. O Braga rola a seção inteira, ida e volta. Qps nos 4 pontos, peso e memória. O contador de golpes, rolando o mais rápido possível de 0,25 a 0,95.
@@ -279,7 +291,8 @@ Todo teste usa o que o projeto já tem: o painel `?debug` e as capturas do `__me
 | Medida | Limite | Como medir | Etapas |
 | --- | --- | --- | --- |
 | Qps na queda | no máximo 5% abaixo da base, também com o clarão preso no pico | painel `?debug`, lido por `tools/medicao/qps-queda.mjs`: 30 s parado em 0,20 · 0,50 · 0,80 · 0,95 (ver [[Linha de base]]) | F3 a F6 |
-| Download das imagens | até 4 MB somados | tamanho de `claroes.webp`, `escolhido.webp` e `quadros.json` em `public/queda` | F3 a F6 |
+| Download das imagens | até 4 MB somados | tamanho de `claroes.webp`, `escolhido.webp`, `quadros.json` e `tempos.json` em `public/queda` | F3 a F6 |
+| Bancada de tempo | fora do site publicado; o avaliador igual ao `@theatre/core` | `npm run build` e uma busca por `@theatre` e `theatrejs` em `dist/` (nenhum resultado); o teste do avaliador, com no máximo 0,001 de diferença em 200 pontos por curva | F3 a F6 |
 | Memória de textura | até 85 MB | largura × altura × 4 bytes de cada imagem | F3, F5 |
 | Lado de uma imagem | até 4096 px | o JSON gerado pelo `queda_atlas.py` e o tamanho da máscara | todas |
 | Halo nas bordas | nenhum em volta dele | recorte da captura ampliado 4× | F3, F5 |
@@ -330,6 +343,7 @@ paths:
 - No máximo 3 rodadas de correção por etapa; na terceira, aplicar a saída escrita no plano.
 - Antes de propor qualquer técnica, ler docs/Tentativas.md.
 - Todo movimento novo segue docs/animation/receita-da-fluidez.md e passa na mesa de fluidez antes de chegar ao Braga.
+- As curvas de tempo dos clarões são do Braga, desenhadas na bancada de tempo (?debug&tempo, só no npm run dev). O assistente grava e confere as curvas, nunca as redesenha. O Theatre.js nunca entra no site publicado.
 ```
 
 A pasta `local/` está no `.gitignore`, então a regra fica só na máquina do Braga. Para versioná-la, troque a linha `local/` por `local/*` e `!regras/`.

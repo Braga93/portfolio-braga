@@ -1,13 +1,33 @@
+/* A OffBit Dot Bold, a mesma do original: uma face só, declarada em 700 como
+   lá, que serve também aos títulos em 400. Arquivo do dafont (Power Type
+   Foundry, "free for personal use"; a licença comercial é paga), reduzido ao
+   latim (pt-BR incluso) e salvo em WOFF. Escolha do Braga, 2026-12-06, ciente
+   da licença; ver docs/Decisões.md. */
+@font-face {
+  font-family: 'OffBit';
+  src: url('../fontes/OffBit-DotBold.woff') format('woff');
+  font-weight: 700;
+  font-display: block;
+}
+
 :root {
   --cor-fundo: #010703;
-  /* Fontes (B1): Doto nos textos, Silkscreen nos títulos e rótulos. */
+  /* Fontes: Doto nos textos; OffBit nos títulos e no nome, com a Doto atrás,
+     como no original. Tamanhos, pesos, entrelinhas e espaçamentos seguem o
+     original (lido com a permissão do autor, 2026-12-06). */
   --fonte-texto: 'Doto', ui-monospace, monospace;
-  --fonte-titulo: 'Silkscreen', ui-monospace, monospace;
+  --fonte-titulo: 'OffBit', 'Doto', ui-monospace, monospace;
   /* Cores da camada de HTML: mudam com a seção na tela (data-tema no <html>,
      scripts/tema.js), pela paleta dela (src/data/cores.js). */
   --cor-texto: #e9f1ea;
   --cor-acento: #00d639;
   --sombra-texto: 0 0 14px rgb(0 0 0 / 0.75);
+  /* As curvas e durações de entrada e saída do original (scripts/textos.js):
+     entra em 0,5 s, freando forte; sai em 150 ms. */
+  --duracao-entrada: 0.5s;
+  --curva-entrada: cubic-bezier(0.25, 1, 0.5, 1);
+  --duracao-saida: 0.15s;
+  --curva-saida: cubic-bezier(0, 0, 0.2, 1);
 }
 
 /* Hero, Código fonte: o pico e o verde do código. */
@@ -54,7 +74,7 @@ body {
   background: var(--cor-fundo);
   color: var(--cor-texto);
   font-family: var(--fonte-texto);
-  font-weight: 600;
+  font-weight: 400;
   transition: color 0.4s ease;
 }
 
@@ -91,8 +111,10 @@ body {
   gap: 10px;
   background: #000;
   color: #e9f1ea;
-  font: 400 14px/1 var(--fonte-titulo);
-  letter-spacing: 0.08em;
+  /* "Loading" como no original: OffBit, 36px, entrelinha 1,4, em caixa alta e
+     com o brilho de tubo (text-shadow em .preloader__texto). */
+  font: 700 36px/1.4 var(--fonte-titulo);
+  text-transform: uppercase;
   transition: opacity 0.3s ease;
 }
 
@@ -107,6 +129,7 @@ body {
 
 .preloader__texto {
   margin: 0;
+  text-shadow: 0 0 3.3px rgb(255 255 255 / 0.81);
 }
 
 .preloader__barra {
@@ -130,6 +153,7 @@ body {
 /* Seções do mapa. A altura vem de --altura (index.astro) e dá o tamanho
    do scroll de cada cena. */
 .secao {
+  position: relative;
   min-height: var(--altura, 200vh);
 }
 
@@ -143,51 +167,215 @@ body {
   pointer-events: none;
 }
 
+/* Os blocos de texto, no estilo do "about" do original: título em Doto 800 e
+   texto em Doto 700, 16px, em maiúsculas, com a sombra escura embaixo. */
 .bloco {
   position: absolute;
-  max-width: min(380px, calc(100vw - 64px));
+  max-width: min(42ch, calc(100vw - 112px));
   color: var(--cor-texto);
-  text-shadow: var(--sombra-texto);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  text-transform: uppercase;
   pointer-events: auto;
 }
 
 .bloco--inferior-esquerdo {
-  left: 32px;
+  left: 40px;
   bottom: 48px;
 }
 
 .bloco--inferior-direito {
-  right: 32px;
+  right: 40px;
   bottom: 48px;
   text-align: right;
 }
 
 .bloco--superior-esquerdo {
-  left: 32px;
+  left: 40px;
   top: 96px;
 }
 
 .bloco--superior-direito {
-  right: 32px;
+  right: 40px;
   top: 96px;
   text-align: right;
 }
 
+/* O "sobre" do corredor, como o "about" do original: preso à tela, a 72px da
+   esquerda e 200px do pé no começo da cena; sobe com a rolagem e é cortado
+   pela cortina (scripts/textos.js). Aparece em 0,5 s com o painel do corredor
+   aberto e some em 150 ms. Sempre claro, como na cena. */
+.bloco--cena {
+  position: fixed;
+  left: 72px;
+  bottom: 200px;
+  color: #e3f4f7;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--duracao-saida) var(--curva-saida),
+    visibility 0s linear var(--duracao-saida);
+}
+
+html[data-rota='ultima'] .bloco--cena {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--duracao-entrada) var(--curva-saida),
+    visibility 0s;
+}
+
+/* Os blocos da queda: aparecem em 0,5 s depois da cortina e somem em 150 ms. */
+[data-secao='queda'] .bloco {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--duracao-saida) var(--curva-saida),
+    visibility 0s linear var(--duracao-saida);
+}
+
+[data-secao='queda'] .bloco[data-ativo] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--duracao-entrada) var(--curva-entrada),
+    visibility 0s;
+}
+
 .bloco__titulo {
   margin: 0;
-  font: 400 16px/1.4 var(--fonte-titulo);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 800 16px/1.1 var(--fonte-texto);
+  letter-spacing: -0.02em;
 }
 
 .bloco__titulo + .bloco__texto {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .bloco__texto {
   margin: 0;
-  font-size: 17px;
-  line-height: 1.45;
+  font: 700 16px/1.4 var(--fonte-texto);
+}
+
+/* O trilho do original: um fio tracejado (2px e 2px) à esquerda do bloco,
+   com uma seta para baixo em cima e uma para cima embaixo. */
+.bloco__trilho {
+  position: absolute;
+  top: 15px;
+  bottom: 14px;
+  left: -32px;
+  width: 1px;
+  background: repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 4px);
+}
+
+.bloco__trilho::before,
+.bloco__trilho::after {
+  content: '';
+  position: absolute;
+  left: -2.4px;
+  border-inline: 2.9px solid transparent;
+}
+
+.bloco__trilho::before {
+  top: -5px;
+  border-top: 5px solid currentColor;
+}
+
+.bloco__trilho::after {
+  bottom: -5px;
+  border-bottom: 5px solid currentColor;
+}
+
+/* A abertura do hero, no arranjo do original: o nome à esquerda, com
+   "// portfólio" e o ano embaixo, e a frase à direita, no meio da altura. */
+.intro {
+  position: absolute;
+  inset-inline: 40px;
+  top: 51%;
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  color: var(--cor-texto);
+  text-transform: uppercase;
+  pointer-events: none;
+  /* Como no original: o bloco clareia em 1 s, depois de 0,5 s, quando o
+     preloader some; os textos entram embaralhando e saem em 150 ms
+     (scripts/textos.js). */
+  opacity: 0;
+  transition: opacity 1s var(--curva-saida) 0.5s;
+}
+
+.intro[data-pronto] {
+  opacity: 1;
+}
+
+.intro [data-embaralhar] {
+  transition: opacity var(--duracao-saida) var(--curva-saida);
+}
+
+.intro__marca {
+  width: 212px;
+  opacity: 0.9;
+  text-shadow: 0 0 6px color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.intro__nome {
+  margin: 0;
+  font: 700 32px/0.72 var(--fonte-titulo);
+  white-space: nowrap;
+}
+
+.intro__linha {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0 0;
+  font: 500 14px/0.66 var(--fonte-texto);
+}
+
+.intro__frase {
+  width: 235px;
+  margin: 0;
+  font: 800 14px/1.1 var(--fonte-texto);
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 4px color-mix(in srgb, currentColor 70%, transparent);
+}
+
+@media (max-width: 640px) {
+  .intro {
+    top: 62%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Como a frase do original no celular: Doto 700, 5,3% da largura (no
+     máximo 24px), entrelinha 1,1, sem apertar as letras. */
+  .intro__frase {
+    width: auto;
+    font-size: min(5.3vw, 24px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: normal;
+  }
+}
+
+/* O crédito ao Dominik Fojcik, no pé da última seção: aparece na última tela
+   do site. */
+.credito-final {
+  position: absolute;
+  inset-inline: 40px;
+  bottom: 20px;
+  margin: 0;
+  color: var(--cor-texto);
+  font: 700 12px/1.3 var(--fonte-texto);
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  opacity: 0.8;
+}
+
+.credito-final a {
+  color: inherit;
 }
 
 /* Seta para baixo, no "role para baixo": um traço com a ponta. */
@@ -204,27 +392,53 @@ body {
 
 /* Projetos: título e lista fixos à esquerda, na altura do meio, como na
    referência. A cor vem do tema (escura no branco dos projetos). */
+/* Como o "selected work" do original: preso à tela a 49,2% da altura; aparece
+   e some em 150 ms, só no carrossel (scripts/textos.js). */
 .lista-projetos {
-  position: sticky;
-  top: 50vh;
+  position: fixed;
+  top: 49.2%;
+  left: 40px;
+  z-index: 1;
   max-width: 260px;
-  margin-left: 32px;
   color: var(--cor-texto);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--duracao-saida) var(--curva-saida),
+    visibility 0s linear var(--duracao-saida);
 }
 
+html[data-rota='carrossel'] .lista-projetos {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--duracao-saida) var(--curva-saida),
+    visibility 0s;
+}
+
+/* Como no original: o título em 28px, entrelinha curta; os itens em Doto 800,
+   14px, apertados. */
 .lista-projetos h2 {
-  margin: 0 0 10px;
-  font: 400 16px/1.4 var(--fonte-titulo);
-  letter-spacing: 0.04em;
+  margin: 0 0 14px;
+  font: 400 28px/0.72 var(--fonte-titulo);
+  letter-spacing: -0.02em;
   text-transform: uppercase;
+}
+
+/* Na tela de celular do original (menos de 768 px de largura, ou mais alta
+   que 4:3), o título sobe para 32px. */
+@media not all and (min-width: 48rem), not (min-aspect-ratio: 4 / 3) {
+  .lista-projetos h2 {
+    font-size: 32px;
+  }
 }
 
 .lista-projetos ol {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 15px;
-  line-height: 1.6;
+  font: 800 14px/1.25 var(--fonte-texto);
+  letter-spacing: -0.04em;
   text-transform: uppercase;
 }
 
@@ -235,14 +449,9 @@ html[data-sala='aberta'] {
   --cor-acento: #9aa6a0;
 }
 
-.lista-projetos {
-  transition: opacity 0.3s ease 0.3s;
-}
-
 html[data-sala='aberta'] .lista-projetos {
   opacity: 0;
   pointer-events: none;
-  transition-delay: 0s;
 }
 
 /* O texto da sala aparece quando o portal termina de abrir e some logo ao
@@ -255,16 +464,18 @@ html[data-sala='aberta'] .lista-projetos {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  /* Como o painel do projeto do original: some em 150 ms e aparece em 0,5 s,
+     freando forte, quando o portal está quase aberto. */
   transition:
-    opacity 0.2s ease,
-    visibility 0s linear 0.2s;
+    opacity var(--duracao-saida) var(--curva-saida),
+    visibility 0s linear var(--duracao-saida);
 }
 
 .sala[data-ativa] {
   opacity: 1;
   visibility: visible;
   transition:
-    opacity 0.35s ease 0.4s,
+    opacity var(--duracao-entrada) var(--curva-entrada) 0.375s,
     visibility 0s;
 }
 
@@ -277,8 +488,9 @@ html[data-sala='aberta'] .lista-projetos {
   border: 0;
   background: none;
   color: inherit;
-  font: 400 16px/1 var(--fonte-titulo);
-  letter-spacing: 0.04em;
+  /* Como o "> close <" do original: Doto, 14px, em caixa alta. */
+  font: 400 14px/1.2 var(--fonte-texto);
+  text-transform: uppercase;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -296,9 +508,16 @@ html[data-sala='aberta'] .lista-projetos {
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;
   gap: 32px;
-  font-size: 14px;
-  line-height: 1.45;
+  /* Como o painel do projeto do original: Doto 700, 14px, entrelinha 1,1, um
+     quase nada mais justo, e a sombra preta que destaca o texto da cena. */
+  font: 700 14px/1.1 var(--fonte-texto);
+  letter-spacing: -0.01rem;
   text-transform: uppercase;
+  text-shadow:
+    0 0 4px #000,
+    0 0 12px #000,
+    0 0 24px rgb(0 0 0 / 0.9),
+    0 2px 4px #000;
 }
 
 .sala__info p {
@@ -307,13 +526,42 @@ html[data-sala='aberta'] .lista-projetos {
 
 .sala__rotulo {
   display: block;
-  margin-bottom: 8px;
-  font-size: 12px;
-  opacity: 0.6;
+  margin-bottom: 5px;
+  font-weight: 400;
+  line-height: 0.954;
 }
 
+/* O rótulo "Projeto", em cima do título, tem a entrelinha do texto (1,2). */
+.sala__info p:first-child .sala__rotulo {
+  line-height: 1.2;
+}
+
+/* O título do projeto, como no original: OffBit, entrelinha 0,954, as linhas
+   equilibradas; 30px abaixo de 1024 px e 23px, mais justo, daí para cima. */
 .sala__titulo {
-  font: 400 22px/1.15 var(--fonte-titulo);
+  display: block;
+  font: 400 30px/0.954 var(--fonte-titulo);
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+
+@media (min-width: 64rem) {
+  .sala__titulo {
+    font-size: 23px;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* Abaixo de 1024 px, como no original: rótulos espaçados e o texto com
+   entrelinha 1,2. */
+@media not all and (min-width: 64rem) {
+  .sala__info {
+    line-height: 1.2;
+  }
+
+  .sala__rotulo {
+    letter-spacing: 0.12em;
+  }
 }
 
 /* O ponto do projeto ativo: um só, que desliza de uma linha para a outra em
@@ -329,14 +577,14 @@ html[data-sala='aberta'] .lista-projetos {
   position: absolute;
   top: 0;
   left: 0;
-  font-size: 15px;
-  line-height: 1.6;
-  translate: 0 calc(var(--ativo) * 1.6em);
+  font-size: 14px;
+  line-height: 1.25;
+  translate: 0 calc(var(--ativo) * 1.25em);
   transition: translate 0.25s ease-in-out;
 }
 
 .lista-projetos li {
-  opacity: 0.55;
+  opacity: 0.7;
   transition:
     opacity 0.25s ease-in-out,
     padding-left 0.25s ease-in-out;
@@ -359,27 +607,59 @@ html[data-sala='aberta'] .lista-projetos {
 
 /* Cabeçalho (B1), como na referência: o nome no topo à esquerda; à direita,
    o link de contato e o botão MENU. Texto puro, na cor do tema. */
+/* Como no original: o nome no título, 16px bold; os links em Doto 700, 14px. */
 .cabecalho__nome,
 .cabecalho__contato,
 .botao-menu {
   position: fixed;
-  top: 28px;
+  top: 26px;
   z-index: 4;
   color: var(--cor-texto);
-  font: 400 16px/1 var(--fonte-titulo);
-  letter-spacing: 0.04em;
+  font: 700 14px/0.72 var(--fonte-texto);
   text-transform: uppercase;
   text-decoration: none;
-  text-shadow: var(--sombra-texto);
-  transition: color 0.4s ease;
+  /* Como no original: clareia em 1 s, depois de 0,5 s, quando o preloader
+     some (data-pronto, scripts/textos.js). */
+  opacity: 0;
+  transition:
+    color 0.4s ease,
+    opacity 1s var(--curva-saida) 0.5s;
+}
+
+html[data-pronto] :is(.cabecalho__nome, .cabecalho__contato, .botao-menu) {
+  opacity: 1;
+}
+
+/* O nome e o MENU em branco que inverte sobre o fundo (mix-blend-mode:
+   difference), como no original: legíveis no escuro e no branco. */
+.cabecalho__nome,
+.botao-menu {
+  color: #fff;
+  mix-blend-mode: difference;
 }
 
 .cabecalho__nome {
-  left: 32px;
+  top: 22px;
+  left: 40px;
+  font: 700 16px/0.72 var(--fonte-titulo);
+}
+
+/* Abaixo de 1024 px, como no original: o cabeçalho todo em Doto 700, 15px; o
+   nome só usa a OffBit de 1024 px para cima. */
+@media not all and (min-width: 64rem) {
+  .cabecalho__nome,
+  .cabecalho__contato,
+  .botao-menu {
+    font-size: 15px;
+  }
+
+  .cabecalho__nome {
+    font-family: var(--fonte-texto);
+  }
 }
 
 .cabecalho__contato {
-  right: 140px;
+  right: 112px;
 }
 
 .cabecalho__contato::after {
@@ -392,17 +672,23 @@ html[data-sala='aberta'] .lista-projetos {
   translate: 0 -2px;
 }
 
-.cabecalho__nome:hover,
-.cabecalho__nome:focus-visible,
 .cabecalho__contato:hover,
 .cabecalho__contato:focus-visible {
   color: var(--cor-acento);
 }
 
+/* O nome, como no original: o mouse só o apaga um pouco (o texto embaralha
+   nos outros links e botões, não nele). */
+.cabecalho__nome:hover,
+.cabecalho__nome:focus-visible {
+  opacity: 0.7;
+  transition: opacity 0.5s;
+}
+
 /* Menu (A7): botão MENU no canto e o menu sobreposto. O item ativo ganha a
    barra à esquerda. Design final na B9. */
 .botao-menu {
-  right: 32px;
+  right: 40px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -412,9 +698,9 @@ html[data-sala='aberta'] .lista-projetos {
   cursor: pointer;
 }
 
-.botao-menu:hover,
 .botao-menu:focus-visible {
-  color: var(--cor-acento);
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
 }
 
 /* O ícone de três traços. */
@@ -461,9 +747,9 @@ body:has(#painel-debug) .botao-menu {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(22px, 4vw, 44px);
-  line-height: 1.4;
+  /* Como os itens do menu do original: Doto 700, 16px, entrelinha 24px, em
+     caixa alta; o número no mesmo tamanho. */
+  font: 700 16px/1.5 var(--fonte-texto);
   text-transform: uppercase;
 }
 
@@ -484,11 +770,6 @@ body:has(#painel-debug) .botao-menu {
 .menu a[aria-current='true'] {
   border-left-color: currentColor;
   opacity: 1;
-}
-
-.menu__numero {
-  font-size: 0.45em;
-  vertical-align: middle;
 }
 
 /* Páginas de projeto e de créditos (A7): texto por cima da cena, num fundo

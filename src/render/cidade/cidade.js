@@ -445,16 +445,21 @@ export function criarCidade(modelo) {
     numeros.needsUpdate = true;
   }
 
-  // viagem: 0 a 1 ao longo da seção; segundos: o relógio da página.
+  // viagem: 0 a 1 ao longo da seção (abaixo de 0 na cortina que vem do
+  // corredor); segundos: o relógio da página.
   // fundoDasFiguras: a que distância da câmera ficam as figuras de quem chama,
   // em unidades da cena. O giro devolvido é o delas: o da câmera menos o que a
   // rua torce onde elas estão (a 6 da câmera, a rua torce 25° ao fim, e as
   // figuras inclinam 65° dos 90° da câmera). Sem a distância (0), giram junto
   // com a câmera.
   function atualizar(v, segundos, camera, reduzirMovimento = false, fundoDasFiguras = 0) {
-    const dt = estado.antes === null ? 0 : limitar(segundos - estado.antes, 0, 0.1);
+    const primeiro = estado.antes === null;
+    const dt = primeiro ? 0 : limitar(segundos - estado.antes, 0, 0.1);
     estado.antes = segundos;
     estado.viagem = v;
+    // No primeiro quadro (a cena começa a aparecer na cortina), a câmera já
+    // está onde a rolagem pede, sem vir do 0.
+    if (primeiro) estado.camera = v;
     // A câmera segue a rolagem amortecida (o uCameraTravel de lá).
     const k = reduzirMovimento ? 1 : 1 - Math.exp(-AMORTECER * dt);
     estado.camera += (v - estado.camera) * k;

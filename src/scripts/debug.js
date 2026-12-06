@@ -5,40 +5,25 @@
 // do progresso dela, botões para ligar e desligar os passos do pós e, para o
 // roteiro de cor (data/cores.js), a paleta de cada seção. A escolha das
 // paletas fica guardada neste navegador e volta na próxima carga com ?debug.
-// Por último, as opções de teste das cenas (OPCOES_CENAS), também guardadas.
+// Por último, as opções de teste das cenas (OPCOES_CENAS), também guardadas,
+// e o que as cenas medem: na queda, os golpes de clarão por segundo.
 
 import { OPCOES_CORES, PALETAS } from '../data/cores.js';
 
 // Opções de teste das cenas: uma linha de botões cada, um por valor. A cena
-// recebe { [chave]: valor } (render/scenes/gerenciador.js, ajustarCena).
+// recebe { [chave]: valor } (render/scenes/gerenciador.js, ajustarCena). Com
+// "passageira", a escolha não fica guardada: vale até recarregar.
 const OPCOES_CENAS = [
   {
+    // Prende o clarão da queda no pico, para a captura sair igual em toda
+    // rodada (docs/queda/Plano da queda.md, "Orçamentos e testes").
     cena: 'queda',
-    chave: 'clones',
-    rotulo: 'clones',
+    chave: 'clarao',
+    rotulo: 'clarão',
+    passageira: true,
     valores: [
-      ['massa', 'massa (F2b)'],
-      ['atlas', 'enxame em atlas (F2)'],
-    ],
-  },
-  {
-    cena: 'queda',
-    chave: 'relogio',
-    rotulo: 'relógio do nado',
-    valores: [
-      ['A', 'A · relógio'],
-      ['B', 'B · rolagem'],
-      ['C', 'C · vento'],
-    ],
-  },
-  {
-    cena: 'queda',
-    chave: 'luz',
-    rotulo: 'luz de trás',
-    valores: [
-      ['animatic', 'do animatic'],
-      ['plano', 'do plano'],
-      ['forte', 'forte'],
+      ['solto', 'solto'],
+      ['preso', 'preso no pico'],
     ],
   },
 ];
@@ -174,11 +159,11 @@ function criarLinhasOpcoes(escolherOpcao) {
   const bloco = document.createElement('div');
   bloco.className = 'debug-opcoes';
   botoesOpcoes = [];
-  OPCOES_CENAS.filter(({ cena }) => nomes.includes(cena)).forEach(({ cena, chave, rotulo, valores }) => {
+  OPCOES_CENAS.filter(({ cena }) => nomes.includes(cena)).forEach(({ cena, chave, rotulo, valores, passageira }) => {
     const linha = criarBotoes(
       valores.map(([, texto]) => texto),
       (i) => {
-        guardarOpcao(cena, chave, valores[i][0]);
+        if (!passageira) guardarOpcao(cena, chave, valores[i][0]);
         escolherOpcao(cena, { [chave]: valores[i][0] });
       },
     );
@@ -257,7 +242,7 @@ export function criarPainelDebug({
   (document.getElementById('depuracao') ?? document.body).append(painel);
 }
 
-export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {}, opcoes = {} }) {
+export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {}, opcoes = {}, medidas = {} }) {
   if (!painel) return;
 
   const { scroll: s, ponteiro: p } = estado;
@@ -266,11 +251,17 @@ export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {},
   const linhasTransicoes = transicoes.map(
     (v, i) => `  [${i}] ${`${nomes[i]}→${nomes[i + 1]}`.padEnd(18)} ${n(v, 2)}`,
   );
+  // Com a queda na tela: os golpes de clarão no último segundo, o máximo que
+  // esse número já alcançou desde a carga (o limite é 3) e a força do clarão
+  // marcado agora (com 0 não há silhueta na tela).
+  const q = cena.includes('queda') ? medidas.queda : null;
+  const golpes = q ? [`clarões    ${q.golpes} golpes/s   máximo ${q.maximo}   força ${n(q.forca, 2)}`] : [];
 
   texto.textContent = [
     `render     ${backend}   ${n(fps, 0)} fps`,
     `na tela    ${cena}`,
     `reduzir    ${estado.reduzirMovimento ? 'sim' : 'não'}`,
+    ...golpes,
     '',
     'SCROLL (no worker)',
     `progresso  ${n(s.progresso)}`,
