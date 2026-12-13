@@ -12,27 +12,35 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 
 ## Agora
 
-- **Desde 2026-12-06:** a queda segue a direção "A última luz", no documento externo "A Queda — direção criativa e workflow da Sessão 04"; a coreografia completa, de 0 a 1, é a aba dele de 2026-12-13. Os itens abaixo são de antes e param em 2026-12-05.
+- **Foco:** a queda (sessão 4), refeita do zero desde 2026-12-13, pelo [[Plano da sessão 4]], aprovado pelo Braga no mesmo dia ([[Decisões]]).
+- **Etapa atual:** a que o quadro de Estado do [[Plano da sessão 4]] disser. Em 2026-12-13: E0 · Chão firme.
+- **Guardado:** o estado de antes está na tag `queda-antes-do-zero`; o que fica fora do Git, em `D:\new_portifolio-copia-2026-12-13`.
+- **Arquivados:** o [[Plano da queda]], a [[Direção da cena]], as [[Fichas das sequências]], [[A última luz]] e a [[Coreografia de 0 a 1]]. Valem como história e lição, não como ordem.
 - **Aprendizado:** o que a produção ensinou até 2026-12-13, por tema, em [[Aprendizado]].
-- **Foco:** a queda (B7), pelo [[Plano da queda]].
-- **Etapa atual:** F3 · Um clarão no site, do [[Plano da queda]], em andamento.
+- **Fluidez:** todo movimento novo segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa de fluidez antes de chegar ao Braga.
+- **Pílulas e portal fora do site por enquanto:** a queda é a última seção e vai até o fim dela ([[Decisões]]); a volta deles é a decisão D2 do [[Plano da sessão 4]].
+- **Referências de pose e composição:** [[Referências]].
 - **Corredor:** porte para os arquivos do original; a E1 e a E2 passaram, a passagem para a queda foi refeita pelo código do original e espera o olho do Braga; falta a E3 ([[Porte do corredor]]).
-- **Bancada de tempo na F3:** o teste do Theatre.js, aprovado em 2026-12-05. O Braga acerta o tempo do clarão com o olho, só no computador dele; o site publicado não leva o Theatre.js ([[Decisões]], [[ferramentas]]).
+
+## Antes de 2026-12-13 (histórico da queda)
+
+- **De 2026-12-06 a 2026-12-13:** a queda seguiu a direção [[A última luz]]; a coreografia completa era a [[Coreografia de 0 a 1]].
+- **Até 2026-12-05:** a queda (B7) seguiu o [[Plano da queda]] e parou na F3 · Um clarão no site.
+- **Bancada de tempo na F3:** o teste do Theatre.js, aprovado em 2026-12-05. O Braga acerta o tempo do clarão com o olho, só no computador dele; o site publicado não leva o Theatre.js ([[Decisões]], [[ferramentas]]). Em 2026-12-13 o Theatre.js não estava instalado no projeto.
 - **Plano reescrito em 2026-12-05:** as etapas F3 a F6, em volta dos três clarões, aprovadas pelo Braga ([[Decisões]]).
 - **F2c passou em 2026-12-05:** o Braga disse "é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`); a queda segue com a história contada só nos clarões. A F2b ficou suspensa e a F2 não passou em 2026-12-04 ([[Tentativas]]).
-- **Fluidez:** todo movimento novo segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa de fluidez antes de chegar ao Braga.
 - **F1 passou em 2026-12-03:** sim nas 9 perguntas do animatic (`testes/queda/animatic.html`), na rodada 5; a torre e os dois cortes ficam.
 - **F0b passou em 2026-12-02:** seção de 1100vh, câmera com giro de 90° e [[Linha de base]] refeita, que é a régua de qps das etapas F2 a F5.
-- **Pílulas e portal fora do site por enquanto:** a queda é a última seção e vai até o fim dela ([[Decisões]]).
 - **F0 passou em 2026-12-02:** capturas e qps na [[Linha de base]].
-- **Referências de pose e composição:** [[Referências]].
 
 ## Notas
 
 - [[Decisões]]: o que está decidido, com data e motivo.
 - [[Tentativas]]: o que já foi tentado e não volta.
+- [[Plano da sessão 4]]: o plano vivo da queda; nasceu de [[Recomeço da sessão 4]].
 - [[Escolhido]] e [[Clone]]: os dois personagens da queda.
-- [[Direção da cena]] e [[Fichas das sequências]]: a direção de animação da queda, batida por batida e sequência por sequência.
+- [[Linha de base da sessão 4]]: as capturas, os qps e o vídeo que servem de régua desde 2026-12-13. A [[Linha de base]] de 2026-12-02 fica como história.
+- Arquivo da queda: [[Plano da queda]], [[Direção da cena]], [[Fichas das sequências]], [[A última luz]] e [[Coreografia de 0 a 1]].
 - Linguagem de animação: [[receita-da-fluidez]], [[ferramentas]], [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
 - [[Aprendizado]]: técnicas e boas práticas tiradas da produção (processo, animação pela rolagem, corpo mole, mãos, modelagem e rig, encenação, luz, câmera, Blender ao site, medição) e a lista de [[Erros que não se repetem]].
 

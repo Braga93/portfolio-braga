@@ -13,8 +13,9 @@ criado: 2026-12-13
 
 > [!info] Estado
 > **Aprovado pelo Braga em 2026-12-13** ("o plano está aprovado, comece").
-> Etapa atual: **E0 · Chão firme**, em andamento desde 2026-12-13.
-> Já feito na E0, com o sim do Braga: o ramo `queda/do-zero`, o commit de guarda, a tag `queda-antes-do-zero` e a cópia do que fica fora do Git (`material/`, `bonecos/leimos/` e `local/`) em `D:\new_portifolio-copia-2026-12-13`.
+> **E0 · Chão firme: PASSOU em 2026-12-13,** nos quatro itens do portão (a tag e a cópia, as regras escritas, a [[Linha de base da sessão 4]] e o build).
+> Etapa atual: **E1 · O tom**, ainda não começada: espera o sinal do Braga.
+> Feito na E0: o ramo `queda/do-zero`, o commit de guarda, a tag `queda-antes-do-zero` e a cópia do que fica fora do Git (`material/`, `bonecos/leimos/` e `local/`) em `D:\new_portifolio-copia-2026-12-13`; os planos antigos arquivados ([[A última luz]] e [[Coreografia de 0 a 1]] no cofre); `regras/queda.md`, o arquivo de regras, [[Início]] e [[Decisões]] em dia; `public/queda` sem os dois arquivos sem uso; a linha de base nova, com qps, capturas e o vídeo do antes.
 > Este plano nasce de [[Recomeço da sessão 4]] e vale sobre o [[Plano da queda]], sobre o documento externo "A Queda — direção criativa e workflow da Sessão 04" (A última luz), sobre a aba "Coreografia de 0 a 1" e sobre `regras/queda.md`. Daqui em diante, o estado da queda mora só neste quadro e no "Agora" de [[Início]].
 
 ## O norte
@@ -46,7 +47,7 @@ Os seis achados de [[Recomeço da sessão 4]], conferidos em 2026-12-13 no códi
 | --- | --- | --- | --- |
 | 1 | Luz clara por igual, ele pequeno, um ponto branco disputando | `ctx-0650.png` e `ctx-0850.png` ao lado de `ultima-luz-q1-prancha.png` | CONFIRMADO. A cidade se lê de borda a borda no mesmo verde médio; ele tem perto de 200 px numa tela de 1080; há uma fachada estourada em branco no alto. A causa do branco não foi procurada |
 | 2 | Câmera parada, lente fixa | `FOV_CIDADE = 60.655` em `queda.js`; `GIRO`, `TORCAO` e `COM_FIM = false` em `cidade.js` | CONFIRMADO. Um giro de 90° de 0,24 a 1 e nenhum outro movimento |
-| 3 | Ele em pé no clímax | `ctx-0850.png`; `GIRO_DELE` em `queda-coreografia.js` | CONFIRMADO na captura: em 0,85 ele está em pé, de braços à frente. O Braga não apontou isso como falha (resposta de 2026-12-13, em D1) |
+| 3 | Ele em pé no clímax | `ctx-0850.png`; `GIRO_DELE` em `queda-coreografia.js` | CONFIRMADO, e conferido de novo nas capturas ao vivo da [[Linha de base da sessão 4]]: de 0,72 em diante ele está em pé no quadro. Os "braços à frente" de `ctx-0850.png` são do modo parado, que prende o corpo no primeiro quadro da gravação. O Braga não apontou isso como falha (resposta de 2026-12-13, em D1) |
 | 4 | Ritmo e UX | `secoes.js`, `scripts/textos.js` | CONFIRMADO. Os dois blocos de texto ficam ativos a seção inteira; as pílulas estão fora de `SECOES` |
 | 5 | Três planos sobrepostos | Leitura inteira dos três | CONFIRMADO. E `regras/queda.md` está no texto de 04/12 (F0 a F5, a massa da F2b), dois textos atrás |
 | 6 | Arquivos sem uso em `public/queda` | `recursos.js` | CONFIRMADO. `enxame.glb` (11,7 MB, só com `?ensaio`), `escolhido-anterior.glb` e `escolhido-v4.glb` (sem nenhuma referência) |
@@ -56,7 +57,8 @@ Achados novos desta conferência:
 - **A bancada de tempo não existe no projeto.** O `package.json` não tem `@theatre`, a pasta não está em `node_modules`, e não há `curvas.js` nem `tempos.json`. O arquivo de regras e a nota de recomeço a citam como pronta.
 - **Só o clarão de 0,80 existe** no site (`CLAROES` em `queda.js`).
 - **`queda.js` tem 34 KB** e carrega juntos o caminho antigo (atlas) e o novo (3D), a luz, os raios e o clarão.
-- **NÃO TESTADO:** o site rodando hoje e os qps de hoje. Entram na E0.
+- **O `?debug` cobre o site em três pontos.** No `npm run dev`, com `?debug`, as pranchas da Q1 aparecem por cima do site perto de 0,45, 0,65 e 0,85 (`src/scripts/revisao-q1.js`, ligado por padrão). Quem rola com `?debug` vê as pranchas, não o site, nesses pontos. Achado na E0; a E1 decide o destino dessa camada.
+- **O site rodando e os qps de hoje:** testados na E0. Estão na [[Linha de base da sessão 4]].
 
 ## A direção
 
@@ -180,7 +182,7 @@ A falta era de rumo, não de ferramenta. Quase nada precisa ser baixado.
 | Blender 5.3, pelo MCP e sem interface | Física e gravação dele, poses dos clones, quadros parados, prévias na câmera do site |
 | three.js 0.187 (WebGPU e TSL), Astro 7, Lenis | O site |
 | gltf-transform e meshoptimizer | Os GLB |
-| `tools/medicao/fluidez.mjs`, `qps-queda.mjs`, `capturar_contexto.py`, `ultima_luz_q4_beleza.py` | Fluidez, qps, capturas e teste de beleza |
+| `tools/medicao/fluidez.mjs`, `qps-queda.mjs`, `gravar-queda.mjs`, `ultima_luz_q4_beleza.py` e o `__medicao` do `?debug` | Fluidez, qps, o vídeo da queda rolando, o teste de beleza e as capturas |
 | ffmpeg | Tiras de quadros a partir das prévias e das gravações de tela |
 | Chrome e o painel `?debug` | Ver, capturar e medir |
 | Os sete clipes do Mixamo em `material/queda/mixamo` e as capturas do CMU | Reserva para os corpos do fundo, se precisarem de vida |
@@ -339,7 +341,7 @@ Podem vir junto com a aprovação do plano ou na decupagem da E2. A recomendaç�
 - **D4 · A sombra antes do dono** de 0,42 a 0,52: entra (recomendado, se passar no tom) ou não.
 - **D5 · O clarão 2:** a massa do sino (recomendado) ou a corrente pelos tornozelos.
 - **D6 · O `?ensaio` e o `enxame.glb`** (11,7 MB): saem do site e ficam na tag e em `material/` (recomendado), ou ficam.
-- **D7 · O orçamento de qps:** no máximo 10% abaixo da linha de base nova da E0 (proposta).
+- **D7 · O orçamento de qps:** no máximo 10% abaixo da linha de base nova da E0 (proposta). Com os números de 2026-12-13, o piso seria 170 · 149 · 146 · 149 em WebGPU e 140 · 123 · 121 · 123 em `?webgl` ([[Linha de base da sessão 4]]).
 - **D8 · O Theatre.js** para a bancada, só no desenvolvimento: instala (recomendado) ou ficam os deslizadores.
 - **D9 · Fiel ou sino:** sino (recomendado; passa no teste de beleza, e o fiel cai na estrela em 0,85).
 

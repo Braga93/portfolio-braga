@@ -7,6 +7,9 @@ origem: rascunho do Manus, revisado em 2026-12-02 e reescrito em 2026-12-05
 
 # Fichas das sequências
 
+> [!warning] Arquivado em 2026-12-13
+> Vale o [[Plano da sessão 4]]. Estas fichas são da direção de 2026-12-05 (o escolhido em atlas, os clones só nos clarões) e ficam como história, não como ordem.
+
 > [!info] Origem
 > Rascunho do Manus, revisado contra as [[Decisões]] e o [[Plano da queda]], e reescrito em 2026-12-05 com a nova direção: a história só nos clarões. As fichas dos clones em movimento (nado, segura, escala e os dois arremessados), do escolhido preso e dos dois cortes saíram com a torre; estão no histórico do Git (tag `queda-f2c`).
 

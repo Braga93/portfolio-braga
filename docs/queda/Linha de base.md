@@ -9,6 +9,9 @@ criado: 2026-12-02
 
 # Linha de base
 
+> [!warning] Anterior
+> Desde 2026-12-13 a régua da queda é a [[Linha de base da sessão 4]]. Esta nota é a linha de base de 2026-12-02 (a queda ainda com cápsulas) e fica como história e como método.
+
 > [!info] Estado
 > F0b, 2026-12-02. Capturas: 9 de 9 e qps: 8 de 8, com a câmera nova. Esta tabela é a régua das etapas F2 a F5: o Braga aceitou em 2026-12-02, mesmo com os qps abaixo do piso da F0 em 0,80 e 0,95 ([[Decisões]]).
 

@@ -7,6 +7,9 @@ origem: rascunho do Manus, revisado em 2026-12-02 e reescrito em 2026-12-05
 
 # Direção da cena
 
+> [!warning] Arquivado em 2026-12-13
+> Vale o [[Plano da sessão 4]]. Esta direção é a de 2026-12-05 (a história só nos clarões) e fica como história e lição, não como ordem.
+
 > [!info] Origem
 > Rascunho do Manus, revisado contra as [[Decisões]] em 2026-12-02 e reescrito em 2026-12-05, junto com as etapas F3 a F6 do [[Plano da queda]], depois que a F2c passou. Os visuais que vieram com o rascunho ficaram fora: mostram o escolhido em pé e de frente, o contrário do que está decidido. O enquadramento real de cada ponto está nas capturas da [[Linha de base]].
 

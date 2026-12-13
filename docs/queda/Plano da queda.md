@@ -9,6 +9,9 @@ criado: 2026-12-01
 
 # Plano da queda
 
+> [!warning] Arquivado em 2026-12-13
+> Vale o [[Plano da sessão 4]]. Este plano parou em 2026-12-05, na F3, e fica como história e lição, não como ordem. O estado abaixo é o daquele dia.
+
 > [!info] Estado
 > Etapa atual: **F3 · Um clarão no site**, em andamento. Em 2026-12-05, a F3 ganhou a bancada de tempo, o teste do Theatre.js: o Braga acerta o tempo do clarão com o olho, numa linha do tempo que só existe no computador dele ([[Decisões]]). As etapas F3 a F6 foram reescritas em volta dos três clarões em 2026-12-05 e aprovadas pelo Braga, antes de qualquer código ([[Decisões]]). A **F2c** passou em 2026-12-05 (tag `queda-f2c`): o Braga respondeu "sim, é isso" ao quadro do clarão de 0,80 (`testes/queda/clarao-080.png`). A F2b, protótipo da massa, rodou e ficou suspensa: o movimento melhorou, mas o desenho não agradou ao Braga. A F2 não passou: o nado em atlas ficou robótico, e os clones leram como cardume ([[Tentativas]]). A F1 passou em 2026-12-03 (tag `queda-f1`), na rodada 5: sim nas 9 perguntas de `testes/queda/animatic.html`; a torre e os dois cortes ficam. As rodadas 1 a 3 voltaram com correções de pose do Braga ([[Tentativas]]); as rodadas 4 e 5, fora do limite de 3, foram a pedido dele ([[Decisões]]). A F0b passou em 2026-12-02 (tag `queda-f0b`): altura de 1100vh e giro da câmera de 90°, escolhidos pelo Braga; pílulas e portal fora; [[Linha de base]] refeita, com 9 capturas e 8 qps. Os qps ficaram abaixo do piso da F0 em 0,80 e 0,95, porque o avanço e o portal saíram, e o Braga aceitou a tabela nova como régua das etapas F2 a F5. A F0 passou em 2026-12-02 (tag `queda-f0`). Esta nota é a versão viva; o documento externo "Plano de ação: a queda (B7)" foi a origem.
 

@@ -11,7 +11,7 @@ criado: 2026-12-13
 # Recomeço da sessão 4
 
 > [!info] Estado
-> 2026-12-13: o Braga decidiu refazer a sessão 4 (a queda) do zero. Esta nota é o ponto de partida do plano novo e vale sobre o [[Plano da queda]], sobre o documento externo "A Queda — direção criativa e workflow da Sessão 04" (A última luz) e sobre a aba "Coreografia de 0 a 1". O plano novo ainda não foi escrito.
+> 2026-12-13: o Braga decidiu refazer a sessão 4 (a queda) do zero. Esta nota é o ponto de partida do plano novo e vale sobre o [[Plano da queda]], sobre o documento externo "A Queda — direção criativa e workflow da Sessão 04" (A última luz) e sobre a aba "Coreografia de 0 a 1". O plano novo é o [[Plano da sessão 4]], escrito e aprovado em 2026-12-13: daqui em diante, o estado da queda está nele.
 
 ## Objetivo
 
@@ -50,8 +50,8 @@ Leitura da Alice sobre o código, o cofre, as capturas de 12/12 e as prévias em
 
 ## Pendências antes do plano
 
-- [ ] Guardar o estado atual: commit e a tag `queda-antes-do-zero`, só com o pedido do Braga. O último commit é de 06/12, no ramo `queda/f0-linha-de-base`, e o `queda.js` foi alterado em 08/12.
-- [ ] Copiar `material/` para fora do projeto: a pasta está fora do Git e guarda os `.blend` e a gravação v7.
+- [x] Guardar o estado atual: commit e a tag `queda-antes-do-zero`, só com o pedido do Braga. O último commit é de 06/12, no ramo `queda/f0-linha-de-base`, e o `queda.js` foi alterado em 08/12. Feito em 2026-12-13, no ramo `queda/do-zero`.
+- [x] Copiar `material/` para fora do projeto: a pasta está fora do Git e guarda os `.blend` e a gravação v7. Feito em 2026-12-13: `D:\new_portifolio-copia-2026-12-13`.
 - [ ] Atualizar ou aposentar `regras/queda.md`, o trecho da queda no arquivo de regras e o "Agora" de [[Início]]: ainda apontam para as direções antigas ("só nos clarões", "escolhido em atlas").
 - [ ] Linhas novas em [[Decisões]] com as decisões de 2026-12-13.
 - [ ] Blender 5.3 aberto com o servidor do MCP ligado, e `npm run dev` rodando.

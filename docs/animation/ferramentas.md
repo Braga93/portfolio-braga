@@ -24,6 +24,9 @@ Ferramentas de fora avaliadas para chegar ao nível de fluidez do braço do corr
 
 ## Para a queda, depois da F2c
 
+> [!warning] Anterior
+> Desde 2026-12-13 as ferramentas da queda estão em [[Plano da sessão 4#Ferramentas]]: sem som e sem ferramenta paga. O Theatre.js não estava instalado nesse dia; a instalação é a decisão D8 do plano.
+
 A F2c passou em 2026-12-05: a história da queda é contada em quadros parados nos clarões. Ali não há movimento de corpo, então o que serve agora é:
 
 - **Theatre.js,** para o Braga acertar com o olho o tempo de cada clarão (subida, pico, tempo parado e saída) com a rolagem andando, que é o risco da F3. Em teste desde 2026-12-05, como a bancada de tempo da F3 ([[Plano da queda#F3 · Um clarão no site]]).
