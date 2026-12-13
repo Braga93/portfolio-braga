@@ -5,6 +5,14 @@
 // ligam e desligam; desligados, não custam nada.
 //
 // Passos, na ordem, ligados e desligados pelo painel ?debug:
+// - "raios" (só enquanto a cena na tela tem uma luz acesa: a do escolhido, na
+//   queda; "A última luz", Q2): raios feitos na tela, saindo dele. Cada pixel
+//   anda em linha reta até a luz e soma o que encontra de luz verde (o que
+//   passa do branco e onde o verde domina), cada vez com menos peso, e o total
+//   cai com a distância à luz. O escuro no caminho não soma nada: o que fica
+//   entre ele e o pixel corta o raio (as mãos, depois). É a conta dos quadros
+//   aprovados da Q1, em tempo real. Vem antes do brilho e da cor, como luz
+//   da cena;
 // - "brilho" (ligado): bloom. O que passa do branco (valores acima de 1, como
 //   o escolhido, os neons e as pílulas) vaza em halo em volta;
 // - "cor" (ligado): a correção de cor do roteiro (data/cores.js), como no
@@ -62,10 +70,20 @@ import {
   length,
   luminance,
   abs,
+  Loop,
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { criarLente } from './lente.js';
 import { criarQuadro } from '../transicoes/comum.js';
+
+// Os raios (o passo "raios"): quantas amostras no caminho até a luz, o quanto
+// cada uma pesa a menos que a anterior (o raio esmaece longe da fonte), o que
+// conta como luz dele (o verde acima dos outros canais, de "limiar[0]" a
+// "limiar[1]", na luz linear antes do brilho) e o raio da queda pela distância
+// à luz, em alturas de tela (1/(1+(d/raio)²), como na Q1).
+const RAIOS = { amostras: 40, decai: 0.965, limiar: [0.35, 1.2], raio: 0.32 };
+// (Em um quarto da resolução: 40 leituras por pixel pequeno custam o que 2,5
+// custariam na tela cheia.)
 
 // A partir daqui as luzes começam a ser seguradas (em vez de estourar).
 const JOELHO = 0.9;
@@ -265,6 +283,74 @@ export function criarCadeia(imagemDaCena, rastro) {
     brilho: uniform(0),
   };
 
+  // A luz da cena na tela (ajustarLuz): a força (0 apaga o passo) e onde ela
+  // está na tela, em uv (y para baixo); "aspecto" é largura/altura.
+  const luz = {
+    forca: uniform(0),
+    centro: uniform(new THREE.Vector2(0.5, 0.5)),
+    aspecto: uniform(16 / 9),
+  };
+  // Os raios são macios: são feitos em um quarto da resolução, em dois
+  // quadros, e o passo "raios" só soma o resultado à imagem. "fonte" separa a
+  // luz dele (quatro leituras em volta de cada pixel pequeno); "espalhar" anda
+  // de cada pixel até a luz somando a fonte, e aplica a queda pela distância e
+  // a força.
+  const alvosRaios = [criarAlvoPos(), criarAlvoPos()];
+  const leiturasFonte = [];
+  const lerFonte = (ponto) => {
+    const leitura = texture(new THREE.Texture(), ponto);
+    leiturasFonte.push(leitura);
+    return leitura;
+  };
+  const texelGrande = uniform(new THREE.Vector2(1, 1));
+  const quadroFonte = criarQuadro(
+    Fn(() => {
+      const soma = vec3(0).toVar();
+      [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ].forEach(([dx, dy]) => {
+        const c = lerFonte(uv().add(texelGrande.mul(vec2(dx, dy)))).rgb;
+        const verde = c.g.sub(max(c.r, c.b));
+        soma.addAssign(c.mul(smoothstep(RAIOS.limiar[0], RAIOS.limiar[1], verde)));
+      });
+      return soma.mul(0.25);
+    })(),
+  );
+  const quadroEspalhar = criarQuadro(
+    Fn(() => {
+      const aqui = uv();
+      const ate = luz.centro.sub(aqui);
+      const passo = ate.div(RAIOS.amostras).toVar();
+      // Um empurrão sorteado por pixel no começo do caminho apaga os degraus.
+      const p = aqui.add(passo.mul(hash(aqui.mul(vec2(1931.3, 2779.7))))).toVar();
+      const soma = vec3(0).toVar();
+      const peso = float(1).toVar();
+      Loop(RAIOS.amostras, () => {
+        soma.addAssign(texture(alvosRaios[0].texture, p).rgb.mul(peso));
+        peso.mulAssign(RAIOS.decai);
+        p.addAssign(passo);
+      });
+      const d = length(ate.mul(vec2(luz.aspecto, 1))).div(RAIOS.raio);
+      const queda = float(1).div(d.mul(d).add(1));
+      return soma.mul(luz.forca.mul(queda).div(RAIOS.amostras));
+    })(),
+  );
+  const raios = criarPasso('raios', (entrada) => entrada.rgb.add(texture(alvosRaios[1].texture, uv()).rgb));
+  // Desenha os dois quadros pequenos a partir de "imagem" (a textura que entra
+  // no passo "raios").
+  const prepararRaios = (renderer, imagem) => {
+    leiturasFonte.forEach((leitura) => {
+      leitura.value = imagem;
+    });
+    renderer.setRenderTarget(alvosRaios[0]);
+    quadroFonte.render(renderer);
+    renderer.setRenderTarget(alvosRaios[1]);
+    quadroEspalhar.render(renderer);
+  };
+
   const brilho = criarPasso(
     'brilho',
     (entrada) => {
@@ -435,7 +521,7 @@ export function criarCadeia(imagemDaCena, rastro) {
     mix(entrada.rgb, vec3(0.1, 1, 0.35), clamp(texturaRastro.x, 0, 1).mul(0.75)),
   );
 
-  const passos = [brilho, cor, doisTons, filtroTV, verRastro];
+  const passos = [raios, brilho, cor, doisTons, filtroTV, verRastro];
 
   return {
     lente,
@@ -495,13 +581,26 @@ export function criarCadeia(imagemDaCena, rastro) {
       }
     },
 
-    // Desenha uma vez o passo do clarão, que só liga no primeiro clarão: o
-    // shader dele fica pronto antes e não trava a rolagem na hora. Chamar
+    // A luz da cena na tela deste quadro (scenes/queda.js): { forca, x, y },
+    // x e y em uv da tela (y para baixo); sem luz, null, e o passo desliga.
+    ajustarLuz(acesa) {
+      const forca = acesa ? Math.max(acesa.forca, 0) : 0;
+      luz.forca.value = forca;
+      raios.ligado = forca > 0;
+      if (forca > 0) luz.centro.value.set(acesa.x, acesa.y);
+    },
+
+    // Desenha uma vez os passos do clarão e dos raios, que só ligam na queda:
+    // o shader deles fica pronto antes e não trava a rolagem na hora. Chamar
     // depois de redimensionar e antes do primeiro quadro.
     aquecer(renderer) {
       doisTons.textura = alvos[0].texture;
       renderer.setRenderTarget(alvos[1]);
       doisTons.quadro.render(renderer);
+      prepararRaios(renderer, alvos[0].texture);
+      renderer.setRenderTarget(alvos[1]);
+      raios.textura = alvos[0].texture;
+      raios.quadro.render(renderer);
       renderer.setRenderTarget(null);
     },
 
@@ -528,6 +627,9 @@ export function criarCadeia(imagemDaCena, rastro) {
     // largura e altura em pixels do destino (a tela de verdade).
     redimensionar(largura, altura) {
       alvos.forEach((alvo) => alvo.setSize(largura, altura));
+      luz.aspecto.value = largura / Math.max(altura, 1);
+      alvosRaios.forEach((alvo) => alvo.setSize(Math.max(Math.ceil(largura / 4), 1), Math.max(Math.ceil(altura / 4), 1)));
+      texelGrande.value.set(1 / Math.max(largura, 1), 1 / Math.max(altura, 1));
       alturaPx.value = altura;
       larguraPx.value = largura;
     },
@@ -538,6 +640,8 @@ export function criarCadeia(imagemDaCena, rastro) {
       texturaRastro.value = rastro.textura;
       renderer.setRenderTarget(ativos.length ? alvos[0] : destino);
       lente.desenhar(renderer);
+      // Os raios, o primeiro passo, leem a imagem da lente nos quadros pequenos.
+      if (ativos[0] === raios) prepararRaios(renderer, alvos[0].texture);
       let atual = alvos[0];
       ativos.forEach((passo, k) => {
         const saida = k === ativos.length - 1 ? destino : alvos[(k + 1) % 2];

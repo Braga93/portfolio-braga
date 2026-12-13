@@ -367,9 +367,16 @@ export function criarCidade(modelo) {
   sol.position.set(-0.3215, 0.9186, 0.2297);
   const ambiente = new THREE.AmbientLight('#ffffff', 0.88 * Math.PI);
   grupo.add(sol, sol.target, ambiente);
-  // Só essas duas acendem os prédios: a luz das figuras (queda.js) não chega
-  // aqui, e a noite fica escura como lá.
-  material.lightsNode = lights([sol, ambiente]);
+  // A luz do escolhido ("A última luz", Q2): pontual, no mundo, onde a queda
+  // disser (acenderLuzDele). Fora de qualquer grupo: a matriz dela é posta à
+  // mão. Apagada (intensidade 0) até ele chegar. Cai com a distância, não com
+  // o quadrado dela: com o quadrado, perto de uma parede (ele passa colado nos
+  // prédios no fim) a luz estourava num ponto branco.
+  const luzDele = new THREE.PointLight('#ffffff', 0, 0, 1);
+  luzDele.matrixAutoUpdate = false;
+  // Só essas três acendem os prédios; a noite fica escura como lá, e ele é a
+  // única luz que muda nela.
+  material.lightsNode = lights([sol, ambiente, luzDele]);
 
   const quadroFinal = new THREE.Matrix4();
   const meiaAlturaFinal = quadroDoPortal(PORTAL.fim, quadroFinal);
@@ -451,7 +458,8 @@ export function criarCidade(modelo) {
   // em unidades da cena. O giro devolvido é o delas: o da câmera menos o que a
   // rua torce onde elas estão (a 6 da câmera, a rua torce 25° ao fim, e as
   // figuras inclinam 65° dos 90° da câmera). Sem a distância (0), giram junto
-  // com a câmera.
+  // com a câmera. Devolve também "caminho", o progresso amortecido da câmera,
+  // e "giroCamera", o giro da câmera inteiro (a chuva da queda gira com ele).
   function atualizar(v, segundos, camera, reduzirMovimento = false, fundoDasFiguras = 0) {
     const primeiro = estado.antes === null;
     const dt = primeiro ? 0 : limitar(segundos - estado.antes, 0, 0.1);
@@ -479,8 +487,11 @@ export function criarCidade(modelo) {
     // O sol e o ambiente vão para a noite.
     sol.intensity = 0.4 + (0.46 - 0.4) * noite.value;
     ambiente.intensity = 0.88 * Math.PI + (0.51 - 0.88 * Math.PI) * noite.value;
-    const giro = giroEm(estado.camera, angulo) - torcaoEm(fundoDasFiguras / OLHO.escala, estado.camera);
-    return { noite: noite.value, giro };
+    const giroCamera = giroEm(estado.camera, angulo);
+    const giro = giroCamera - torcaoEm(fundoDasFiguras / OLHO.escala, estado.camera);
+    // "caminho": o progresso da câmera, com o amortecimento dela, para quem
+    // quiser andar no mesmo ritmo (o giro do escolhido, scenes/queda.js).
+    return { noite: noite.value, giro, giroCamera, caminho: estado.camera };
   }
 
   // As cores do original com a claridade dele, no tom da paleta. Devolve o
@@ -500,5 +511,24 @@ export function criarCidade(modelo) {
     return tons;
   }
 
-  return { grupo, atualizar, pintar, tons, nevoa: { perto: NEVOA.inicio * OLHO.escala, longe: NEVOA.fim * OLHO.escala }, noite };
+  // A luz do escolhido: posição no mundo (Vector3), cor (linear), intensidade
+  // (em candela; a luz cai com a distância) e alcance (0 = sem corte).
+  function acenderLuzDele(posicao, cor, intensidade, alcance = 0) {
+    luzDele.position.copy(posicao);
+    luzDele.updateMatrix();
+    luzDele.matrixWorld.copy(luzDele.matrix);
+    luzDele.color.copy(cor);
+    luzDele.intensity = intensidade;
+    luzDele.distance = alcance;
+  }
+
+  return {
+    grupo,
+    atualizar,
+    pintar,
+    tons,
+    nevoa: { perto: NEVOA.inicio * OLHO.escala, longe: NEVOA.fim * OLHO.escala },
+    noite,
+    acenderLuzDele,
+  };
 }

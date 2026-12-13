@@ -22,7 +22,10 @@
 // a máscara das silhuetas dos clarões, um canal por clarão
 // (tools/queda_clarao_montar.py; as silhuetas são renders do mesmo modelo dos
 // clones, com o mesmo crédito do enxame), e o JSON que diz onde fica cada
-// quadro e cada máscara.
+// quadro e cada máscara. O escolhido em 3D (A última luz, Q3): a queda dele
+// por física gravada no Blender, por tools/gerar_escolhido.mjs; sem ele, a
+// cena volta ao atlas. Um arquivo só para comparar no painel leva "soDebug":
+// só o ?debug o baixa.
 
 import { PROJETOS } from '../data/projetos.js';
 import { noSite } from '../data/base.js';
@@ -38,6 +41,7 @@ export const RECURSOS = [
   { nome: 'corredor-sonda', url: noSite('/corredor/original/robot-corridor-probe.hdr'), tipo: 'hdr' },
   { nome: 'cidade', url: noSite('/cidade/bloco.glb'), tipo: 'gltf' },
   { nome: 'queda-escolhido', url: noSite('/queda/escolhido.webp'), tipo: 'imagem' },
+  { nome: 'queda-escolhido-3d', url: noSite('/queda/escolhido.glb'), tipo: 'gltf' },
   { nome: 'queda-claroes', url: noSite('/queda/claroes.webp'), tipo: 'imagem' },
   { nome: 'queda-quadros', url: noSite('/queda/quadros.json'), tipo: 'json' },
   { nome: 'enxame', url: noSite('/queda/enxame.glb'), tipo: 'gltf', soEnsaio: true },

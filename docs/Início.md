@@ -12,6 +12,8 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 
 ## Agora
 
+- **Desde 2026-12-06:** a queda segue a direção "A última luz", no documento externo "A Queda — direção criativa e workflow da Sessão 04"; a coreografia completa, de 0 a 1, é a aba dele de 2026-12-13. Os itens abaixo são de antes e param em 2026-12-05.
+- **Aprendizado:** o que a produção ensinou até 2026-12-13, por tema, em [[Aprendizado]].
 - **Foco:** a queda (B7), pelo [[Plano da queda]].
 - **Etapa atual:** F3 · Um clarão no site, do [[Plano da queda]], em andamento.
 - **Corredor:** porte para os arquivos do original; a E1 e a E2 passaram, a passagem para a queda foi refeita pelo código do original e espera o olho do Braga; falta a E3 ([[Porte do corredor]]).
@@ -32,6 +34,7 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 - [[Escolhido]] e [[Clone]]: os dois personagens da queda.
 - [[Direção da cena]] e [[Fichas das sequências]]: a direção de animação da queda, batida por batida e sequência por sequência.
 - Linguagem de animação: [[receita-da-fluidez]], [[ferramentas]], [[principles]], [[organic-motion]], [[dramatic-timing]], [[camera-language]], [[animation-checklist]], [[rigging-conventions]], [[examples]].
+- [[Aprendizado]]: técnicas e boas práticas tiradas da produção (processo, animação pela rolagem, corpo mole, mãos, modelagem e rig, encenação, luz, câmera, Blender ao site, medição) e a lista de [[Erros que não se repetem]].
 
 ## Fora do cofre
 
@@ -53,3 +56,4 @@ Ficam no repositório e não se copiam para cá:
 5. Nada de código, logs ou resumo de sessão aqui. Nota curta; o detalhe fica no repositório.
 6. Se o arquivo de regras e as [[Decisões]] discordarem, parar e perguntar ao Braga.
 7. Os personagens são autorais: nunca compará-los com personagens existentes.
+8. Lição nova de técnica ou de processo: uma linha na nota do tema em [[Aprendizado]], e uma em [[Erros que não se repetem]] se for um erro.

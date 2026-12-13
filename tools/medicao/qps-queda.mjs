@@ -7,12 +7,17 @@
 // Com "corredor", lê o corredor dos braços em vez da queda, nos dois pontos de
 // comparação do porte (docs/corredor/Porte do corredor.md): as rolagens de
 // 4992 e 5453 px numa janela de 768 px de altura, 0,254 e 0,762 da seção.
+// Com "controle", lê cada ponto da queda três vezes seguidas, trocando as
+// opções do painel: o escolhido em 3D, o atlas no lugar dele e o 3D sem a luz
+// dele. A ordem gira de um ponto para o outro. Mostra o quanto o 3D e a luz
+// custam numa mesma rodada, sem depender de comparar com outro dia.
 //
 // Uso, com o site rodando (npm run dev):
 //   node tools/medicao/qps-queda.mjs            30 s por ponto (uns 6 minutos)
 //   node tools/medicao/qps-queda.mjs 15         15 s por ponto
 //   node tools/medicao/qps-queda.mjs 30 preso   também com o clarão preso (uns 11 minutos)
 //   node tools/medicao/qps-queda.mjs 30 corredor   o corredor (uns 3 minutos)
+//   node tools/medicao/qps-queda.mjs 30 controle   3D, atlas e sem luz (uns 15 minutos)
 //
 // A janela que abre tem de ficar na frente, e a máquina parada, até o fim. Com
 // outra janela na frente a leitura trava perto de 92 qps, e usar a máquina
@@ -29,7 +34,14 @@ const SITE = process.env.SITE ?? 'http://localhost:4321/';
 const PORTA = 9333;
 const SEGUNDOS = Number(process.argv[2] ?? 30);
 const CORREDOR = process.argv.includes('corredor');
-const COM_PRESO = !CORREDOR && process.argv.includes('preso');
+const CONTROLE = !CORREDOR && process.argv.includes('controle');
+const COM_PRESO = !CORREDOR && !CONTROLE && process.argv.includes('preso');
+// As opções do painel em "controle"; a primeira é como a queda roda.
+const VARIANTES = [
+  { nome: '3d', escolhido: '3d', luz: 'ligada' },
+  { nome: 'atlas', escolhido: 'atlas', luz: 'ligada' },
+  { nome: 'sem luz', escolhido: '3d', luz: 'desligada' },
+];
 const CENA = CORREDOR ? 'corredor' : 'queda';
 const SECAO = CORREDOR ? 2 : 3;
 const PONTOS = CORREDOR ? [0.254, 0.762] : [0.2, 0.5, 0.8, 0.95];
@@ -123,6 +135,25 @@ async function lerPontos({ avaliar }, modo, preso) {
   return pontos;
 }
 
+// "controle": em cada ponto, uma leitura por variante, com a ordem girando
+// (a deriva da máquina não pesa sempre na mesma). Volta às opções de sempre.
+async function lerVariantes({ avaliar }, modo) {
+  const porVariante = VARIANTES.map(() => []);
+  for (const [i, p] of PONTOS.entries()) {
+    for (let k = 0; k < VARIANTES.length; k += 1) {
+      const v = (i + k) % VARIANTES.length;
+      const { escolhido, luz } = VARIANTES[v];
+      await avaliar(`__medicao.opcao('queda', { clarao: 'solto', escolhido: '${escolhido}', luz: '${luz}' })`, 5000);
+      const ponto = await avaliar(lerPonto(p), (SEGUNDOS + 30) * 1000);
+      if (ponto.backend !== modo) throw new Error(`pedi ${modo} e o painel mostra ${ponto.backend}`);
+      if (ponto.naTela !== `na tela ${CENA}`) throw new Error(`a cena na tela não é a ${CENA}: ${ponto.naTela}`);
+      porVariante[v][i] = ponto;
+    }
+  }
+  await avaliar(`__medicao.opcao('queda', { escolhido: '3d', luz: 'ligada' })`, 5000);
+  return porVariante;
+}
+
 async function medir(navegador, modo) {
   const { enviar, avaliar } = navegador;
   await enviar('Page.navigate', { url: `${SITE}?debug${modo === 'webgl' ? '&webgl' : ''}` });
@@ -134,6 +165,7 @@ async function medir(navegador, modo) {
   if (!pronto) throw new Error(`o site não ficou pronto em ${SITE} (npm run dev está rodando?)`);
   // O preloader e a introdução do hero acabam antes da primeira leitura.
   await espera(8000);
+  if (CONTROLE) return { variantes: await lerVariantes(navegador, modo) };
   const solto = await lerPontos(navegador, modo, false);
   const preso = COM_PRESO ? await lerPontos(navegador, modo, true) : null;
   return { solto, preso };
@@ -174,9 +206,22 @@ try {
       console.log(`${p.toFixed(CORREDOR ? 3 : 2).replace('.', ',').padEnd(10)} ${n(a.media)}    (${n(a.menor)} a ${n(a.maior)})        ${n(b.media)}   (${n(b.menor)} a ${n(b.maior)})`);
     });
   };
-  tabela(CORREDOR ? 'O corredor como ele roda' : 'A queda como ela roda', webgpu.solto, webgl.solto);
+  const controle = (modo, variantes) => {
+    console.log(`\nControle em ${modo}: média (menor a maior)`);
+    console.log(`progresso  ${VARIANTES.map((v) => v.nome.padEnd(18)).join(' ')}`);
+    PONTOS.forEach((p, i) => {
+      const celulas = variantes.map((lista) => `${n(lista[i].media)} (${n(lista[i].menor)} a ${n(lista[i].maior)})`.padEnd(18));
+      console.log(`${p.toFixed(2).replace('.', ',').padEnd(10)} ${celulas.join(' ')}`);
+    });
+  };
+  if (CONTROLE) {
+    controle('webgpu', webgpu.variantes);
+    controle('webgl', webgl.variantes);
+  } else {
+    tabela(CORREDOR ? 'O corredor como ele roda' : 'A queda como ela roda', webgpu.solto, webgl.solto);
+  }
   if (COM_PRESO) tabela('Com o clarão preso no pico', webgpu.preso, webgl.preso);
-  const todos = [webgpu.solto, webgl.solto, webgpu.preso ?? [], webgl.preso ?? []].flat();
+  const todos = [webgpu.solto ?? [], webgl.solto ?? [], webgpu.preso ?? [], webgl.preso ?? [], webgpu.variantes ?? [], webgl.variantes ?? []].flat(2);
   if (todos.some((ponto) => ponto.menor < 110)) {
     console.log('\nAtenção: houve segundos abaixo de 110 qps. Se a janela saiu da frente, repita.');
   }

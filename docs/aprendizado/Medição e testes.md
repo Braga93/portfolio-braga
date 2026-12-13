@@ -1,0 +1,50 @@
+---
+tags:
+  - aprendizado
+  - medicao
+aliases:
+  - Testes
+  - Teste de beleza
+criado: 2026-12-13
+---
+
+# Medição e testes
+
+O projeto não tem testes automatizados de código. O que se mede é imagem, movimento e desempenho, e cada medida tem um jeito de mentir.
+
+## Qps
+
+- A régua é a [[Linha de base]]: o medidor abre um Chrome à parte em 1920 × 1080, fica 30 s em cada ponto e tira a média; cada número é a mediana de 3 rodadas.
+- Uma aba a mais muda o resultado: uma rodada com a aba do Mixamo aberta saiu uns 6% mais baixa e não valeu.
+- O modo controle mede as variantes intercaladas em cada ponto (com e sem o 3D, com e sem a luz), para separar o custo de cada peça da variação da máquina. Assim se viu que o escolhido 3D não custa nada no WebGPU e a luz custa uns 4 a 5%.
+- Comparar código de dias diferentes pede medir a versão antiga no mesmo dia, na mesma máquina.
+
+## Fluidez
+
+- A mesa do Blender lê as curvas e reprova duas partes que começam ou param juntas, pico de velocidade fora de 35% a 65% do trecho, ação sem pausa antes da próxima e laço com salto ([[receita-da-fluidez]]).
+- Para o que anda com a rolagem, `tools/medicao/fluidez.mjs` corta cada curva da coreografia em trechos e reprova também salto, quina, tranco, parada abrupta e trava. Passa antes de o Braga ver, com o gráfico junto.
+- Física sem chaves não passa pela mesa: mede-se tranco, velocidade nas pontas e penetração ([[Corpo mole e a queda dele]]).
+- Uma janela que corta uma curva no meio pode acusar um tranco que não existe. Conferir antes de corrigir.
+
+## O teste de beleza
+
+Fixado em 2026-12-12, antes dos quadros-chave das mãos, para que a régua não se ajustasse ao resultado (`material/queda/ultima-luz/q4/contexto/teste-de-beleza.md`, `tools/ultima_luz_q4_beleza.py`). Oito itens: a mão lê como mão, contraluz, agrupado e não estrela, três planos, a luz tomada aos poucos, nenhum braço cortado, frestas para os raios e parecido com o aprovado.
+
+- O render das silhuetas sai com uma cor por clone, para separar quem é quem.
+- As máscaras aprovadas foram refeitas com ele onde ele está hoje, e a sobreposição com as imagens aprovadas foi conferida antes de medir.
+- Quando um teste briga com uma imagem aprovada, os dois não se forçam: registra-se o item, mostram-se as duas opções e o Braga escolhe.
+
+## Como o número mente
+
+- **Oclusão.** Uma mão tapada por outro clone mede como bolo e parece cortada. A mão tapada passou a ser medida pela silhueta junta, que é o que se vê.
+- **O clone escondido.** Um corpo atrás dos outros, invisível, fez o item "não estrela" passar sem mudar o desenho. A medição passou a contar só o clone que se vê. Quem achou foi a imagem, não o número.
+- **A métrica que passa com a imagem errada.** A v4 das mãos passou na fluidez e era feia.
+- **A estimativa rápida.** O teste a um quarto do tamanho bate com o inteiro em uns 0,02; serve para procurar, não para aprovar.
+- **Quadro parado.** O teste de beleza mede quadros; a fluidez mede curvas. Nenhum dos dois diz se assusta. Isso é do Braga, rolando.
+
+## Regras
+
+- Olhar a imagem e escrever o que se vê antes de medir.
+- Todo número que passa vem com a imagem ao lado.
+- Limiar não muda depois de ver o resultado; medição errada se corrige com registro, e a correção vale também quando faz o quadro falhar.
+- Relatório com PASSOU, FALHOU ou NÃO TESTADO.

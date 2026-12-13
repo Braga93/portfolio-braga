@@ -14,8 +14,14 @@
 // (VERDE_CODIGO, igual em qualquer roteiro).
 //
 // As imagens vêm de public/queda (render/recursos.js):
+// - escolhido.glb: ele em 3D (A última luz, Q3): a queda por física gravada no
+//   Blender (tools/ultima_luz_q3_queda.py, tools/gerar_escolhido.mjs), 24 s de
+//   corpo mole com as abas do sobretudo, a lapela, o punho e os dedos. A
+//   rolagem escolhe o quadro, como no enxame do ensaio, e o corpo rola junto
+//   com o giro da câmera. Aceso por dentro, com a borda mais forte (LUZ_3D);
 // - escolhido.webp: os quadros dele num atlas (tools/queda_atlas.py). Só a
-//   forma: a cor é a luz dele;
+//   forma: a cor é a luz dele. É ele quando o 3D está desligado (a opção
+//   "escolhido" do ?debug) ou não carregou;
 // - claroes.webp: a máscara das silhuetas de cada clarão, um canal por clarão
 //   (tools/queda_clarao_montar.py). É a colagem da imagem que o Braga aprovou
 //   parada, antes de qualquer código;
@@ -37,7 +43,30 @@
 //    clarão que tocava ou esperava a vez é esquecido: nada toca na volta.
 
 import * as THREE from 'three/webgpu';
-import { float, floor, mod, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import {
+  cameraFar,
+  cameraNear,
+  float,
+  floor,
+  mod,
+  normalView,
+  positionView,
+  positionViewDirection,
+  texture,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  viewZToPerspectiveDepth,
+} from 'three/tsl';
+import {
+  alturaDele,
+  cabecaNaTela,
+  GRAVACAO,
+  SUBIDA_DA_CABECA,
+  suave,
+  trecho,
+} from './queda-coreografia.js';
 import { criarCamera, criarTrilho } from './trilho.js';
 import { criarParticulas } from './particulas.js';
 import { criarCidade } from '../cidade/cidade.js';
@@ -51,17 +80,12 @@ import { SECOES } from '../../data/secoes.js';
 // Braga, 2026-11-29).
 const FOV_CIDADE = 60.655;
 
-// Roteiro do escolhido, em progresso (0 a 1):
-// - até ESCOLHIDO[0], só a cidade;
-// - ele já está caindo logo além da borda da tela (nunca surge do nada) e
-//   entra por ela, freando até parar à frente da câmera em ESCOLHIDO[1]; a luz
-//   dele estoura por um instante ao chegar.
-const ESCOLHIDO = [0.1, 0.42];
-// Quanto acima ele está no começo: o bastante para ficar só um pouco além da
-// borda da tela.
-const DE_ONDE_CAI_ESCOLHIDO = 18;
-const trecho = (p, inicio, fim) => Math.min(Math.max((p - inicio) / (fim - inicio), 0), 1);
-const suave = (x) => x * x * (3 - 2 * x);
+// Roteiro do escolhido: a descida dele (chegada) e o giro dele na tela
+// (cabecaNaTela) estão em queda-coreografia.js, em funções puras, para a
+// checagem de fluidez (tools/medicao/fluidez.mjs) e o Blender usarem as mesmas.
+// A luz dele acende enquanto ele entra (LUZ_ACENDE, como quando ele parava em
+// 0,42) e estoura por um instante no fim dela.
+const LUZ_ACENDE = [0.1, 0.42];
 // Onde fica o escolhido em relação à câmera (à frente e um pouco abaixo).
 const LUGAR_ESCOLHIDO = [0, -2.5, -16];
 // As figuras e a chuva são encolhidas em volta da câmera: na tela ficam
@@ -74,8 +98,52 @@ const FUNDO_FIGURAS = -LUGAR_ESCOLHIDO[2] * ESCALA_FIGURAS;
 // As imagens das figuras: 2 m por unidade do grupo "frente", como no animatic
 // da F1 (tools/queda_animatic.py).
 const METROS_POR_UNIDADE = 2;
-// A pose dele fora dos clarões. Ainda parado: o movimento entra na F5.
+// A pose dele fora dos clarões, no atlas. Com o 3D, só sem o GLB.
 const POSE_DELE = 'desfalecido-a';
+// A gravação 3D inteira toca em GRAVACAO (queda-coreografia.js). Com reduzir
+// movimento, fica o primeiro quadro (a pose da F1).
+// O giro dele na tela (cabecaNaTela, queda-coreografia.js): entra em pé,
+// tomba de costas e, sem parar, gira 270° no sentido horário até ficar em pé de
+// novo. Para a cabeça entrar pela direita sem ele ficar de bruços, o corpo dá
+// meia volta em volta do "para cima" dele (mostra o outro lado); daí em diante
+// é só o giro no plano da tela: 270° no sentido horário levam a cabeça da
+// direita para cima, e o peito, de cima para a esquerda.
+// O eixo do corpo na gravação, dos pés para a cabeça (a cabeça vai para -x e um
+// pouco para cima, a "cabeca" da pose da F1), e para onde a cabeça aponta na
+// tela depois da meia volta (graus).
+const EIXO_DELE = new THREE.Vector3(-1, SUBIDA_DA_CABECA, 0).normalize();
+const CABECA_NA_MEIA_VOLTA = THREE.MathUtils.radToDeg(Math.atan2(EIXO_DELE.y, -EIXO_DELE.x));
+// Os blocos das paredes vão e vêm pela rua (DERIVA, cidade.js) e alguns passam
+// à mesma distância da câmera que ele: com a profundidade de verdade, cortavam
+// o corpo dele no meio da seção, como se ele entrasse nos prédios (Braga,
+// 2026-12-08). Ele fica onde está (a luz dele e o tamanho na tela não mudam),
+// mas no teste de profundidade conta como se estivesse a esta fração da
+// distância: na frente dos prédios, e o corpo dele continua escondendo a si
+// mesmo na ordem certa.
+const PERTO_DOS_PREDIOS = 0.25;
+// A luz do 3D: ele acende por dentro, com as facetas visíveis, e a borda é a
+// parte mais forte; só ela passa de 1 e vaza no brilho. Antes ele era uma cor
+// só, a 6 vezes o branco: o brilho engolia a forma e o movimento (Braga,
+// 2026-12-06). "base" e "faceta" ficam abaixo de 1; "borda" é o contorno.
+const LUZ_3D = { forca: 1.4, base: 0.12, faceta: 1.0, borda: 3.0 };
+// A direção da luz que desenha as facetas, no espaço da câmera (de cima, à
+// esquerda, de frente).
+const LUZ_FACETAS = new THREE.Vector3(-0.35, 0.8, 0.5).normalize();
+// A luz dele na cidade e na tela ("A última luz", Q2). Ele é a única luz que
+// muda na noite: uma luz pontual verde onde ele está acende as paredes em volta
+// (cidade.js, acenderLuzDele; intensidade em candela, alcance em unidades da
+// cena), e os raios saem dele na tela (o passo "raios" de pos/cadeia.js). As
+// duas acendem enquanto ele entra (LUZ_ACENDE) e somem no clarão branco. Os
+// raios crescem com o cerco, como nos quadros aprovados da Q1 (0,45, 0,65 e
+// 0,85): [progresso, força].
+const LUZ_DELE = { intensidade: 2.2, alcance: 9 };
+// (Os números da Q1 eram 0,6, 0,9 e 1,6; no site, com ele 3 vezes maior e de
+// frente no fim, 1,6 virava um cone que engolia o corpo: dois terços deles.)
+const RAIOS_DELE = [
+  [0.42, 0.4],
+  [0.65, 0.6],
+  [0.85, 1.05],
+];
 
 // Quanto a luz dele passa do branco: só o que passa de 1 vaza em bloom
 // (pos/cadeia.js).
@@ -175,6 +243,71 @@ function criarEscolhido(bitmap, dados) {
   return { malha, u, quadros };
 }
 
+// Uma curva por pontos [x, y], reta entre eles e parada fora deles.
+function curva(pontos, x) {
+  if (x <= pontos[0][0]) return pontos[0][1];
+  for (let i = 1; i < pontos.length; i += 1) {
+    const [x1, y1] = pontos[i];
+    if (x <= x1) {
+      const [x0, y0] = pontos[i - 1];
+      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+  }
+  return pontos[pontos.length - 1][1];
+}
+
+// O escolhido em 3D (tools/gerar_escolhido.mjs): as malhas com esqueleto e as
+// chaves dos dedos, todas num material só, a luz dele; um misturador com a
+// gravação (uma animação para os ossos, outra para os dedos) que a rolagem
+// leva ao instante certo. A origem é o abdômen, como a âncora do atlas, e a
+// gravação está em metros: a mesma escala das imagens (METROS_POR_UNIDADE).
+function criarEscolhido3d(modelo) {
+  if (!modelo?.scene || !modelo.animations?.length) return null;
+  const u = { cor: uniform(new THREE.Color()) };
+  // A luz dele (LUZ_3D): o fundo aceso, as facetas pela luz de cima e a borda
+  // (onde a superfície se vira de lado para a câmera) bem mais forte.
+  const virada = normalView.dot(positionViewDirection).abs();
+  const borda = float(1).sub(virada).pow(2);
+  const faceta = normalView.dot(vec3(...LUZ_FACETAS.toArray())).max(0);
+  const material = new THREE.MeshBasicNodeMaterial();
+  material.depthNode = viewZToPerspectiveDepth(positionView.z.mul(PERTO_DOS_PREDIOS), cameraNear, cameraFar);
+  material.colorNode = u.cor.mul(float(LUZ_3D.base).add(faceta.mul(LUZ_3D.faceta)).add(borda.mul(LUZ_3D.borda)));
+  const gravacao = modelo.scene;
+  gravacao.traverse((objeto) => {
+    if (!objeto.isMesh) return;
+    objeto.material = material;
+    // A caixa de um corpo com esqueleto é a da pose de descanso: não serve.
+    objeto.frustumCulled = false;
+    objeto.renderOrder = 22;
+  });
+  // O grupo leva a escala e o giro na tela; dentro dele, o corpo dá a meia
+  // volta em volta do abdômen (a origem da gravação).
+  const corpo = new THREE.Group();
+  corpo.add(gravacao);
+  // A meia volta em volta do "para cima" dele (cabecaNaTela): deitado de costas,
+  // de perfil, com a cabeça para o outro lado.
+  corpo.rotation.y = Math.PI;
+  const grupo = new THREE.Group();
+  grupo.add(corpo);
+  grupo.scale.setScalar(1 / METROS_POR_UNIDADE);
+  const misturador = new THREE.AnimationMixer(gravacao);
+  modelo.animations.forEach((clipe) => misturador.clipAction(clipe).play());
+  const { segundos = 24 } = gravacao.userData.escolhido ?? {};
+  return {
+    grupo,
+    u,
+    // Leva a gravação ao instante t (em segundos, sem passar do último quadro).
+    irPara(t) {
+      misturador.setTime(Math.min(Math.max(t, 0), segundos - 0.001));
+    },
+    // Gira o corpo "angulo" radianos no plano da tela, em volta do abdômen.
+    virar(angulo) {
+      grupo.rotation.z = angulo;
+    },
+    segundos,
+  };
+}
+
 // As silhuetas dos clarões: um plano preto com a máscara de cada clarão num
 // canal de claroes.webp (tools/queda_clarao_montar.py). A colagem foi feita na
 // tela, com as figuras já giradas: aqui o plano desfaz esse giro, porque o
@@ -264,16 +397,30 @@ export function criarQueda({ recursos = {} } = {}) {
   chuva.malha.renderOrder = 20;
   frente.add(chuva.malha);
 
+  // Ele e as silhuetas presas a ele, num grupo que fica onde ele está: o
+  // tamanho dele na tela (a opção "tamanho" do ?debug) cresce em volta dele, e
+  // as silhuetas crescem junto, para o clarão continuar sendo a imagem aprovada.
+  const figura = new THREE.Group();
+  frente.add(figura);
+
   const dados = recursos['queda-quadros'];
   const silhuetas =
     recursos['queda-claroes'] && dados?.claroes ? criarSilhuetas(recursos['queda-claroes'], dados.claroes) : null;
-  if (silhuetas) frente.add(silhuetas.grupo);
+  if (silhuetas) {
+    silhuetas.grupo.position.set(0, 0, 0);
+    figura.add(silhuetas.grupo);
+  }
 
   // O escolhido acende: é a única luz verde da cena.
   const corEscolhido = new THREE.Color(VERDE_CODIGO);
   const escolhido =
     recursos['queda-escolhido'] && dados?.escolhido ? criarEscolhido(recursos['queda-escolhido'], dados.escolhido) : null;
-  if (escolhido) frente.add(escolhido.malha);
+  if (escolhido) {
+    escolhido.malha.position.set(0, 0, 0);
+    figura.add(escolhido.malha);
+  }
+  const escolhido3d = criarEscolhido3d(recursos['queda-escolhido-3d']);
+  if (escolhido3d) figura.add(escolhido3d.grupo);
   // O quadro dele fora dos clarões e no pico de cada um (sem a pose no atlas,
   // ele fica como está).
   const quadroDele = escolhido?.quadros[POSE_DELE] ?? 0;
@@ -300,14 +447,30 @@ export function criarQueda({ recursos = {} } = {}) {
   const corPico = new THREE.Color();
   let tons = null;
 
+  // A luz dele para a fila do pós (os raios, pos/cadeia.js): força e onde ele
+  // está na tela, em uv (y para baixo).
+  const luzNaTela = { forca: 0, x: 0.5, y: 0.5 };
+  const ondeEle = new THREE.Vector3();
+  const naTela = new THREE.Vector3();
+
   // O que a fila do pós precisa para os dois tons (pos/cadeia.js,
   // ajustarClarao): a força deste quadro e as duas cores da paleta.
   const clarao = { forca: 0, sombra: new THREE.Color(), pico: new THREE.Color() };
   // Opções de teste (painel ?debug): "preso" segura o clarão no pico, para a
   // captura sair igual em toda rodada.
-  const opcoes = { clarao: 'solto' };
+  // "escolhido" troca a peça dele: '3d' (a gravação) ou 'atlas' (só o atlas,
+  // como antes, com a pose da imagem no pico dos clarões). "tamanho" é quantas
+  // vezes maior ele fica na tela (com as silhuetas): 1 era o tamanho da F1, e
+  // ficava pequeno demais (Braga, 2026-12-06); a 3, o brilho e a fita do
+  // passo de TV já não apagam os braços, as pernas e o sobretudo.
+  // "luz": a luz dele na cidade e os raios (Q2), para comparar ligada e
+  // desligada, também nos qps.
+  const opcoes = { clarao: 'solto', escolhido: '3d', tamanho: '3', luz: 'ligada' };
   function ajustar(novas = {}) {
     if (novas.clarao === 'solto' || novas.clarao === 'preso') opcoes.clarao = novas.clarao;
+    if (novas.luz === 'ligada' || novas.luz === 'desligada') opcoes.luz = novas.luz;
+    if (novas.escolhido === '3d' || novas.escolhido === 'atlas') opcoes.escolhido = novas.escolhido;
+    if (Number(novas.tamanho) > 0) opcoes.tamanho = String(novas.tamanho);
   }
   // Para o painel ?debug: quantos golpes caíram no último segundo, o máximo
   // que esse número já alcançou e a força do clarão marcado agora (com 0 não
@@ -487,7 +650,12 @@ export function criarQueda({ recursos = {} } = {}) {
   function atualizar(segundos, progresso, estado, transicao = {}) {
     const reduzir = estado.reduzirMovimento;
     const viagem = progresso - antesDaSecao(transicao.entrada);
-    const { noite = 0, giro = 0 } = cidade ? cidade.atualizar(viagem, segundos, camera, reduzir, FUNDO_FIGURAS) : {};
+    const {
+      noite = 0,
+      giro = 0,
+      giroCamera = giro,
+      caminho = progresso,
+    } = cidade ? cidade.atualizar(viagem, segundos, camera, reduzir, FUNDO_FIGURAS) : {};
 
     // As figuras acompanham a câmera; o giro delas vem da cidade (o da câmera
     // menos o que a rua torce onde elas estão).
@@ -501,13 +669,41 @@ export function criarQueda({ recursos = {} } = {}) {
     clarao.forca = toque.forca;
     medidas.forca = toque.forca;
 
-    // O escolhido cai de fora da borda: rápido ao entrar, freando ao chegar.
-    // A luz dele estoura quando chega. No pico de um clarão, a pose da imagem.
-    const chegada = 1 - (1 - trecho(progresso, ESCOLHIDO[0], ESCOLHIDO[1])) ** 2;
-    const ly = LUGAR_ESCOLHIDO[1] + DE_ONDE_CAI_ESCOLHIDO * (1 - chegada);
-    const estouro = Math.sin(Math.PI * trecho(progresso, ESCOLHIDO[1] - 0.03, ESCOLHIDO[1] + 0.07));
+    // O escolhido cai reto de fora da borda, freando devagar até parar. A luz
+    // dele acende enquanto ele entra e estoura no fim de LUZ_ACENDE. No pico de
+    // um clarão, a pose da imagem.
+    // (alturaDele: a descida e, no fim, o meio da tela.)
+    const ly = LUGAR_ESCOLHIDO[1] + alturaDele(progresso);
+    const acendeu = 1 - (1 - trecho(progresso, LUZ_ACENDE[0], LUZ_ACENDE[1])) ** 2;
+    const estouro = Math.sin(Math.PI * trecho(progresso, LUZ_ACENDE[1] - 0.03, LUZ_ACENDE[1] + 0.07));
+    figura.position.set(lx, ly, lz);
+    figura.scale.setScalar(Number(opcoes.tamanho) || 1);
+
+    // A luz dele: onde ele está no mundo (o grupo da frente segue a câmera) e
+    // na tela; acende enquanto ele entra e some no clarão branco.
+    frente.updateMatrixWorld();
+    figura.getWorldPosition(ondeEle);
+    const acesa = opcoes.luz === 'ligada' ? acendeu * (1 - toque.forca) : 0;
+    if (cidade) cidade.acenderLuzDele(ondeEle, corEscolhido, LUZ_DELE.intensidade * acesa, LUZ_DELE.alcance);
+    naTela.copy(ondeEle).project(camera);
+    const naFrente = naTela.z < 1;
+    luzNaTela.x = (naTela.x + 1) / 2;
+    luzNaTela.y = (1 - naTela.y) / 2;
+    luzNaTela.forca = naFrente ? acesa * curva(RAIOS_DELE, progresso) : 0;
+    // Com o 3D, o atlas não aparece: rolado e maior, ele não casaria com a pose
+    // de lado do atlas no pico do clarão (o clarão é refeito quando as mãos
+    // chegarem, na Q5 de "A última luz").
+    const em3d = escolhido3d && opcoes.escolhido === '3d';
+    if (escolhido3d) {
+      escolhido3d.grupo.visible = em3d;
+      escolhido3d.irPara(reduzir ? 0 : escolhido3d.segundos * trecho(progresso, GRAVACAO[0], GRAVACAO[1]));
+      // O tombo e o giro dele (cabecaNaTela). O grupo da frente já gira "giro"
+      // com a rua: o dele desconta isso, para a cabeça apontar onde a tela pede.
+      escolhido3d.virar(THREE.MathUtils.degToRad(cabecaNaTela(caminho) - CABECA_NA_MEIA_VOLTA) - giro);
+      escolhido3d.u.cor.value.copy(corEscolhido).multiplyScalar(LUZ_3D.forca * (1 + 1.5 * estouro));
+    }
     if (escolhido) {
-      escolhido.malha.position.set(lx, ly, lz);
+      escolhido.malha.visible = !em3d;
       escolhido.u.quadro.value = toque.pose ? quadrosNoClarao[toque.clarao] : quadroDele;
       escolhido.u.cor.value.copy(corEscolhido).multiplyScalar(FORCA_ESCOLHIDO * (1 + 1.5 * estouro));
     }
@@ -517,11 +713,15 @@ export function criarQueda({ recursos = {} } = {}) {
       silhuetas.grupo.visible = toque.forca > 0 || !aquecido;
       aquecido = true;
       if (toque.forca > 0) silhuetas.mostrar(CLAROES[toque.clarao].mascara);
-      silhuetas.grupo.position.set(lx, ly, lz);
       silhuetas.u.forca.value = suave(trecho(toque.forca, 0, SILHUETAS_INTEIRAS));
     }
 
     chuva.centro.set(lx, LUGAR_ESCOLHIDO[1], lz + 11);
+    // A chuva gira com a câmera inteira, não com a rua onde ele está: o grupo
+    // da frente gira "giro" (o da câmera menos a torção da rua), e a chuva
+    // soma de volta a torção. Com os 90° da câmera, ela termina caindo da
+    // esquerda para a direita (Braga, 2026-12-08; giroDaCamera).
+    chuva.malha.rotation.z = giroCamera - giro;
     chuva.atualizar(segundos, reduzir);
 
     // O céu e a névoa do original, indo para a noite, e a luz dos relâmpagos:
@@ -546,5 +746,5 @@ export function criarQueda({ recursos = {} } = {}) {
     clarao.pico.set(cores.pico);
   }
 
-  return { cena, camera, posicionar, atualizar, pintar, ajustar, opcoes, medidas, clarao };
+  return { cena, camera, posicionar, atualizar, pintar, ajustar, opcoes, medidas, clarao, luz: luzNaTela };
 }

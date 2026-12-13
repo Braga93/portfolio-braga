@@ -26,6 +26,39 @@ const OPCOES_CENAS = [
       ['preso', 'preso no pico'],
     ],
   },
+  {
+    // A peça dele na queda (A última luz, Q3): a gravação 3D ou o atlas de antes.
+    cena: 'queda',
+    chave: 'escolhido',
+    rotulo: 'escolhido',
+    valores: [
+      ['3d', '3D'],
+      ['atlas', 'atlas'],
+    ],
+  },
+  {
+    // A luz dele na cidade e os raios (A última luz, Q2), para comparar.
+    cena: 'queda',
+    chave: 'luz',
+    rotulo: 'luz dele',
+    valores: [
+      ['ligada', 'ligada'],
+      ['desligada', 'desligada'],
+    ],
+  },
+  {
+    // O tamanho dele na tela (com as silhuetas do clarão): a escolha da Q3.
+    cena: 'queda',
+    chave: 'tamanho',
+    rotulo: 'tamanho',
+    valores: [
+      ['2', '2×'],
+      ['2.5', '2,5×'],
+      ['3', '3×'],
+      ['3.5', '3,5×'],
+      ['4', '4×'],
+    ],
+  },
 ];
 
 export const debugAtivo = new URLSearchParams(window.location.search).has('debug');
@@ -47,6 +80,8 @@ let estadoPos = {};
 let botoesCores = [];
 // Botões das opções das cenas: [{ cena, chave, valor, botao }].
 let botoesOpcoes = [];
+// A revisão da Q1 de "A última luz" (revisao-q1.js), só no npm run dev.
+let revisaoQ1 = null;
 
 const CHAVE_CORES = 'debug-cores';
 const CHAVE_OPCOES = 'debug-opcoes';
@@ -240,10 +275,18 @@ export function criarPainelDebug({
   );
   // Dentro de #depuracao, que fica igual na troca de página (Base.astro).
   (document.getElementById('depuracao') ?? document.body).append(painel);
+  // A revisão da Q1 de "A última luz": os quadros parados por cima do site e as
+  // quatro perguntas. Só no npm run dev: fora dele, o módulo e os PNG não entram no build.
+  if (import.meta.env.DEV) {
+    import('./revisao-q1.js').then(({ criarRevisaoQ1 }) => {
+      revisaoQ1 = criarRevisaoQ1({ painel, nomes, irPara });
+    });
+  }
 }
 
 export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {}, opcoes = {}, medidas = {} }) {
   if (!painel) return;
+  revisaoQ1?.atualizar(estado);
 
   const { scroll: s, ponteiro: p } = estado;
   const transicoes = s.transicoes ?? [];

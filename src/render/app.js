@@ -235,8 +235,9 @@ async function iniciar({
 
   // Progresso de 0 a 1 para a barra do preloader (a página só desenha).
   const avisarCarga = (fracao) => self.postMessage({ tipo: 'carga', progresso: fracao });
-  // Os arquivos que só os ensaios usam ficam fora da carga sem ?ensaio.
-  const lista = RECURSOS.filter((recurso) => ensaio || !recurso.soEnsaio);
+  // Os arquivos que só os ensaios usam ficam fora da carga sem ?ensaio; os que
+  // só servem para comparar no painel, fora sem ?debug.
+  const lista = RECURSOS.filter((recurso) => (ensaio || !recurso.soEnsaio) && (debug || !recurso.soDebug));
   const recursos = await carregarRecursos(lista, {
     renderer,
     lento,

@@ -56,3 +56,5 @@ Um script lê as curvas do movimento (a ação no Blender ou o clipe exportado),
 4. Um laço com salto de velocidade na emenda (a velocidade no fim tem de ser igual à do começo).
 
 O relatório traz o gráfico e a lista do que reprovou. Corrigir curvas é permitido só para passar nesses quatro itens, até 3 rodadas; ajustar curva fora disso continua proibido ([[Tentativas]]).
+
+**O que anda com a rolagem** (o tombo, o giro e a descida do escolhido na queda, 2026-12-08): a mesma régua, medida na rolagem em vez do tempo, está em `tools/medicao/fluidez.mjs`. Ela corta cada curva de `src/render/scenes/queda-coreografia.js` em trechos e reprova o pico fora de 35% a 65%, o trecho que começa ou termina rápido, salto, quina, tranco, parada abrupta e trava (pausa longa entre duas ações). Passa antes de o Braga ver, com o gráfico junto. Nasceu de uma falha: o tombo de 2026-12-07 acelerava até deitar e parava de uma vez, e o Braga viu a parada antes da mesa.
