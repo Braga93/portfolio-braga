@@ -345,6 +345,8 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
       cadeia.ajustarClarao(a.clarao ?? null);
       // A luz da cena na tela (só a queda tem: a dele): os raios.
       cadeia.ajustarLuz(a.luz ?? null);
+      // As silhuetas da cena na tela (só a queda tem): o recorte delas.
+      cadeia.ajustarRecorte(a.recorte?.ligado ?? false);
       cadeia.ajustarTV(segundos, estado.reduzirMovimento, { estatica, carrossel: 1 - Math.min(aberto, 1), dt });
 
       if (t <= 0) {

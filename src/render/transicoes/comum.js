@@ -37,9 +37,15 @@ export function meiaDiagonal(aspecto) {
   return Math.hypot(aspecto / 2, 0.5);
 }
 
-// Quadro de tela cheia que só desenha cor, sem profundidade.
-export function criarQuadro(colorNode) {
+// Quadro de tela cheia que só desenha cor, sem profundidade. Com "comAlfa", o
+// alfa do nó vai para o destino como está (um material opaco grava sempre 1):
+// a fila do pós leva nele o recorte das silhuetas da queda (pos/cadeia.js).
+export function criarQuadro(colorNode, { comAlfa = false } = {}) {
   const material = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+  if (comAlfa) {
+    material.transparent = true;
+    material.blending = THREE.NoBlending;
+  }
   material.colorNode = colorNode;
   return new THREE.QuadMesh(material);
 }

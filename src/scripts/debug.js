@@ -47,6 +47,18 @@ const OPCOES_CENAS = [
     ],
   },
   {
+    // O tom da queda (docs/queda/Plano da sessão 4.md, E1): no escuro, só com
+    // a luz dele (o padrão desde 2026-12-13), ou a cidade como era antes, para
+    // comparar e medir.
+    cena: 'queda',
+    chave: 'tom',
+    rotulo: 'tom',
+    valores: [
+      ['novo', 'novo (escuro)'],
+      ['antigo', 'antigo'],
+    ],
+  },
+  {
     // O tamanho dele na tela (com as silhuetas do clarão): a escolha da Q3.
     cena: 'queda',
     chave: 'tamanho',

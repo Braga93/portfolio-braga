@@ -33,7 +33,10 @@ import {
   vec3,
   uniform,
   positionLocal,
+  positionView,
   normalLocal,
+  normalView,
+  materialColor,
   attribute,
   mx_noise_float,
   smoothstep,
@@ -71,6 +74,11 @@ const DERIVA = 13.18;
 const NEVOA = { inicio: 45, fim: 340 };
 const TORCAO = { quanto: -Math.PI, fundo: 430, de: 0.24, ate: 1 };
 const NOITE = [0.2, 0.68];
+// O tom novo da queda (docs/queda/Plano da sessão 4.md, E1), nosso: a cidade
+// vai para o escuro e só a luz do escolhido age nela. A noite fecha antes (em
+// 0,45 a de cima ainda está pela metade, e o fundo da rua é claro). O resto do
+// tom vem de quem chama (ajustarTom).
+const TOM = { noite: [0.14, 0.42], teto: 1.25 };
 // Nosso (F0b, docs/queda/Plano da queda.md): no original o avanço, o giro e o
 // portal começam em 0,45 da viagem. Aqui a câmera só cai, em reta, até FINAL;
 // dali até 1 acontece tudo isso, nas proporções de lá (noFim leva um ponto do
@@ -259,7 +267,10 @@ function tingir(original, tom, saida = new THREE.Color()) {
   return saida.multiplyScalar(alvo / Math.max(claridade(tom), 1e-6));
 }
 
-export function criarCidade(modelo) {
+// "tomNovo": a cidade já abre com o material do tom novo (TOM), para o shader
+// dele ficar pronto antes do primeiro quadro; quem chama troca depois por
+// ajustarTom.
+export function criarCidade(modelo, { tomNovo = false } = {}) {
   const grupo = new THREE.Group();
   grupo.matrixAutoUpdate = false;
   const malhaOriginal = modelo?.scene?.getObjectByProperty('isMesh', true);
@@ -352,13 +363,76 @@ export function criarCidade(modelo) {
     return corJanela.mul(piscar).mul(regiao.x.mul(regiao.y)).mul(vidro).mul(mix(0.4 * 0.675, acesa.mul(forca), nitido));
   })();
 
+  // O tom novo (TOM): "resto" é quanto sobra do sol e do ambiente (1 = a noite
+  // de sempre); a luz do escolhido é difusa, sem reflexo, calculada aqui a
+  // partir de onde ele está na vista da câmera. A luz pontual (luzDele, abaixo) refletia
+  // nas fachadas lisas, e o brilho estourava o reflexo num ponto branco que
+  // disputava com ele. A força cai com 1/(1+(d/raio)²) até o alcance; a face de lado ainda
+  // pega um resto de luz (meio Lambert ao quadrado), e o fundo entre os blocos
+  // fica escuro (a luz de contato).
+  const tom = {
+    resto: uniform(1),
+    posicao: uniform(new THREE.Vector3()),
+    cor: uniform(new THREE.Color()),
+    forca: uniform(0),
+    // 1/raio² e 1/alcance²: as divisões ficam fora do shader.
+    raioInverso2: uniform(1),
+    alcanceInverso2: uniform(0.01),
+    janelas: uniform(1),
+    // A luz pintada: onde ele está na tela (uv, y para baixo), a força, e a
+    // escala que leva o uv a raios da luz (a proporção da tela sobre o raio em
+    // x, 1 sobre o raio em y; o raio em alturas de tela).
+    centro: uniform(new THREE.Vector2(0.5, 0.5)),
+    pintada: uniform(0),
+    escalaNaTela: uniform(new THREE.Vector2(1, 1)),
+  };
+  // A conta é feita na vista da câmera, com a posição e a normal que o material
+  // já tem para a névoa e as luzes (positionView e normalView). Medido na E1,
+  // por eliminação, em WebGPU: a cidade tem milhões de triângulos pequenos, e
+  // cada dado a mais passado do vértice para a fachada custa caro. Com a
+  // posição no mundo (positionWorld), a cidade perdia 9% dos qps; com posição
+  // e normal próprias, 14%; assim, com o que já existe, o custo some.
+  const pintura = materialColor.rgb;
+  const luzDifusa = (() => {
+    const ate = tom.posicao.sub(positionView);
+    const d2 = ate.dot(ate).max(1e-6);
+    const meio = normalView.dot(ate).mul(d2.inverseSqrt()).mul(0.5).add(0.5);
+    // Além de "alcance" a luz não chega: sem o corte, a cauda de 1/d² ainda
+    // acendia as fachadas das bordas da tela, e o escuro não fechava.
+    const x = d2.mul(tom.alcanceInverso2);
+    const corte = x.mul(x).oneMinus().saturate();
+    const queda = corte.mul(corte).div(d2.mul(tom.raioInverso2).add(1));
+    return tom.forca.mul(meio.mul(meio)).mul(queda);
+  })();
+  // A luz pintada: cai com a distância a ele na tela, não no mundo. A luz
+  // difusa não alcança as paredes que ele, na prática, não toca; nas pranchas
+  // aprovadas, o claro atrás das mãos pretas foi pintado assim, na tela.
+  const luzPintada = (() => {
+    const ate = screenUV.sub(tom.centro).mul(tom.escalaNaTela);
+    // 1/(1 + d²) elevado a 1,5: só com 1/(1 + d²) a cauda ainda clareava as bordas.
+    const q = float(1).div(ate.dot(ate).add(1));
+    return tom.pintada.mul(q).mul(q.sqrt());
+  })();
+  // Com teto: uma fachada colada nele somava as duas luzes, passava muito do
+  // branco, e o passo de cor a desbotava num ponto branco.
+  const luzDoEscolhido = pintura.mul(tom.cor).mul(luzDifusa.add(luzPintada).min(TOM.teto).mul(contato));
+
+  // Dois materiais, um por tom: o de sempre fica igual ao que era (com as
+  // contas do tom novo no mesmo material, a cidade ficava uns 8% mais lenta
+  // mesmo com o tom antigo, medido na E1), e o do tom novo dispensa a luz
+  // pontual. A troca é em ajustarTom.
   const material = new THREE.MeshStandardNodeMaterial();
   material.copy(original);
   material.positionNode = posicao;
   material.emissiveNode = janelas;
   material.aoNode = contato;
+  const materialDoTom = new THREE.MeshStandardNodeMaterial();
+  materialDoTom.copy(original);
+  materialDoTom.positionNode = posicao;
+  materialDoTom.emissiveNode = janelas.mul(tom.janelas).add(luzDoEscolhido);
+  materialDoTom.aoNode = contato;
 
-  const copias = new THREE.InstancedMesh(geometria, material, total);
+  const copias = new THREE.InstancedMesh(geometria, tomNovo ? materialDoTom : material, total);
   copias.frustumCulled = false;
   grupo.add(copias);
 
@@ -375,8 +449,10 @@ export function criarCidade(modelo) {
   const luzDele = new THREE.PointLight('#ffffff', 0, 0, 1);
   luzDele.matrixAutoUpdate = false;
   // Só essas três acendem os prédios; a noite fica escura como lá, e ele é a
-  // única luz que muda nela.
+  // única luz que muda nela. No tom novo, a luz dele é a difusa e a pintada
+  // (luzDoEscolhido), sem a pontual.
   material.lightsNode = lights([sol, ambiente, luzDele]);
+  materialDoTom.lightsNode = lights([sol, ambiente]);
 
   const quadroFinal = new THREE.Matrix4();
   const meiaAlturaFinal = quadroDoPortal(PORTAL.fim, quadroFinal);
@@ -418,7 +494,7 @@ export function criarCidade(modelo) {
     // despertar continua.
     densidadePortal.value = 0.12 + (DENSIDADE_DO_PORTAL - 0.12) * degrau(v, PORTAL.abre[0], PORTAL.fim);
   }
-  const estado = { viagem: 0, camera: 0, antes: null };
+  const estado = { viagem: 0, camera: 0, antes: null, tom: tomNovo };
   const tela = new THREE.Frustum();
   const vista = new THREE.Matrix4();
   const centro = new THREE.Vector3();
@@ -474,7 +550,7 @@ export function criarCidade(modelo) {
     if (Math.abs(v - estado.camera) < 0.001) estado.camera = v;
     viagem.value = v;
     relogio.value += reduzirMovimento ? 0 : dt;
-    noite.value = degrau(v, ...NOITE);
+    noite.value = degrau(v, ...(estado.tom ? TOM.noite : NOITE));
     deslizeRua.value = deslize(v) * AVANCO.distancia;
     const cobre = COM_FIM ? avancoQueCobre(meiaAlturaFinal, quadroFinal, angulo, camera) : 0;
     matrizDoMovimento(estado.camera, angulo, grupo.matrix, cobre);
@@ -484,9 +560,12 @@ export function criarCidade(modelo) {
     grupo.updateMatrixWorld(true);
     camera.updateMatrixWorld();
     escolherVisiveis(camera);
-    // O sol e o ambiente vão para a noite.
-    sol.intensity = 0.4 + (0.46 - 0.4) * noite.value;
-    ambiente.intensity = 0.88 * Math.PI + (0.51 - 0.88 * Math.PI) * noite.value;
+    // O sol e o ambiente vão para a noite e, com o tom novo, para o escuro. O
+    // sol apaga de todo antes do ambiente (com 0,1 de resto já é zero): mesmo
+    // fraco, o reflexo dele numa vidraça lisa é um ponto que estoura em branco
+    // e disputa com o escolhido (o "ponto branco" da linha de base).
+    sol.intensity = (0.4 + (0.46 - 0.4) * noite.value) * Math.max(0, (tom.resto.value - 0.1) / 0.9);
+    ambiente.intensity = (0.88 * Math.PI + (0.51 - 0.88 * Math.PI) * noite.value) * tom.resto.value;
     const giroCamera = giroEm(estado.camera, angulo);
     const giro = giroCamera - torcaoEm(fundoDasFiguras / OLHO.escala, estado.camera);
     // "caminho": o progresso da câmera, com o amortecimento dela, para quem
@@ -522,6 +601,32 @@ export function criarCidade(modelo) {
     luzDele.distance = alcance;
   }
 
+  // O tom novo deste quadro (scenes/queda.js), ou null para o de sempre:
+  // { resto, janelas, posicao, cor, forca, raio, alcance, naTela, aspecto,
+  // pintada, raioNaTela }: quanto sobra do sol e do ambiente e quanto sobra das
+  // janelas acesas (1 = como sempre); a luz difusa (a posição dele na vista da
+  // câmera, a cor em luz linear, a força, e o raio e o alcance em unidades da
+  // cena); e a
+  // luz pintada (onde ele está na tela, { x, y } em uv com y para baixo, a
+  // proporção da tela, a força e o raio em alturas de tela). Vale a partir do
+  // quadro seguinte.
+  function ajustarTom(novo) {
+    estado.tom = Boolean(novo);
+    const materialDaVez = novo ? materialDoTom : material;
+    if (copias.material !== materialDaVez) copias.material = materialDaVez;
+    tom.resto.value = novo ? novo.resto : 1;
+    tom.janelas.value = novo ? novo.janelas : 1;
+    tom.forca.value = novo ? novo.forca : 0;
+    tom.pintada.value = novo ? novo.pintada : 0;
+    if (!novo) return;
+    tom.centro.value.set(novo.naTela.x, novo.naTela.y);
+    tom.escalaNaTela.value.set(novo.aspecto / novo.raioNaTela, 1 / novo.raioNaTela);
+    tom.posicao.value.copy(novo.posicao);
+    tom.cor.value.copy(novo.cor);
+    tom.raioInverso2.value = 1 / (novo.raio * novo.raio);
+    tom.alcanceInverso2.value = 1 / (novo.alcance * novo.alcance);
+  }
+
   return {
     grupo,
     atualizar,
@@ -530,5 +635,6 @@ export function criarCidade(modelo) {
     nevoa: { perto: NEVOA.inicio * OLHO.escala, longe: NEVOA.fim * OLHO.escala },
     noite,
     acenderLuzDele,
+    ajustarTom,
   };
 }

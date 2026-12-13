@@ -18,6 +18,7 @@
 //   node tools/medicao/qps-queda.mjs 30 preso   também com o clarão preso (uns 11 minutos)
 //   node tools/medicao/qps-queda.mjs 30 corredor   o corredor (uns 3 minutos)
 //   node tools/medicao/qps-queda.mjs 30 controle   3D, atlas e sem luz (uns 15 minutos)
+//   node tools/medicao/qps-queda.mjs 30 tom        tom antigo e tom novo (uns 12 minutos)
 //
 // A janela que abre tem de ficar na frente, e a máquina parada, até o fim. Com
 // outra janela na frente a leitura trava perto de 92 qps, e usar a máquina
@@ -34,17 +35,35 @@ const SITE = process.env.SITE ?? 'http://localhost:4321/';
 const PORTA = 9333;
 const SEGUNDOS = Number(process.argv[2] ?? 30);
 const CORREDOR = process.argv.includes('corredor');
-const CONTROLE = !CORREDOR && process.argv.includes('controle');
+// "tom": como "controle", mas trocando o tom da queda (antigo e novo; Plano da
+// sessão 4, E1), com um ponto a mais, 0,65, onde o tom novo mostra as
+// silhuetas paradas e liga o recorte delas.
+const TOM = !CORREDOR && process.argv.includes('tom');
+const CONTROLE = !CORREDOR && (TOM || process.argv.includes('controle'));
 const COM_PRESO = !CORREDOR && !CONTROLE && process.argv.includes('preso');
-// As opções do painel em "controle"; a primeira é como a queda roda.
-const VARIANTES = [
-  { nome: '3d', escolhido: '3d', luz: 'ligada' },
-  { nome: 'atlas', escolhido: 'atlas', luz: 'ligada' },
-  { nome: 'sem luz', escolhido: '3d', luz: 'desligada' },
-];
+// As opções do painel em "controle" e em "tom"; a primeira é como a queda roda.
+const VARIANTES = TOM
+  ? [
+      { nome: 'tom novo', opcoes: { tom: 'novo' } },
+      { nome: 'tom antigo', opcoes: { tom: 'antigo' } },
+    ]
+  : [
+      { nome: '3d', opcoes: { escolhido: '3d', luz: 'ligada' } },
+      { nome: 'atlas', opcoes: { escolhido: 'atlas', luz: 'ligada' } },
+      { nome: 'sem luz', opcoes: { escolhido: '3d', luz: 'desligada' } },
+    ];
 const CENA = CORREDOR ? 'corredor' : 'queda';
 const SECAO = CORREDOR ? 2 : 3;
-const PONTOS = CORREDOR ? [0.254, 0.762] : [0.2, 0.5, 0.8, 0.95];
+// Para um teste curto, entre duas mudanças de código: PONTOS=0.5,0.8 lê só
+// esses pontos e MODOS=webgpu lê só esse modo. Não vale como linha de base.
+const PONTOS = process.env.PONTOS
+  ? process.env.PONTOS.split(',').map(Number)
+  : CORREDOR
+    ? [0.254, 0.762]
+    : TOM
+      ? [0.2, 0.5, 0.65, 0.8, 0.95]
+      : [0.2, 0.5, 0.8, 0.95];
+const MODOS = (process.env.MODOS ?? 'webgpu,webgl').split(',');
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -142,15 +161,14 @@ async function lerVariantes({ avaliar }, modo) {
   for (const [i, p] of PONTOS.entries()) {
     for (let k = 0; k < VARIANTES.length; k += 1) {
       const v = (i + k) % VARIANTES.length;
-      const { escolhido, luz } = VARIANTES[v];
-      await avaliar(`__medicao.opcao('queda', { clarao: 'solto', escolhido: '${escolhido}', luz: '${luz}' })`, 5000);
+      await avaliar(`__medicao.opcao('queda', ${JSON.stringify({ clarao: 'solto', ...VARIANTES[v].opcoes })})`, 5000);
       const ponto = await avaliar(lerPonto(p), (SEGUNDOS + 30) * 1000);
       if (ponto.backend !== modo) throw new Error(`pedi ${modo} e o painel mostra ${ponto.backend}`);
       if (ponto.naTela !== `na tela ${CENA}`) throw new Error(`a cena na tela não é a ${CENA}: ${ponto.naTela}`);
       porVariante[v][i] = ponto;
     }
   }
-  await avaliar(`__medicao.opcao('queda', { escolhido: '3d', luz: 'ligada' })`, 5000);
+  await avaliar(`__medicao.opcao('queda', ${JSON.stringify(VARIANTES[0].opcoes)})`, 5000);
   return porVariante;
 }
 
@@ -196,8 +214,8 @@ try {
   await navegador.enviar('Page.enable');
   await navegador.enviar('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   console.log(`Deixe a janela do Chrome na frente e não mexa: ${SEGUNDOS} s por ponto.`);
-  const webgpu = await medir(navegador, 'webgpu');
-  const webgl = await medir(navegador, 'webgl');
+  const webgpu = MODOS.includes('webgpu') ? await medir(navegador, 'webgpu') : {};
+  const webgl = MODOS.includes('webgl') ? await medir(navegador, 'webgl') : {};
   const n = (valor) => String(Math.round(valor)).padStart(3);
   const tabela = (titulo, gpu, gl) => {
     console.log(`\n${titulo}\nprogresso  webgpu (menor a maior)   webgl (menor a maior)`);
@@ -215,10 +233,12 @@ try {
     });
   };
   if (CONTROLE) {
-    controle('webgpu', webgpu.variantes);
-    controle('webgl', webgl.variantes);
-  } else {
+    if (webgpu.variantes) controle('webgpu', webgpu.variantes);
+    if (webgl.variantes) controle('webgl', webgl.variantes);
+  } else if (webgpu.solto && webgl.solto) {
     tabela(CORREDOR ? 'O corredor como ele roda' : 'A queda como ela roda', webgpu.solto, webgl.solto);
+  } else {
+    console.log('MODOS com um modo só vale com "controle" ou "tom".');
   }
   if (COM_PRESO) tabela('Com o clarão preso no pico', webgpu.preso, webgl.preso);
   const todos = [webgpu.solto ?? [], webgl.solto ?? [], webgpu.preso ?? [], webgl.preso ?? [], webgpu.variantes ?? [], webgl.variantes ?? []].flat(2);

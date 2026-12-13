@@ -43,6 +43,9 @@ export const RECURSOS = [
   { nome: 'queda-escolhido', url: noSite('/queda/escolhido.webp'), tipo: 'imagem' },
   { nome: 'queda-escolhido-3d', url: noSite('/queda/escolhido.glb'), tipo: 'gltf' },
   { nome: 'queda-claroes', url: noSite('/queda/claroes.webp'), tipo: 'imagem' },
+  // As silhuetas paradas das três pranchas da Q1, um canal por prancha, só para
+  // julgar o tom novo da queda (tools/queda_tom_mascaras.py; Plano da sessão 4, E1).
+  { nome: 'queda-tom', url: noSite('/queda/tom.webp'), tipo: 'imagem' },
   { nome: 'queda-quadros', url: noSite('/queda/quadros.json'), tipo: 'json' },
   { nome: 'enxame', url: noSite('/queda/enxame.glb'), tipo: 'gltf', soEnsaio: true },
 ];

@@ -113,7 +113,8 @@ const amortecer = (de, para, taxa, dt) => para + (de - para) * Math.exp(-taxa * 
 export function criarLente(imagem) {
   // Coordenadas de −1 a 1 nos dois eixos, com o centro da tela em 0.
   const c = uv().sub(0.5).mul(2);
-  const quadro = criarQuadro(texture(imagem, buscaDaLente(c).mul(0.5).add(0.5)));
+  // Com o alfa da cena: é nele que vem o recorte das silhuetas da queda.
+  const quadro = criarQuadro(texture(imagem, buscaDaLente(c).mul(0.5).add(0.5)), { comAlfa: true });
 
   // Estado entre quadros.
   let mao = 1; // o balanço de câmera na mão (0 com a sala aberta)

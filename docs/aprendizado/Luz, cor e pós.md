@@ -18,6 +18,11 @@ Uma regra resume tudo: ou a luz dele toca, ou um relâmpago recorta.
 - A cidade continua com a névoa e as janelas do original, mas a única luz que age na cena é o verde dele. Os clones nunca recebem luz de frente: existem como sombra, recorte ou silhueta.
 - A luz pontual dele nas paredes cai com a distância, não com o quadrado dela. Com o quadrado, ela estourava num ponto quando ele passava colado nas paredes.
 - Uma luz pontual não alcança paredes que ele, na prática, não toca. Para a luz ler longe, a saída é uma luz pintada, que segue a posição dele na tela.
+- No tom novo da sessão 4 (E1, 2026-12-13), a luz dele são duas luzes sem reflexo, calculadas no material da cidade: uma difusa em volta dele e uma pintada na tela. É a pintada que põe claro atrás das mãos pretas, como nas pranchas, que foram pintadas do mesmo jeito.
+- O ponto branco que disputava com ele era reflexo numa vidraça lisa: o do sol da cena e, perto dele, o da luz pontual. Um reflexo assim estoura mesmo com a luz fraca; só some apagando a luz ou tirando o reflexo.
+- Silhueta que deixa a luz vazar: a silhueta não pinta cor na cena, só grava no alfa o quanto cobre, e o pós a deixa preta depois dos raios e do brilho. Assim a luz dele vaza em volta do preto e entre os dedos, mesmo com a mão na frente.
+- O relâmpago acende a cidade de volta. Com a cidade escura, o clarão em dois tons perdia o fundo branco; no clarão, o escuro sai.
+- O filtro de TV levanta o preto a 0,03 no site inteiro: nenhuma cena fica mais escura que isso sem mexer nele.
 
 ## Brilho só no núcleo
 

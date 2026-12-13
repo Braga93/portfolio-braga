@@ -16,6 +16,7 @@
 // mesmo passo. O julgamento de peso e de ritmo continua sendo do Braga, rolando.
 // O Chrome vem da variável CHROME ou do caminho padrão; o site, de SITE.
 // Com GRAVADOR=gdi, grava pelo GDI com libx264 (se a placa não tiver NVENC).
+// OPCOES leva as opções de teste da queda, em JSON: OPCOES={"tom":"novo"}.
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -35,6 +36,8 @@ const SEGUNDOS = Number(segundosPedidos ?? 60);
 const DE = Number(dePedido ?? 0);
 const ATE = Number(atePedido ?? 1);
 const MODO = modoPedido === 'webgl' ? 'webgl' : 'webgpu';
+// As opções de teste da queda para a gravação (as do painel ?debug), em JSON.
+const OPCOES = JSON.parse(process.env.OPCOES ?? '{}');
 const QPS = 60;
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -156,6 +159,7 @@ try {
     // Só o que o visitante vê: sem o painel e sem as pranchas da revisão da Q1,
     // que no ?debug cobrem o site perto de 0,45, 0,65 e 0,85 (scripts/revisao-q1.js).
     for (const id of ['painel-debug', 'revisao-q1']) document.getElementById(id)?.style.setProperty('display', 'none');
+    await __medicao.opcao('queda', ${JSON.stringify(OPCOES)});
     await __medicao.irPara(${SECAO}, ${DE});
     return { backend, largura: innerWidth, altura: innerHeight };
   })()`, 10000);

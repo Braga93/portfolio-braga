@@ -218,7 +218,7 @@ function criarAlvoPos() {
 
 // Um passo: lê "entrada" (cujo valor a fila troca a cada quadro) e desenha.
 // "amostrar(ponto)" lê a mesma entrada noutro ponto; a fila troca todas juntas.
-function criarPasso(nome, montar, ligado = false) {
+function criarPasso(nome, montar, ligado = false, comAlfa = false) {
   const entrada = texture(new THREE.Texture(), uv());
   const leituras = [entrada];
   const amostrar = (ponto) => {
@@ -238,7 +238,7 @@ function criarPasso(nome, montar, ligado = false) {
       });
     },
     entrada,
-    quadro: criarQuadro(montar(entrada, amostrar)),
+    quadro: criarQuadro(montar(entrada, amostrar), { comAlfa }),
   };
 }
 
@@ -338,7 +338,13 @@ export function criarCadeia(imagemDaCena, rastro) {
       return soma.mul(luz.forca.mul(queda).div(RAIOS.amostras));
     })(),
   );
-  const raios = criarPasso('raios', (entrada) => entrada.rgb.add(texture(alvosRaios[1].texture, uv()).rgb));
+  // (Os raios e o brilho levam adiante o alfa da cena: o recorte das silhuetas.)
+  const raios = criarPasso(
+    'raios',
+    (entrada) => vec4(entrada.rgb.add(texture(alvosRaios[1].texture, uv()).rgb), entrada.a),
+    false,
+    true,
+  );
   // Desenha os dois quadros pequenos a partir de "imagem" (a textura que entra
   // no passo "raios").
   const prepararRaios = (renderer, imagem) => {
@@ -359,10 +365,19 @@ export function criarCadeia(imagemDaCena, rastro) {
       halo.smoothWidth.value = 0.5;
       // Meia resolução basta para um halo e pesa um quarto.
       halo.setResolutionScale(0.5);
-      return entrada.rgb.add(halo.rgb);
+      return vec4(entrada.rgb.add(halo.rgb), entrada.a);
     },
     true,
+    true,
   );
+
+  // O recorte das silhuetas da queda (ajustarRecorte). Na cena, as silhuetas
+  // não pintam cor: só gravam no alfa o quanto deixam passar (scenes/queda.js).
+  // Assim os raios e o brilho são feitos com a luz dele inteira, mesmo com uma
+  // mão na frente, e só aqui a silhueta fica preta: a luz vaza em volta dela e
+  // entre os dedos, como nas pranchas aprovadas. Vem antes da cor e dos dois
+  // tons do clarão, que precisam do preto.
+  const recorte = criarPasso('silhuetas', (entrada) => entrada.rgb.mul(entrada.a.saturate()));
 
   const cor = criarPasso(
     'cor',
@@ -521,7 +536,7 @@ export function criarCadeia(imagemDaCena, rastro) {
     mix(entrada.rgb, vec3(0.1, 1, 0.35), clamp(texturaRastro.x, 0, 1).mul(0.75)),
   );
 
-  const passos = [raios, brilho, cor, doisTons, filtroTV, verRastro];
+  const passos = [raios, brilho, recorte, cor, doisTons, filtroTV, verRastro];
 
   return {
     lente,
@@ -590,13 +605,21 @@ export function criarCadeia(imagemDaCena, rastro) {
       if (forca > 0) luz.centro.value.set(acesa.x, acesa.y);
     },
 
-    // Desenha uma vez os passos do clarão e dos raios, que só ligam na queda:
-    // o shader deles fica pronto antes e não trava a rolagem na hora. Chamar
-    // depois de redimensionar e antes do primeiro quadro.
+    // As silhuetas da cena na tela deste quadro (scenes/queda.js): com alguma
+    // à vista, o passo do recorte liga; sem, não custa nada.
+    ajustarRecorte(ligado) {
+      recorte.ligado = Boolean(ligado);
+    },
+
+    // Desenha uma vez os passos do clarão, do recorte e dos raios, que só
+    // ligam na queda: o shader deles fica pronto antes e não trava a rolagem na
+    // hora. Chamar depois de redimensionar e antes do primeiro quadro.
     aquecer(renderer) {
       doisTons.textura = alvos[0].texture;
       renderer.setRenderTarget(alvos[1]);
       doisTons.quadro.render(renderer);
+      recorte.textura = alvos[0].texture;
+      recorte.quadro.render(renderer);
       prepararRaios(renderer, alvos[0].texture);
       renderer.setRenderTarget(alvos[1]);
       raios.textura = alvos[0].texture;

@@ -18,6 +18,10 @@ O projeto não tem testes automatizados de código. O que se mede é imagem, mov
 - Uma aba a mais muda o resultado: uma rodada com a aba do Mixamo aberta saiu uns 6% mais baixa e não valeu.
 - O modo controle mede as variantes intercaladas em cada ponto (com e sem o 3D, com e sem a luz), para separar o custo de cada peça da variação da máquina. Assim se viu que o escolhido 3D não custa nada no WebGPU e a luz custa uns 4 a 5%.
 - Comparar código de dias diferentes pede medir a versão antiga no mesmo dia, na mesma máquina.
+- Medir também a opção desligada. Na E1 (2026-12-13), o tom novo custava 1% contra o tom antigo, mas os dois estavam 8% abaixo da linha de base: as contas novas rodavam mesmo desligadas. Só a comparação com a linha de base mostrou.
+- Achar o custo por eliminação: tirar uma peça por vez e medir, com o medidor em modo curto (`PONTOS` e `MODOS`, 12 s por ponto). Foi assim que a causa apareceu em quatro testes de um minuto e meio.
+- Na cidade da queda, o que pesa não é a conta por ponto da tela, é cada dado a mais levado do vértice para a fachada: a cidade tem milhões de triângulos pequenos. Com a posição no mundo, a cidade perdeu 9% dos qps em WebGPU; com posição e normal próprias, 14%; com a posição e a normal na vista da câmera, que o material já tinha, nada.
+- O painel de navegador do app roda devagar quando está escondido. Para capturar por ele, o painel fica à mostra; para qps, só o medidor.
 
 ## Fluidez
 

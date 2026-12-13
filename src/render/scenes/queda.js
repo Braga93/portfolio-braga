@@ -145,6 +145,80 @@ const RAIOS_DELE = [
   [0.85, 1.05],
 ];
 
+// O tom com que a queda abre: o novo, aprovado pelo Braga na E1 em 2026-12-13
+// ("sim, passou", com a prancha testes/queda/sessao4-e1-tom.png). O antigo
+// fica na opção "tom" do ?debug, para comparar, até a blocagem (E2).
+const TOM_AO_ABRIR = 'novo';
+// O tom novo (docs/queda/Plano da sessão 4.md, E1; a opção "tom" do ?debug): a
+// cidade vai para o escuro e só a luz dele age nela (cidade.js, ajustarTom).
+// As curvas são [progresso, valor]:
+// - resto: quanto sobra do sol e do ambiente da noite (a curva é reta no
+//   logaritmo: o valor cai por fatores). Medido nas pranchas aprovadas da Q1:
+//   longe dele, a cidade tem 0,06, 0,05 e 0,01 de claridade em 0,45, 0,65 e
+//   0,85, contra 0,22, 0,15 e 0,15 do site antes deste tom;
+// - luz: a força da luz difusa dele nas fachadas; cai no fim, quando as mãos a
+//   cobrem (nas pranchas, perto dele a claridade vai de 0,47 a 0,11);
+// - raio e alcance: a distância em que ela cai à metade e a distância em que
+//   acaba, em unidades da cena (a rua tem 5 de largura);
+// - chuva: quanto sobra da chuva quando nada sobra do ambiente.
+const TOM = {
+  resto: [
+    [0.14, 1],
+    [0.42, 0.06],
+    [0.65, 0.025],
+    [0.85, 0.004],
+  ],
+  luz: [
+    [0.42, 2],
+    [0.65, 2],
+    [0.85, 0.5],
+  ],
+  raio: 1.0,
+  alcance: 6,
+  // A luz pintada: a força ([progresso, valor]) e o raio em alturas de tela. Cai
+  // com a distância a ele na tela, e é ela que põe claro atrás das mãos pretas,
+  // como nas pranchas.
+  pintada: [
+    [0.42, 1.5],
+    [0.65, 1.5],
+    [0.85, 0.3],
+  ],
+  raioNaTela: 0.14,
+  // O brilho do corpo dele: cai quando as mãos tomam a luz. É só o bastante
+  // para julgar o tom em 0,85; o apagar de verdade (os pulsos e o corte em
+  // 0,90) é da etapa E3.
+  ele: [
+    [0.74, 1],
+    [0.85, 0.8],
+  ],
+  // Os raios em volta dele: o claro atrás das mãos pretas (nas pranchas, perto
+  // dele a claridade é 0,47; sem isto, o site ficava em 0,30).
+  raios: [
+    [0.42, 0.9],
+    [0.65, 1.3],
+    [0.85, 1.4],
+  ],
+  // Quanto sobra das janelas acesas quando nada sobra do ambiente: no escuro
+  // elas viravam pontos brancos que disputavam com ele.
+  janelas: 0.04,
+  chuva: 0.22,
+  // Quanto um relâmpago de fundo acende a cidade de volta (o marcado acende
+  // inteira).
+  relampagoDeFundo: 0.3,
+};
+const RESTO_NO_LOG = TOM.resto.map(([x, y]) => [x, Math.log(y)]);
+// As silhuetas das três pranchas aprovadas da Q1, como máscara parada, só para
+// julgar o tom (public/queda/tom.webp, de tools/queda_tom_mascaras.py). Cada
+// uma fica inteira até "plena" do ponto dela e some até "some", em progresso
+// da seção, como na revisão da Q1 (scripts/revisao-q1.js). Nenhuma animação:
+// as figuras de verdade entram na blocagem (E2).
+const SILHUETAS_DO_TOM = [
+  { ponto: 0.45, mascara: '045' },
+  { ponto: 0.65, mascara: '065' },
+  { ponto: 0.85, mascara: '085' },
+];
+const JANELA_DO_TOM = { plena: 0.012, some: 0.045 };
+
 // Quanto a luz dele passa do branco: só o que passa de 1 vaza em bloom
 // (pos/cadeia.js).
 const FORCA_ESCOLHIDO = 6;
@@ -323,6 +397,17 @@ function criarSilhuetas(bitmap, dados) {
   // clarão clarearia o preto.
   const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false, alphaTest: 0.02 });
   material.fog = false;
+  // A silhueta não pinta cor na cena: só tira do alfa o quanto ela cobre. O
+  // preto vem depois, no passo "silhuetas" do pós (pos/cadeia.js), que
+  // multiplica a imagem por esse alfa. Assim os raios e o brilho ainda veem a
+  // luz dele inteira, mesmo com uma mão na frente, e a luz vaza em volta do
+  // preto e entre os dedos, como nas pranchas aprovadas (E1).
+  material.blending = THREE.CustomBlending;
+  material.blendEquation = THREE.AddEquation;
+  material.blendSrc = THREE.ZeroFactor;
+  material.blendDst = THREE.OneFactor;
+  material.blendSrcAlpha = THREE.ZeroFactor;
+  material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
   material.colorNode = vec3(0);
   material.opacityNode = texture(criarTextura(bitmap), naMascara).rgb.dot(u.canal).mul(u.forca);
   const malha = new THREE.Mesh(new THREE.PlaneGeometry(FOLGA, FOLGA), material);
@@ -352,6 +437,9 @@ function criarSilhuetas(bitmap, dados) {
       const w = largura / porUnidade;
       const h = altura / porUnidade;
       u.canal.value.set(m.canal === 0 ? 1 : 0, m.canal === 1 ? 1 : 0, m.canal === 2 ? 1 : 0);
+      // Com "na_frente", a máscara cobre o escolhido (as mãos fechando sobre a
+      // luz); sem, ele fica por cima do preto, como no clarão aprovado.
+      malha.renderOrder = m.na_frente ? 23 : 21;
       malha.scale.set(w, h, 1);
       malha.position.set(-(m.ele[0] / largura - 0.5) * w, -(0.5 - m.ele[1] / altura) * h, 0);
       grupo.rotation.z = -THREE.MathUtils.degToRad(m.giro);
@@ -373,7 +461,7 @@ const antesDaSecao = (entrada) => (entrada === undefined || entrada >= 1 ? 0 : (
 export function criarQueda({ recursos = {} } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color();
-  const cidade = criarCidade(recursos.cidade);
+  const cidade = criarCidade(recursos.cidade, { tomNovo: TOM_AO_ABRIR === 'novo' });
   // A névoa por distância do original (de 4,5 a 34 da cena).
   cena.fog = new THREE.Fog(new THREE.Color(), cidade?.nevoa.perto ?? 4.5, cidade?.nevoa.longe ?? 34);
   if (cidade) cena.add(cidade.grupo);
@@ -409,6 +497,12 @@ export function criarQueda({ recursos = {} } = {}) {
   if (silhuetas) {
     silhuetas.grupo.position.set(0, 0, 0);
     figura.add(silhuetas.grupo);
+  }
+  // As silhuetas paradas das pranchas da Q1 (SILHUETAS_DO_TOM).
+  const silhuetasDoTom = recursos['queda-tom'] && dados?.tom ? criarSilhuetas(recursos['queda-tom'], dados.tom) : null;
+  if (silhuetasDoTom) {
+    silhuetasDoTom.grupo.position.set(0, 0, 0);
+    figura.add(silhuetasDoTom.grupo);
   }
 
   // O escolhido acende: é a única luz verde da cena.
@@ -452,10 +546,29 @@ export function criarQueda({ recursos = {} } = {}) {
   const luzNaTela = { forca: 0, x: 0.5, y: 0.5 };
   const ondeEle = new THREE.Vector3();
   const naTela = new THREE.Vector3();
+  // O tom novo deste quadro, para a cidade (cidade.js, ajustarTom).
+  // (A posição dele vai na vista da câmera: é onde a cidade faz a conta.)
+  const ondeNaVista = new THREE.Vector3();
+  const tomDaCidade = {
+    resto: 1,
+    janelas: 1,
+    forca: 0,
+    raio: TOM.raio,
+    alcance: TOM.alcance,
+    posicao: ondeNaVista,
+    cor: corEscolhido,
+    naTela: luzNaTela,
+    aspecto: 16 / 9,
+    pintada: 0,
+    raioNaTela: TOM.raioNaTela,
+  };
 
   // O que a fila do pós precisa para os dois tons (pos/cadeia.js,
   // ajustarClarao): a força deste quadro e as duas cores da paleta.
   const clarao = { forca: 0, sombra: new THREE.Color(), pico: new THREE.Color() };
+  // Se há silhueta na tela neste quadro: o pós liga o recorte delas
+  // (pos/cadeia.js, ajustarRecorte).
+  const recorte = { ligado: false };
   // Opções de teste (painel ?debug): "preso" segura o clarão no pico, para a
   // captura sair igual em toda rodada.
   // "escolhido" troca a peça dele: '3d' (a gravação) ou 'atlas' (só o atlas,
@@ -465,10 +578,16 @@ export function criarQueda({ recursos = {} } = {}) {
   // passo de TV já não apagam os braços, as pernas e o sobretudo.
   // "luz": a luz dele na cidade e os raios (Q2), para comparar ligada e
   // desligada, também nos qps.
-  const opcoes = { clarao: 'solto', escolhido: '3d', tamanho: '3', luz: 'ligada' };
+  // "tom": 'novo' (TOM, o padrão) ou 'antigo' (a cidade como era antes da E1),
+  // para comparar e medir o custo. "ajusteTom" troca na hora os números do tom, para acertá-los
+  // contra as pranchas sem recarregar: { resto, janelas, forca, raio, alcance,
+  // pintada, raioNaTela, raios, ele }, ou null.
+  const opcoes = { clarao: 'solto', escolhido: '3d', tamanho: '3', luz: 'ligada', tom: TOM_AO_ABRIR, ajusteTom: null };
   function ajustar(novas = {}) {
     if (novas.clarao === 'solto' || novas.clarao === 'preso') opcoes.clarao = novas.clarao;
     if (novas.luz === 'ligada' || novas.luz === 'desligada') opcoes.luz = novas.luz;
+    if (novas.tom === 'antigo' || novas.tom === 'novo') opcoes.tom = novas.tom;
+    if ('ajusteTom' in novas) opcoes.ajusteTom = novas.ajusteTom && typeof novas.ajusteTom === 'object' ? { ...novas.ajusteTom } : null;
     if (novas.escolhido === '3d' || novas.escolhido === 'atlas') opcoes.escolhido = novas.escolhido;
     if (Number(novas.tamanho) > 0) opcoes.tamanho = String(novas.tamanho);
   }
@@ -684,12 +803,37 @@ export function criarQueda({ recursos = {} } = {}) {
     frente.updateMatrixWorld();
     figura.getWorldPosition(ondeEle);
     const acesa = opcoes.luz === 'ligada' ? acendeu * (1 - toque.forca) : 0;
-    if (cidade) cidade.acenderLuzDele(ondeEle, corEscolhido, LUZ_DELE.intensidade * acesa, LUZ_DELE.alcance);
+    // Com o tom novo, a luz pontual apaga e a cidade recebe o escuro e a luz
+    // difusa dele (TOM).
+    const tomNovo = opcoes.tom === 'novo';
+    if (tomNovo) {
+      const ajuste = opcoes.ajusteTom;
+      // O relâmpago acende a cidade de volta: no clarão marcado, inteira (o
+      // fundo tem de estourar, como na imagem aprovada da F2c); no de fundo, um
+      // pouco.
+      const relampago = Math.max(toque.forca, TOM.relampagoDeFundo * toque.fundo);
+      const resto = ajuste?.resto ?? Math.exp(curva(RESTO_NO_LOG, progresso));
+      tomDaCidade.resto = resto + (1 - resto) * relampago;
+      // As janelas apagam junto com o ambiente, até TOM.janelas.
+      tomDaCidade.janelas = ajuste?.janelas ?? TOM.janelas + (1 - TOM.janelas) * tomDaCidade.resto;
+      tomDaCidade.forca = (ajuste?.forca ?? curva(TOM.luz, progresso)) * acesa;
+      tomDaCidade.raio = ajuste?.raio ?? TOM.raio;
+      tomDaCidade.alcance = ajuste?.alcance ?? TOM.alcance;
+      tomDaCidade.pintada = (ajuste?.pintada ?? curva(TOM.pintada, progresso)) * acesa;
+      tomDaCidade.raioNaTela = ajuste?.raioNaTela ?? TOM.raioNaTela;
+      tomDaCidade.aspecto = camera.aspect;
+      ondeNaVista.copy(ondeEle).applyMatrix4(camera.matrixWorldInverse);
+    }
     naTela.copy(ondeEle).project(camera);
     const naFrente = naTela.z < 1;
     luzNaTela.x = (naTela.x + 1) / 2;
     luzNaTela.y = (1 - naTela.y) / 2;
-    luzNaTela.forca = naFrente ? acesa * curva(RAIOS_DELE, progresso) : 0;
+    const raiosDele = tomNovo ? (opcoes.ajusteTom?.raios ?? curva(TOM.raios, progresso)) : curva(RAIOS_DELE, progresso);
+    luzNaTela.forca = naFrente ? acesa * raiosDele : 0;
+    if (cidade) {
+      cidade.acenderLuzDele(ondeEle, corEscolhido, tomNovo ? 0 : LUZ_DELE.intensidade * acesa, LUZ_DELE.alcance);
+      cidade.ajustarTom(tomNovo ? tomDaCidade : null);
+    }
     // Com o 3D, o atlas não aparece: rolado e maior, ele não casaria com a pose
     // de lado do atlas no pico do clarão (o clarão é refeito quando as mãos
     // chegarem, na Q5 de "A última luz").
@@ -700,7 +844,8 @@ export function criarQueda({ recursos = {} } = {}) {
       // O tombo e o giro dele (cabecaNaTela). O grupo da frente já gira "giro"
       // com a rua: o dele desconta isso, para a cabeça apontar onde a tela pede.
       escolhido3d.virar(THREE.MathUtils.degToRad(cabecaNaTela(caminho) - CABECA_NA_MEIA_VOLTA) - giro);
-      escolhido3d.u.cor.value.copy(corEscolhido).multiplyScalar(LUZ_3D.forca * (1 + 1.5 * estouro));
+      const brilhoDele = tomNovo ? (opcoes.ajusteTom?.ele ?? curva(TOM.ele, progresso)) : 1;
+      escolhido3d.u.cor.value.copy(corEscolhido).multiplyScalar(LUZ_3D.forca * (1 + 1.5 * estouro) * brilhoDele);
     }
     if (escolhido) {
       escolhido.malha.visible = !em3d;
@@ -711,10 +856,32 @@ export function criarQueda({ recursos = {} } = {}) {
     // As silhuetas: presas a ele e só no clarão.
     if (silhuetas) {
       silhuetas.grupo.visible = toque.forca > 0 || !aquecido;
-      aquecido = true;
       if (toque.forca > 0) silhuetas.mostrar(CLAROES[toque.clarao].mascara);
       silhuetas.u.forca.value = suave(trecho(toque.forca, 0, SILHUETAS_INTEIRAS));
     }
+    // As silhuetas paradas do tom novo: a da prancha mais perto, fora do clarão.
+    let forcaDoTom = 0;
+    if (silhuetasDoTom) {
+      let perto = -1;
+      let forca = 0;
+      if (tomNovo && toque.forca <= 0) {
+        for (let k = 0; k < SILHUETAS_DO_TOM.length; k += 1) {
+          const d = Math.abs(progresso - SILHUETAS_DO_TOM[k].ponto);
+          const f = d <= JANELA_DO_TOM.plena ? 1 : Math.max(0, 1 - (d - JANELA_DO_TOM.plena) / (JANELA_DO_TOM.some - JANELA_DO_TOM.plena));
+          if (f > forca) {
+            forca = f;
+            perto = k;
+          }
+        }
+      }
+      silhuetasDoTom.grupo.visible = forca > 0 || !aquecido;
+      if (perto >= 0) silhuetasDoTom.mostrar(SILHUETAS_DO_TOM[perto].mascara);
+      silhuetasDoTom.u.forca.value = forca;
+      forcaDoTom = forca;
+    }
+    aquecido = true;
+    // Com alguma silhueta à vista, o pós faz o recorte dela.
+    recorte.ligado = Boolean(silhuetas && toque.forca > 0) || forcaDoTom > 0;
 
     chuva.centro.set(lx, LUGAR_ESCOLHIDO[1], lz + 11);
     // A chuva gira com a câmera inteira, não com a rua onde ele está: o grupo
@@ -734,7 +901,9 @@ export function criarQueda({ recursos = {} } = {}) {
     }
     cena.background.copy(corFundo).lerp(corPico, estoura);
     cena.fog.color.copy(corNevoa).lerp(corPico, estoura);
-    chuva.forca.value = 0.32 * (1 + 1.5 * luz);
+    // Com o tom novo, a chuva escurece junto com a cidade, sem sumir.
+    const restoDaChuva = tomNovo ? TOM.chuva + (1 - TOM.chuva) * tomDaCidade.resto ** 0.25 : 1;
+    chuva.forca.value = 0.32 * (1 + 1.5 * luz) * restoDaChuva;
   }
 
   function pintar(paleta) {
@@ -746,5 +915,5 @@ export function criarQueda({ recursos = {} } = {}) {
     clarao.pico.set(cores.pico);
   }
 
-  return { cena, camera, posicionar, atualizar, pintar, ajustar, opcoes, medidas, clarao, luz: luzNaTela };
+  return { cena, camera, posicionar, atualizar, pintar, ajustar, opcoes, medidas, clarao, luz: luzNaTela, recorte };
 }

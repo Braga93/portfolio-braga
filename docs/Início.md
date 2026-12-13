@@ -13,7 +13,7 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (sessão 4), refeita do zero desde 2026-12-13, pelo [[Plano da sessão 4]], aprovado pelo Braga no mesmo dia ([[Decisões]]).
-- **Etapa atual:** a que o quadro de Estado do [[Plano da sessão 4]] disser. Em 2026-12-13: E0 · Chão firme.
+- **Etapa atual:** a que o quadro de Estado do [[Plano da sessão 4]] disser. A E0 e a E1 passaram em 2026-12-13.
 - **Guardado:** o estado de antes está na tag `queda-antes-do-zero`; o que fica fora do Git, em `D:\new_portifolio-copia-2026-12-13`.
 - **Arquivados:** o [[Plano da queda]], a [[Direção da cena]], as [[Fichas das sequências]], [[A última luz]] e a [[Coreografia de 0 a 1]]. Valem como história e lição, não como ordem.
 - **Aprendizado:** o que a produção ensinou até 2026-12-13, por tema, em [[Aprendizado]].

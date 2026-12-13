@@ -65,7 +65,10 @@ export function criarRevisaoQ1({ painel, nomes, irPara }) {
   const indice = nomes.indexOf('queda');
   if (indice < 0) return null;
   const dados = lerRespostas();
-  let ligadas = true;
+  // Desligadas ao abrir (2026-12-13, Plano da sessão 4, E0): ligadas, cobriam o
+  // site perto de 0,45, 0,65 e 0,85, e quem rolava com ?debug via as pranchas,
+  // não o site. O botão liga, para comparar o site com cada prancha.
+  let ligadas = false;
 
   // As imagens: uma por quadro, presas à tela, cobrindo como o canvas.
   const camada = document.createElement('div');
@@ -91,11 +94,12 @@ export function criarRevisaoQ1({ painel, nomes, irPara }) {
   const titulo = document.createElement('span');
   titulo.textContent = 'Q1 · a última luz (só no dev)';
   const ir = QUADROS.map(({ ponto, rotulo }) => botao(`ir a ${rotulo}`, () => irPara(indice, ponto)));
-  const alternar = botao('imagens: ligadas', () => {
+  const alternar = botao('imagens: desligadas (só o site)', () => {
     ligadas = !ligadas;
     alternar.textContent = ligadas ? 'imagens: ligadas' : 'imagens: desligadas (só o site)';
     alternar.setAttribute('aria-pressed', String(!ligadas));
   });
+  alternar.setAttribute('aria-pressed', String(!ligadas));
   bloco.append(titulo, linha(...ir), linha(alternar));
 
   const botoesResposta = PERGUNTAS.map((pergunta, i) => {

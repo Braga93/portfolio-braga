@@ -14,7 +14,8 @@ criado: 2026-12-13
 > [!info] Estado
 > **Aprovado pelo Braga em 2026-12-13** ("o plano está aprovado, comece").
 > **E0 · Chão firme: PASSOU em 2026-12-13,** nos quatro itens do portão (a tag e a cópia, as regras escritas, a [[Linha de base da sessão 4]] e o build).
-> Etapa atual: **E1 · O tom**, ainda não começada: espera o sinal do Braga.
+> **E1 · O tom: PASSOU em 2026-12-13,** na rodada 1. O Braga respondeu "sim, passou" a "o site está com o escuro das pranchas?", com a prancha `testes/queda/sessao4-e1-tom.png`; o tom custa de 0% a 3% dos qps. O tom novo é o padrão do site desde então.
+> Etapa atual: **E2 · A blocagem**, ainda não começada: espera o sinal do Braga.
 > Feito na E0: o ramo `queda/do-zero`, o commit de guarda, a tag `queda-antes-do-zero` e a cópia do que fica fora do Git (`material/`, `bonecos/leimos/` e `local/`) em `D:\new_portifolio-copia-2026-12-13`; os planos antigos arquivados ([[A última luz]] e [[Coreografia de 0 a 1]] no cofre); `regras/queda.md`, o arquivo de regras, [[Início]] e [[Decisões]] em dia; `public/queda` sem os dois arquivos sem uso; a linha de base nova, com qps, capturas e o vídeo do antes.
 > Este plano nasce de [[Recomeço da sessão 4]] e vale sobre o [[Plano da queda]], sobre o documento externo "A Queda — direção criativa e workflow da Sessão 04" (A última luz), sobre a aba "Coreografia de 0 a 1" e sobre `regras/queda.md`. Daqui em diante, o estado da queda mora só neste quadro e no "Agora" de [[Início]].
 
@@ -248,6 +249,35 @@ flowchart TB
 - **Teste:** as três capturas ao lado das três pranchas da Q1, do hero e do corredor. Primeiro olhar e escrever; depois medir a claridade fora do raio dele contra a prancha. O custo em qps no modo controle.
 - **Passa se:** sim a "o site está com o escuro das pranchas?" nas três, e o tom custa no máximo 5% dos qps.
 - **Se não passa:** até 3 rodadas. Depois, fica a melhor, com a diferença escrita. Se o escuro apagar a leitura da cidade, o Braga escolhe entre os dois.
+- **Andamento (2026-12-13):**
+    - **O alvo, medido** (claridade média de 0 a 1, na imagem como se vê; perto é até 0,15 da altura da tela em volta dele, longe é além de 0,40):
+
+      | Ponto | Prancha: perto · meio · longe | Site na linha de base: perto · meio · longe |
+      | --- | --- | --- |
+      | 0,45 | 0,47 · 0,20 · 0,06 | 0,68 · 0,44 · 0,22 |
+      | 0,65 | 0,48 · 0,18 · 0,05 | 0,35 · 0,25 · 0,15 |
+      | 0,85 | 0,11 · 0,06 · 0,01 | 0,40 · 0,24 · 0,15 |
+
+      Longe dele, o site está de 3 a 11 vezes mais claro que as pranchas, e o contraste entre perto e longe é de 2 a 3 vezes no site contra 7 a 9 nas pranchas.
+    - **O ponto branco:** é o reflexo do sol da cena numa vidraça lisa (e, perto dele, o da luz pontual dele); o brilho o estoura e o passo de cor tira a cor do que passa muito do branco.
+    - **A noite chegava tarde:** em 0,45 ela estava pela metade (ia de 0,20 a 0,68), e o fundo da rua ainda era claro.
+    - **Rodada 1, pronta em 2026-12-13, espera o olho do Braga.** A prancha do portão é `testes/queda/sessao4-e1-tom.png`: a prancha aprovada, o site antes e o site agora em 0,45, 0,65 e 0,85, e o clarão de 0,80. No site, a opção "tom" do `?debug` troca entre antigo e novo; o padrão continua o antigo até o portão passar.
+
+      | Ponto | Prancha: perto · meio · longe | Site com o tom novo: perto · meio · longe |
+      | --- | --- | --- |
+      | 0,45 | 0,47 · 0,19 · 0,06 | 0,51 · 0,20 · 0,07 |
+      | 0,65 | 0,48 · 0,18 · 0,05 | 0,46 · 0,21 · 0,06 |
+      | 0,85 | 0,11 · 0,06 · 0,01 | 0,16 · 0,11 · 0,04 |
+
+    - **O que o tom novo faz:** a noite fecha de 0,14 a 0,42; o sol e o ambiente caem com o escuro, e o sol apaga de todo (some o ponto branco); a luz dele deixa de ser luz pontual e vira duas luzes sem reflexo, uma difusa em volta dele e uma pintada na tela, que põe claro atrás das mãos; as janelas e a chuva escurecem junto; o relâmpago acende a cidade de volta, e o clarão de 0,80 fica igual ao de antes.
+    - **O recorte:** as silhuetas não pintam mais cor na cena, só gravam o quanto cobrem; o pós as deixa pretas depois dos raios e do brilho. Por isso a luz vaza em volta das mãos e entre os dedos, mesmo com a mão na frente dele. As silhuetas da E1 são as máscaras paradas das três pranchas, só para julgar o tom.
+    - **Custo, pelo medidor (controle, máquina parada):** tom antigo contra novo, em 0,20 · 0,50 · 0,65 · 0,80 · 0,95: 187 · 165 · 160 · 161 · 164 contra 189 · 164 · 156 · 161 · 165 em WebGPU, e 154 · 137 · 133 · 133 · 136 contra 156 · 135 · 129 · 133 · 136 em `?webgl`. O tom custa de 0% a 3%; o limite da etapa é 5%. PASSOU.
+    - **`?webgl`:** igual ao WebGPU em 0,65 e 0,85, com as capturas lado a lado (`material/queda/e1-tom/folha-webgl.png`). PASSOU. O build passa.
+    - **Resultado em 2026-12-13: PASSOU.** O Braga respondeu "sim, passou". O tom novo virou o padrão (`TOM_AO_ABRIR` em `queda.js`); o antigo fica na opção "tom" do `?debug`, para comparar, até a blocagem.
+    - **Depois do sim, conferido com o tom já como padrão** (`material/queda/e1-tom/folha-conferencias.png`): com reduzir movimento, o tom e as silhuetas ficam, sem a faixa do filtro de TV; com a tela em pé (780 × 1688), o tom se mantém e ele fica no meio. PASSOU nos dois. A composição da tela em pé é assunto da E2.
+    - **Para ver rolando:** `material/queda/e1-tom/tom-novo-0-a-1.mp4`, ao lado de `material/queda/linha-de-base-sessao-4/antes-0-a-1.mp4`. Perto de 0,25, enquanto a noite fecha, ainda passa um reflexo pequeno do sol.
+    - **O que ainda difere da prancha, à vista:** em 0,85 o site é mais claro longe dele (0,04 contra 0,01), porque o filtro de TV levanta o preto a 0,03 no site inteiro; o claro em volta dele é feito de raios e brilho, e na prancha é uma bola lisa; ele aparece como corpo, e na prancha era um ponto; a chuva se vê mais no site.
+    - **Fora do tom, para a E2:** o clarão de 0,80 no site mostra a mão 3 vezes maior que a imagem aprovada da F2c, desde que ele cresceu 3 vezes (06/12); a E1 não mudou isso.
 
 ### E2 · A blocagem
 
