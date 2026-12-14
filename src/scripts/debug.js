@@ -78,6 +78,7 @@ const OPCOES_CENAS = [
     rotulo: 'efeito (com a blocagem)',
     valores: [
       ['tudo', 'os dois (padrão)'],
+      ['tudoAntes', 'os dois, como antes (a curva da câmera e ele entrando em pé)'],
       ['acompanha', 'câmera acompanha'],
       ['ar', 'chuva segue a queda'],
       ['nenhum', 'nenhum'],

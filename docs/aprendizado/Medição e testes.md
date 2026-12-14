@@ -46,6 +46,8 @@ Fixado em 2026-12-12, antes dos quadros-chave das mãos, para que a régua não 
 - **A estimativa rápida.** O teste a um quarto do tamanho bate com o inteiro em uns 0,02; serve para procurar, não para aprovar.
 - **Quadro parado.** O teste de beleza mede quadros; a fluidez mede curvas. Nenhum dos dois diz se assusta. Isso é do Braga, rolando.
 
+- A captura parada em cada ponto mente sobre o que depende do caminho amortecido da cidade. O tombo dele segue esse caminho, e a descida segue a rolagem: parado, os dois se encontram; rolando, o tombo atrasa. Nas capturas paradas ele entrava quase deitado; a uma tela por segundo, entrava de pé na tela, e foi isso que o Braga viu (2026-12-14). Entrada, saída e tudo o que anda com a rolagem se conferem também com a rolagem andando, em duas velocidades.
+
 ## Regras
 
 - Olhar a imagem e escrever o que se vê antes de medir.

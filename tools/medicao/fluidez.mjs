@@ -46,7 +46,7 @@ import {
   GRAVACAO,
   SUBIDA_DA_CABECA,
 } from '../../src/render/scenes/queda-coreografia.js';
-import { chaves, EFEITOS, ritmo, tempo } from '../../src/render/queda/roteiro.js';
+import { adiantoEm, chaves, EFEITOS, ritmo, tempo } from '../../src/render/queda/roteiro.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PASSO = 0.0005;
@@ -93,7 +93,53 @@ export function curvasDoRoteiro(efeito) {
     { nome: 'viagem x', unidade: 'un', f: (p) => chaves(efeito.viagem.x, p), de: 0, ate: 1, tela: 0, visivel: 1, pausa: true },
     { nome: 'viagem y', unidade: 'un', f: (p) => chaves(efeito.viagem.y, p), de: 0, ate: 1, tela: 0, visivel: 2, pausa: true },
     { nome: 'viagem z', unidade: 'un', f: (p) => chaves(efeito.viagem.z, p), de: 0, ate: 1, tela: 0, visivel: 2, pausa: true },
+    // Com o corpo adiantado ("adianta"), o tombo acontece mais cedo: o que ele
+    // gira em relação à cidade, no tempo adiantado, visto de quando ele entra
+    // na tela (perto de 0,16). Somado ao giro da câmera, o corpo na tela passa
+    // a ser só esse giro, que tem os dois trancos antigos da "inclinação da
+    // chuva" (em 0,239 e 0,949): não se contam aqui de novo.
+    ...(efeito.adianta
+      ? [
+          {
+            nome: 'tombo dele (adiantado, em relação à cidade)',
+            unidade: '°',
+            f: (p) => cabecaNaTela(tempo(p, efeito.lentas) + adiantoEm(p, efeito.adianta), 0),
+            de: 0.1,
+            ate: 0.95,
+            tela: 0.16,
+            visivel: 100,
+            pausa: true,
+          },
+        ]
+      : []),
   ];
+}
+
+// A gravação dele com o corpo adiantado: nunca anda para trás nem para (o piso
+// é o do mundo, 5% da rolagem), o ritmo não dá degrau, e no fim do adianto ela
+// volta a andar junto com o mundo. Devolve as falhas e o menor ritmo.
+export function conferirAdianto(efeito) {
+  const falhas = [];
+  const em = (x) => tempo(x, efeito.lentas) + adiantoEm(x, efeito.adianta);
+  let antes = em(0);
+  let ritmoAntes = null;
+  let menor = Infinity;
+  let onde = 0;
+  for (let x = PASSO; x <= 1 + 1e-9; x += PASSO) {
+    const t = em(x);
+    const r = (t - antes) / PASSO;
+    if (r < -1e-9) falhas.push(`a gravação anda para trás em ${x.toFixed(3)}`);
+    if (ritmoAntes !== null && Math.abs(r - ritmoAntes) > 0.1) falhas.push(`o ritmo da gravação dá um degrau em ${x.toFixed(3)} (de ${ritmoAntes.toFixed(2)} a ${r.toFixed(2)})`);
+    if (r < menor) {
+      menor = r;
+      onde = x;
+    }
+    antes = t;
+    ritmoAntes = r;
+  }
+  if (menor < 0.05) falhas.push(`a gravação para em ${onde.toFixed(3)} (ritmo ${menor.toFixed(2)})`);
+  if (Math.abs(em(1) - 1) > 1e-9) falhas.push('a gravação não volta a andar junto no fim');
+  return { falhas, menor, onde };
 }
 
 // O mapa do tempo de um efeito: o mundo nunca anda para trás, nunca para de
@@ -256,6 +302,16 @@ async function principal() {
       for (const falha of falhas) {
         problema = true;
         console.log(`  mapa do tempo: ${falha}`);
+      }
+      if (efeito.adianta) {
+        const a = conferirAdianto(efeito);
+        console.log(
+          `  corpo adiantado ${efeito.adianta.quanto} até ${efeito.adianta.de}, desfeito em ${efeito.adianta.ate}: a gravação anda no mínimo a ${a.menor.toFixed(2)} da rolagem (em ${a.onde.toFixed(3)})`,
+        );
+        for (const falha of a.falhas) {
+          problema = true;
+          console.log(`  corpo adiantado: ${falha}`);
+        }
       }
       const passam = [];
       for (const curva of curvasDoRoteiro(efeito)) {

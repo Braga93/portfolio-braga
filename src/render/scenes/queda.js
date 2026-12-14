@@ -78,6 +78,7 @@ import {
   trecho,
 } from './queda-coreografia.js';
 import {
+  adiantoEm,
   APAGAR,
   atraso,
   BRASA,
@@ -724,6 +725,7 @@ export function criarQueda({ recursos = {} } = {}) {
     compensa: false,
     lentas: null,
     ar: 1,
+    adianta: null,
   };
   const antesNaBancada = { progresso: null, atraso: 0 };
   function lerCurvas(progresso) {
@@ -746,6 +748,7 @@ export function criarQueda({ recursos = {} } = {}) {
     curvas.vz = b?.vz ?? chaves(e.viagem.z, progresso);
     curvas.compensa = b?.compensa ?? e.compensa;
     curvas.lentas = e.lentas;
+    curvas.adianta = e.adianta ?? null;
     if (b && Number.isFinite(b.atraso)) {
       // Da bancada só chega o atraso deste ponto: o ritmo (a inclinação dele) é
       // medido de um quadro para o outro, enquanto a rolagem anda.
@@ -1170,6 +1173,14 @@ export function criarQueda({ recursos = {} } = {}) {
     // desaceleram juntos.
     const noTempo = progresso - atrasoDoMundo;
     const caminhoNoTempo = naBlocagem ? caminho - (opcoes.bancada ? curvas.atraso : atraso(caminho, curvas.lentas ?? undefined)) : caminho;
+    // O corpo adiantado (roteiro.js, "adianta"): com a câmera que acompanha a
+    // passagem, a gravação e o tombo andam à frente da rolagem no começo, para
+    // ele já entrar caindo de costas, solto, e não na pose de pé. A descida
+    // dele na tela não muda. (No giro de 270°, que é só comparação, não vale:
+    // o giro sairia do lugar.)
+    const adianta = naBlocagem && opcoes.corpo !== 'gira' ? curvas.adianta : null;
+    const gravacaoNoTempo = noTempo + adiantoEm(progresso, adianta);
+    const tomboNoTempo = caminhoNoTempo + adiantoEm(caminho, adianta);
     giroDaCidade = giroCamera;
 
     // As figuras acompanham a câmera; o giro delas vem da cidade (o da câmera
@@ -1269,7 +1280,7 @@ export function criarQueda({ recursos = {} } = {}) {
     if (escolhido3d) {
       escolhido3d.porCima(blocagem);
       escolhido3d.grupo.visible = em3d && aceso;
-      const naGravacao = escolhido3d.segundos * trecho(noTempo, GRAVACAO[0], GRAVACAO[1]);
+      const naGravacao = escolhido3d.segundos * trecho(gravacaoNoTempo, GRAVACAO[0], GRAVACAO[1]);
       // (Na queda no relógio a gravação oscila "folego" em volta do ponto da
       // rolagem, sem sair dela: o corpo se mexe mesmo com a rolagem parada.)
       escolhido3d.irPara(
@@ -1284,7 +1295,7 @@ export function criarQueda({ recursos = {} } = {}) {
       // Preso à cidade ('cidade'), ele soma o giro da câmera inteiro, o mesmo
       // da chuva: não se mexe em relação aos prédios e termina em pé na tela.
       // Na blocagem, a órbita da deriva gira o corpo junto com a câmera.
-      const cabeca = cabecaNaTela(caminhoNoTempo, opcoes.corpo === 'gira' ? undefined : 0);
+      const cabeca = cabecaNaTela(tomboNoTempo, opcoes.corpo === 'gira' ? undefined : 0);
       escolhido3d.virar(
         THREE.MathUtils.degToRad(cabeca - CABECA_NA_MEIA_VOLTA) - giro + (opcoes.corpo === 'cidade' ? giroCamera : 0) + balancoGiro,
         (naBlocagem ? THREE.MathUtils.degToRad(curvas.orbita) : 0) + balancoVolta,

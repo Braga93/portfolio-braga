@@ -354,19 +354,87 @@ const BASE = {
   viagem: VIAGEM,
   compensa: false,
   ar: CHUVA_CAINDO,
+  adianta: null,
 };
 
-// A câmera acompanha a passagem: fica parada no ar e segue ele com o olhar,
-// como quem vê alguém cair de um prédio e passar. "arco" é de onde ela o vê, em
-// graus: positivo é de baixo (ele vem de cima, e aparecem as costas), zero é de
-// lado (o perfil), negativo é de cima (ele se afasta para baixo, e aparece a
-// frente). O corpo gira o mesmo tanto ao contrário, então é ele que muda na
-// tela, e não só o fundo. Volta ao perfil antes do cerco, e termina de perfil.
-// (Com a câmera de cima até 0,72, em 0,60 ele sumia contra a fachada acesa
-// atrás dele: o tom foi acertado para a vista de lado.)
+// Uma subida de 0 a 1 em ritmo quase constante: a velocidade cresce no
+// primeiro "borda" do trecho, fica igual no meio e morre no último "borda",
+// sem quina. O pico é 1 / (1 - borda): com 0,2, um quarto acima da média (a
+// curva das chaves, que para em cada ponta, passa de 1,9 vezes a média).
+function rampa(u, borda = 0.2) {
+  const pico = 1 / (1 - borda);
+  const area = (x) => x * x * x - (x * x * x * x) / 2;
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  if (u < borda) return pico * borda * area(u / borda);
+  if (u > 1 - borda) return 1 - pico * borda * area((1 - u) / borda);
+  return pico * (borda / 2 + (u - borda));
+}
+
+// O corpo adiantado: quanto, em rolagem, a gravação dele e o tombo estão à
+// frente do ponto da rolagem. Vale "quanto" até "de" e se desfaz até "ate", em
+// ritmo quase constante (a gravação segue andando, mais devagar). Sem "a",
+// zero.
+export function adiantoEm(p, a) {
+  return a ? a.quanto * (1 - rampa(trecho(p, a.de, a.ate))) : 0;
+}
+
+// A câmera acompanha a passagem: olha para cima, de onde ele vem, e desce com
+// ele até vê-lo de lado, como quem vê alguém cair de um prédio e passar. "arco"
+// é de onde ela o vê, em graus: positivo é de baixo (ele vem de cima, e
+// aparecem as costas), zero é de lado (o perfil), negativo é de cima. O corpo
+// gira o mesmo tanto ao contrário, então é ele que muda na tela, e não só o
+// fundo. É um movimento só, numa direção só: sobe antes de ele aparecer, desce
+// com ele e fica de perfil, caindo ao lado dele, até o fim.
 // Ele chega pequeno, é maior quando passa (0,32) e encolhe ao se afastar.
+//
+// (Até 2026-12-14 ela seguia descendo depois do perfil, até vê-lo 40° de cima
+// em 0,50, e voltava ao perfil em 0,64; por baixo disso a órbita da base ia a
+// 22° em 0,44 e voltava. O Braga viu "uma curva muito estranha": o olhar
+// parava em 0,36 no meio da descida, bem quando a órbita andava mais depressa,
+// e a volta desfazia o que a descida tinha feito; com o giro da rua por cima,
+// eram três eixos em tempos diferentes. Na tela, de 0,42 a 0,54 a cidade virava
+// uma massa na diagonal e ele, visto de cima, uma mancha. Além disso, o
+// mergulho era de uma câmera parada no ar vendo-o se afastar, e desde a queda
+// no relógio a câmera cai com ele. O caminho de antes fica em ACOMPANHA_ANTES,
+// para comparar, até a limpeza do portão.)
 const ACOMPANHA = {
   olhar: [[0, 0]],
+  arco: [
+    [0.03, 0],
+    [0.17, 50],
+    [0.2, 50],
+    [0.36, 0],
+  ],
+  orbita: [[0, 0]],
+  passagem: [
+    [0.17, 1.3],
+    [0.32, 2.6],
+    [0.5, 1],
+  ],
+  sobe: 0,
+  // Ele já entra caindo (Braga, 2026-12-14: "a câmera no começo pega o
+  // escolhido em uma posição não natural de queda, ela pega ele totalmente em
+  // pé"). A gravação começa com ele na pose de pé, como quem cai de costas de
+  // um prédio: o corpo reto, as pernas juntas e os braços colados até 0,14, e
+  // só solto de todo em 0,30 (tools/ultima_luz_q3_queda.py, DE_PE). Isso foi
+  // feito para o plano aberto, em que ele entra pequeno, em pé na tela, e
+  // tomba. Com esta câmera ele entra mais cedo (0,16), maior, visto de baixo e
+  // já quase deitado na tela, bem na câmera lenta: de 0,18 a 0,28 era um
+  // boneco de pé posto de lado no ar. Agora o corpo anda adiantado: quando ele
+  // aparece (0,16), a gravação já está em 0,40 e o tombo já acabou; a pose de
+  // pé e o tombo acontecem acima da tela. (Com 0,14 de adianto ele entrava em
+  // 0,30, recém-solto: ainda reto, as pernas juntas. Os braços e os joelhos só
+  // sobem com o ar perto de 0,40 da gravação.) O adianto fica inteiro na
+  // câmera lenta da passagem e se desfaz dali até 0,67, antes da câmera lenta
+  // do quase: nesse trecho a gravação anda a um quarto da rolagem, o mesmo
+  // piso das câmeras lentas, e de 0,67 em diante tudo está onde estava (as
+  // mãos do quase e do agarrar foram desenhadas para as poses de lá).
+  adianta: { quanto: 0.24, de: 0.265, ate: 0.67 },
+};
+const ACOMPANHA_ANTES = {
+  ...ACOMPANHA,
+  adianta: null,
   arco: [
     [0.03, 0],
     [0.17, 50],
@@ -375,12 +443,7 @@ const ACOMPANHA = {
     [0.5, -40],
     [0.64, 0],
   ],
-  passagem: [
-    [0.17, 1.3],
-    [0.32, 2.6],
-    [0.5, 1],
-  ],
-  sobe: 0,
+  orbita: ORBITA,
 };
 // A chuva segue a queda: cai enquanto a cidade está vazia; para no ar quando
 // ele passa (a câmera lenta 1); sobe cada vez mais depressa na deriva e no
@@ -399,6 +462,9 @@ export const EFEITOS = {
   acompanha: { ...BASE, ...ACOMPANHA },
   ar: { ...BASE, ar: AR_DA_QUEDA },
   tudo: { ...BASE, ...ACOMPANHA, ar: AR_DA_QUEDA },
+  // O efeito "os dois" como na tag queda-e2 (a câmera com o mergulho e a
+  // órbita, e ele entrando na pose de pé), só para comparar.
+  tudoAntes: { ...BASE, ...ACOMPANHA_ANTES, ar: AR_DA_QUEDA },
 };
 // As curvas do efeito "nome" (as de base, se o nome não existe).
 export const curvasDoEfeito = (nome) => EFEITOS[nome] ?? BASE;
