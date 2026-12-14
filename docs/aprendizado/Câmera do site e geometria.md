@@ -46,6 +46,12 @@ Refeitos assim, os quadros aprovados bateram com as máscaras deles (0,75 em 0,8
 
 O caminho da câmera é amortecido. Pular direto para um ponto da rolagem pega a câmera ainda andando. A captura certa rola até o ponto em passos de 0,01 e espera a câmera parar (`tools/capturar_contexto.py`).
 
+## O que cresce na tela cabe em todos os formatos (2026-12-14)
+
+- O tamanho dele na passagem foi escolhido em 16:9 (3,4 vezes: 27% da largura). Com a tela em pé, o mesmo número o punha para fora das duas bordas: o que ele ocupa da largura vai com o tamanho dividido pelo formato da tela.
+- O limite se põe no pico, proporcional ao formato (`PASSAGEM_POR_FORMATO`), e a curva inteira encolhe junto. Cortar só o topo da curva faria ele crescer e parar de repente.
+- Toda peça que muda de tamanho ou de lugar se confere com a tela em pé antes de ir ao Braga, não na etapa do celular.
+
 ## A câmera da blocagem (E2, 2026-12-13)
 
 - A câmera fica na origem: na blocagem ela só gira (olhar e órbita) e troca de lente. As figuras andam com ela, então girar a câmera não tira o escolhido do lugar na tela; quem se mexe é a cidade.

@@ -93,11 +93,23 @@ export const ARCO = [
 // A passagem (P3): quantas vezes maior que o tamanho de sempre ele está. Chega
 // pequeno, é maior quando passa rente à câmera (0,32) e encolhe ao se afastar,
 // até o tamanho de sempre em 0,50.
+// O pico é 3,4 desde 2026-12-14 (era 2,6): o Braga o escolheu na imagem parada,
+// entre 2,6, 3,4 e 4,2, e rolando ("sim, fica em 3,4"). Em 16:9 ele ocupa 27%
+// da largura em 0,32 (22% com 2,6) e ainda tem folga no alto do quadro; com
+// 4,2 os pés ficavam rentes à borda de cima.
 export const PASSAGEM = [
   [0.17, 1.3],
-  [0.32, 2.6],
+  [0.32, 3.4],
   [0.5, 1],
 ];
+// A passagem não pode passar da largura da tela. Ele deitado ocupa, da largura,
+// perto de 0,146 × o tamanho ÷ o formato da tela (largura sobre altura; medido
+// em 16:9: 22% com 2,6 e 27% com 3,4). Com a tela em pé (0,46) e 3,4 vezes ele
+// passava das duas bordas. O pico é limitado a este tanto vezes o formato (em
+// pé, 2,6, o pico de antes; deitada, não limita), e a curva inteira encolhe
+// na mesma proporção, sem patamar.
+export const PASSAGEM_POR_FORMATO = 5.65;
+
 
 // O mapa do tempo: quanto o mundo já andou em cada ponto da rolagem. Fora das
 // câmeras lentas, o mundo anda com a rolagem (tempo = progresso). Em cada

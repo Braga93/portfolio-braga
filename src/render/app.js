@@ -60,13 +60,25 @@ async function capturar({ id, largura: l, altura: a, parado, intro, instante }, 
   const segundos = instante ?? agora;
   // Com intro (segundos), o hero desenha esse instante da introdução.
   if (intro !== undefined) gerenciador.irParaIntro(intro, segundos);
-  if (fixo) gerenciador.redimensionar(largura, altura, 1, { rastro: false });
+  if (fixo) tamanhoDaCaptura(largura, altura);
   if (fixo || instante !== undefined) {
     gerenciador.desenhar(renderer, segundos, parado ? { ...estado, reduzirMovimento: true } : estado);
   }
   const ler = lerQuadro(id, largura, altura);
   if (fixo) aplicarTamanho();
   await ler;
+}
+
+// Uma captura num tamanho pedido: o renderer também vai a esse tamanho, e não
+// só os alvos das cenas. O brilho (o bloom do three) mede os alvos dele pelo
+// tamanho do renderer: com a janela de outra forma que a captura (um painel
+// estreito e uma captura em 16:9), ele saía esticado para os lados, em riscos
+// que o site não tem (achado em 2026-12-14, na E3.1 da queda). aplicarTamanho
+// devolve a janela depois.
+function tamanhoDaCaptura(largura, altura) {
+  renderer.setPixelRatio(1);
+  renderer.setSize(largura, altura, false);
+  gerenciador.redimensionar(largura, altura, 1, { rastro: false });
 }
 
 // Desenha a fila do pós (já preparada) numa textura desse tamanho, converte
@@ -98,7 +110,7 @@ async function rodarBanco({ pontos: pontosPedidos, trilha = null, capturas, larg
   const pontos = pontosPedidos ?? (trilha ?? []).map(() => null);
   renderer.setAnimationLoop(null);
   const pedidos = new Map(capturas.map(({ quadro, id }) => [quadro, id]));
-  gerenciador.redimensionar(largura, altura, 1, { rastro: false });
+  tamanhoDaCaptura(largura, altura);
   gerenciador.zerarMouse();
   // Os mesmos números que a página calcula (scripts/pointer.js).
   const p = { x: 0, y: 0, vx: 0, vy: 0, velocidade: 0, dentro: false, toque: false, pressionado: false };

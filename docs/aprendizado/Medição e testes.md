@@ -47,6 +47,7 @@ Fixado em 2026-12-12, antes dos quadros-chave das mãos, para que a régua não 
 - **Quadro parado.** O teste de beleza mede quadros; a fluidez mede curvas. Nenhum dos dois diz se assusta. Isso é do Braga, rolando.
 
 - A captura parada em cada ponto mente sobre o que depende do caminho amortecido da cidade. O tombo dele segue esse caminho, e a descida segue a rolagem: parado, os dois se encontram; rolando, o tombo atrasa. Nas capturas paradas ele entrava quase deitado; a uma tela por segundo, entrava de pé na tela, e foi isso que o Braga viu (2026-12-14). Entrada, saída e tudo o que anda com a rolagem se conferem também com a rolagem andando, em duas velocidades.
+- **A captura que não é o site.** Em 2026-12-14 as capturas do assistente mostravam dois riscos de luz horizontais em volta dele, e o assistente chegou a listá-los como peça a consertar. Não existiam no site: a captura em tamanho pedido redimensionava os alvos das cenas e não o renderer, e o brilho (o bloom do three) mede os alvos dele pelo renderer. Com o painel estreito e a captura em 16:9, o halo saía esticado para os lados. Como se achou: desligar uma coisa de cada vez (sem os raios, continuava; sem o brilho, sumia) e conferir com a janela na forma da captura. Antes de tratar como defeito do site algo que só aparece em captura, ver na janela de verdade, na forma em que o visitante vê.
 
 ## Regras
 

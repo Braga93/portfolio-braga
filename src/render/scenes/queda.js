@@ -94,6 +94,7 @@ import {
   LENTE,
   luzNoApagar,
   PASSAGEM,
+  PASSAGEM_POR_FORMATO,
   QUEDA_VIVA,
   ritmo,
   sombraEm,
@@ -355,6 +356,9 @@ function curva(pontos, x) {
 // gravação (uma animação para os ossos, outra para os dedos) que a rolagem
 // leva ao instante certo. A origem é o abdômen, como a âncora do atlas, e a
 // gravação está em metros: a mesma escala das imagens (METROS_POR_UNIDADE).
+// O maior valor da curva da passagem (para ela caber na largura da tela).
+const PICO_DA_PASSAGEM = Math.max(...PASSAGEM.map(([, v]) => v));
+
 function criarEscolhido3d(modelo) {
   if (!modelo?.scene || !modelo.animations?.length) return null;
   const u = { cor: uniform(new THREE.Color()) };
@@ -672,7 +676,14 @@ export function criarQueda({ recursos = {} } = {}) {
     // de 30° em 0,03 de rolagem aparecia como um salto.
     curvas.lente = b?.lente ?? chaves(LENTE, cidade?.temFim ? progresso : Math.min(progresso, APAGAR.corte[1]));
     curvas.arco = b?.arco ?? chaves(ARCO, progresso);
-    curvas.passagem = b?.passagem ?? chaves(PASSAGEM, progresso);
+    if (Number.isFinite(b?.passagem)) {
+      curvas.passagem = b.passagem;
+    } else {
+      // O pico cabe na largura da tela (PASSAGEM_POR_FORMATO): a curva inteira
+      // encolhe na mesma proporção.
+      const cabe = Math.min(1, Math.max(PASSAGEM_POR_FORMATO * camera.aspect - 1, 0) / (PICO_DA_PASSAGEM - 1));
+      curvas.passagem = 1 + (chaves(PASSAGEM, progresso) - 1) * cabe;
+    }
     if (b && Number.isFinite(b.atraso)) {
       // Da bancada só chega o atraso deste ponto: o ritmo (a inclinação dele) é
       // medido de um quadro para o outro, enquanto a rolagem anda.
