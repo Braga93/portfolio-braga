@@ -21,6 +21,9 @@ A lista curta, para ler antes de tentar de novo. Cada linha aponta a nota com o 
 - Seguir uma regra velha que a direção nova já derrubou ([[Processo e portões]]).
 - Confiar numa prancha montada como se fosse o site ([[Luz, cor e pós]]).
 - Deixar dois arquivos do mesmo rig se separarem ([[Modelagem e rig]]).
+- Gravar a tela ou medir qps com alguém usando o PC: grava a tela dessa pessoa e abre uma janela por cima dela ([[Medição e testes]]).
+- Prever pela conta o que a imagem responde. Em 2026-12-14 o assistente disse ao Braga que as figuras das mãos não casavam mais com o corpo (de 50° a 95° de diferença de ângulo em três pontos); postas lado a lado no site, elas serviam como estavam. Antes de dizer que uma peça precisa ser refeita, ligar e olhar ([[Plano da sessão 4]], andamento da E2).
+- Prender ao grupo dele uma coisa que não é dele. A massa do clarão de 0,30 era filha do grupo do escolhido: quando ele passou a crescer 2,6 vezes na passagem, ela cresceu e saiu da tela sem ninguém ver, porque as mãos estavam desligadas. O que tem tamanho próprio na tela desconta a escala do grupo.
 
 ## Movimento
 
@@ -30,6 +33,8 @@ A lista curta, para ler antes de tentar de novo. Cada linha aponta a nota com o 
 - Entrada totalmente reta: parece dura ([[Corpo mole e a queda dele]]).
 - Um corpo desacordado com as mãos rápidas: parece acordado ([[Corpo mole e a queda dele]]).
 - A chuva endireitada até a prumo quando a câmera gira: ela gira com a câmera ([[Câmera do site e geometria]]).
+- Movimento de câmera que cabe em menos de 0,14 de rolagem: vira balanço ([[Câmera do site e geometria]]).
+- Sensação de queda feita só com a câmera, em função da rolagem: três rodadas sem o Braga sentir nada. Com a rolagem parada o mundo parava. A queda só se sentiu quando a cidade passou por ele no relógio, com a rolagem como acelerador ([[Plano da sessão 4]], E2, rodada 4).
 
 ## Mãos
 
@@ -47,4 +52,6 @@ A lista curta, para ler antes de tentar de novo. Cada linha aponta a nota com o 
 - Sombra física nas fachadas com a câmera do site: vira um tufo ([[Encenação e composição]]).
 - Brilho em tudo: vaza em manchas e engole a forma ([[Luz, cor e pós]]).
 - Raios fortes demais: um cone que engole o corpo ([[Luz, cor e pós]]).
+- Contar com a ordem de desenho entre um corpo opaco e uma silhueta transparente: o opaco vem sempre antes, e a silhueta o apaga ([[Luz, cor e pós]]).
+- Duas máscaras num arquivo com perda: uma vaza na outra, e o clarão mostra ([[Luz, cor e pós]]).
 - Imagem gerada com rosto publicada: os rostos derivam para personagens de filme ([[Encenação e composição]]).

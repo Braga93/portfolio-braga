@@ -91,10 +91,24 @@ export function alturaDele(p) {
 // costas (17°) em 0,24; de costas em 0,30; o giro aparece a partir de 0,35.
 export const TOMBO = { de: 0.11, ate: 0.33, a: 3, b: 4 };
 export const GIRO_DELE = { volta: 270, de: 0.3, ate: 0.9, a: 3, b: 4 };
-export function cabecaNaTela(c) {
+// "volta": quantos graus tem o giro. Com 0, ele tomba e fica de costas até o
+// fim (a comparação da decisão D1 do Plano da sessão 4, na blocagem).
+export function cabecaNaTela(c, volta = GIRO_DELE.volta) {
   const tombo = lombada(trecho(c, TOMBO.de, TOMBO.ate), TOMBO.a, TOMBO.b);
   const giro = lombada(trecho(c, GIRO_DELE.de, GIRO_DELE.ate), GIRO_DELE.a, GIRO_DELE.b);
-  return 90 * (1 - tombo) - GIRO_DELE.volta * giro;
+  return 90 * (1 - tombo) - volta * giro;
+}
+
+// Ele preso à cidade (Braga, 2026-12-14; o padrão desde então): ele tomba, fica
+// de costas para onde cai e não gira mais por conta própria. Quem o vira na
+// tela é a câmera, que rola 90° e leva junto os prédios e a chuva: deitado (0°)
+// em 0,30, ele termina em pé (90°), ainda de costas para a queda, que no fim
+// vai da esquerda para a direita. É a mesma pose final dos 270°, pelo caminho
+// curto e sem nenhum movimento dele em relação à cidade.
+// (Na cena, o giro vem da própria cidade, com o amortecimento dela: esta conta
+// é a cópia para a checagem de fluidez.)
+export function cabecaComACidade(c) {
+  return cabecaNaTela(c, 0) + giroDaCamera(c);
 }
 
 // A cabeça da F1 sobe um pouco: o eixo do corpo na gravação, dos pés para a

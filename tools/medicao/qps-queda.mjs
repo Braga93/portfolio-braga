@@ -29,6 +29,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { exigirMaquinaParada, trazerParaAFrente } from './maquina.mjs';
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const SITE = process.env.SITE ?? 'http://localhost:4321/';
@@ -189,6 +190,9 @@ async function medir(navegador, modo) {
   return { solto, preso };
 }
 
+// O medidor abre um Chrome por cima de tudo e só vale com a máquina parada
+// (tools/medicao/maquina.mjs).
+await exigirMaquinaParada('O medidor');
 const perfil = await mkdtemp(join(tmpdir(), 'qps-queda-'));
 const chrome = spawn(
   CHROME,
@@ -213,6 +217,9 @@ try {
   navegador = await ligar();
   await navegador.enviar('Page.enable');
   await navegador.enviar('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  if (!(await trazerParaAFrente(chrome.pid))) {
+    console.log('Atenção: a janela do medidor não ficou na frente (há outro programa em tela cheia?). A leitura não vale.');
+  }
   console.log(`Deixe a janela do Chrome na frente e não mexa: ${SEGUNDOS} s por ponto.`);
   const webgpu = MODOS.includes('webgpu') ? await medir(navegador, 'webgpu') : {};
   const webgl = MODOS.includes('webgl') ? await medir(navegador, 'webgl') : {};

@@ -29,6 +29,8 @@
 //                                            da gravação para o Blender (o ar segue
 //                                            o giro): material/queda/ultima-luz/q3/coreografia.json
 //   node tools/medicao/fluidez.mjs --csv arquivo.csv   as curvas, para o gráfico
+//   node tools/medicao/fluidez.mjs --roteiro  só as curvas da blocagem (a câmera e
+//                                            o mapa do tempo de render/queda/roteiro.js)
 //
 // A gravação 3D tem a própria medida no Blender (tools/ultima_luz_q3_queda.py:
 // medir, os trancos e a penetração); esta é a da coreografia do site.
@@ -37,12 +39,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   alturaDele,
+  cabecaComACidade,
   cabecaNaTela,
   giroDaCamera,
   giroDaRua,
   GRAVACAO,
   SUBIDA_DA_CABECA,
 } from '../../src/render/scenes/queda-coreografia.js';
+import { chaves, EFEITOS, ritmo, tempo } from '../../src/render/queda/roteiro.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PASSO = 0.0005;
@@ -53,7 +57,11 @@ const ALTURA_DELE = 2.7;
 // está na tela (para tranco) e a menor velocidade que se vê (por unidade de
 // rolagem: 100°/rolagem é 1° a cada 0,01).
 export const CURVAS = [
-  { nome: 'giro dele (cabeça na tela)', unidade: '°', f: cabecaNaTela, de: 0.1, ate: 0.95, tela: 0.17, visivel: 100 },
+  // O corpo dele na tela, preso à cidade (o padrão desde 2026-12-14): o tombo
+  // somado ao giro da câmera. O tombo sozinho é o que ele faz em relação aos
+  // prédios.
+  { nome: 'corpo dele na tela (com a cidade)', unidade: '°', f: cabecaComACidade, de: 0.1, ate: 0.95, tela: 0.17, visivel: 100 },
+  { nome: 'tombo dele (em relação à cidade)', unidade: '°', f: (p) => cabecaNaTela(p, 0), de: 0.1, ate: 0.95, tela: 0.17, visivel: 100, pausa: true },
   {
     nome: 'descida dele',
     unidade: 'alturas dele',
@@ -67,7 +75,62 @@ export const CURVAS = [
   { nome: 'inclinação da chuva', unidade: '°', f: giroDaCamera, de: 0.1, ate: 0.95, tela: 0.17, visivel: 20 },
 ];
 
-export function conferir({ f, de, ate, tela, visivel }) {
+// As curvas da blocagem (render/queda/roteiro.js) de um efeito: a câmera.
+// Valem na tela do começo ao fim. "visivel": a lente e os ângulos em graus por
+// rolagem; o tamanho dele na passagem, em vezes por rolagem; a viagem da
+// câmera, em unidades da cena por rolagem.
+// - "pausa": a câmera pode ficar parada entre dois movimentos (a trava é falha
+//   do personagem; a câmera para nos quadros-alvo, e o acento é dele:
+//   docs/animation/camera-language.md, regra 7);
+// - a lente só é medida até 0,90: dali a 0,93 ela reabre com a tela preta.
+export function curvasDoRoteiro(efeito) {
+  return [
+    { nome: 'lente', unidade: '°', f: (p) => chaves(efeito.lente, p), de: 0, ate: 0.9, tela: 0, visivel: 20, pausa: true },
+    { nome: 'olhar da câmera', unidade: '°', f: (p) => chaves(efeito.olhar, p), de: 0, ate: 1, tela: 0, visivel: 10, pausa: true },
+    { nome: 'órbita', unidade: '°', f: (p) => chaves(efeito.orbita, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
+    { nome: 'arco', unidade: '°', f: (p) => chaves(efeito.arco, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
+    { nome: 'tamanho dele na passagem', unidade: '×', f: (p) => chaves(efeito.passagem, p), de: 0, ate: 1, tela: 0.17, visivel: 1 },
+    { nome: 'viagem x', unidade: 'un', f: (p) => chaves(efeito.viagem.x, p), de: 0, ate: 1, tela: 0, visivel: 1, pausa: true },
+    { nome: 'viagem y', unidade: 'un', f: (p) => chaves(efeito.viagem.y, p), de: 0, ate: 1, tela: 0, visivel: 2, pausa: true },
+    { nome: 'viagem z', unidade: 'un', f: (p) => chaves(efeito.viagem.z, p), de: 0, ate: 1, tela: 0, visivel: 2, pausa: true },
+  ];
+}
+
+// O mapa do tempo de um efeito: o mundo nunca anda para trás, nunca para de
+// todo (o piso é 5% da rolagem: no bullet time ele quase para de propósito), e
+// o ritmo não dá quina (muda aos poucos). Devolve as falhas e os números de
+// cada câmera lenta.
+export function conferirTempo(lentas) {
+  const falhas = [];
+  let antes = tempo(0, lentas);
+  let ritmoAntes = ritmo(0, lentas);
+  let menor = Infinity;
+  let maior = 0;
+  for (let x = PASSO; x <= 1 + 1e-9; x += PASSO) {
+    const t = tempo(x, lentas);
+    const r = ritmo(x, lentas);
+    if (t < antes - 1e-12) falhas.push(`o mundo anda para trás em ${x.toFixed(3)}`);
+    if (Math.abs(r - ritmoAntes) > 0.1) falhas.push(`o ritmo dá um degrau em ${x.toFixed(3)} (de ${ritmoAntes.toFixed(2)} a ${r.toFixed(2)})`);
+    menor = Math.min(menor, r);
+    maior = Math.max(maior, r);
+    antes = t;
+    ritmoAntes = r;
+  }
+  if (menor < 0.05) falhas.push(`o mundo para (ritmo ${menor.toFixed(2)})`);
+  if (Math.abs(tempo(1, lentas) - 1) > 1e-9) falhas.push('o tempo não volta a andar junto no fim');
+  const resumo = lentas.map((c) => {
+    let fundo = Infinity;
+    let topo = 0;
+    for (let x = c.de; x <= c.ate; x += PASSO) {
+      fundo = Math.min(fundo, ritmo(x, lentas));
+      topo = Math.max(topo, ritmo(x, lentas));
+    }
+    return `${c.de}–${c.ate}: o mundo desce a ${fundo.toFixed(2)} da rolagem e recupera a ${topo.toFixed(2)}`;
+  });
+  return { falhas, lentas: resumo, menor, maior };
+}
+
+export function conferir({ f, de, ate, tela, visivel, pausa = false }) {
   const p = [];
   for (let x = de; x <= ate + 1e-9; x += PASSO) p.push(x);
   const q = p.map(f);
@@ -118,7 +181,7 @@ export function conferir({ f, de, ate, tela, visivel }) {
     const r = Math.round(0.1 / PASSO);
     const antes = Math.max(0, ...s.slice(Math.max(0, i - r), i));
     const depois = Math.max(0, ...s.slice(j, j + r));
-    if (j < n && antes >= visivel && depois >= visivel && p[j - 1] - p[i] > 0.04) {
+    if (!pausa && j < n && antes >= visivel && depois >= visivel && p[j - 1] - p[i] > 0.04) {
       marcar('travado', i, `parado de ${p[i].toFixed(3)} a ${p[j - 1].toFixed(3)}`);
     }
     i = j;
@@ -182,7 +245,36 @@ async function principal() {
   const args = process.argv.slice(2);
   let problema = false;
   const tabela = [];
-  for (const curva of CURVAS) {
+  const soRoteiro = args.includes('--roteiro');
+  if (soRoteiro) {
+    // Cada efeito da blocagem (EFEITOS): o mapa do tempo e as curvas da câmera.
+    // Do que passa sai uma linha só; do que falha, o detalhe.
+    for (const [nome, efeito] of Object.entries(EFEITOS)) {
+      console.log(`\nefeito "${nome}" (render/queda/roteiro.js)`);
+      const { falhas, lentas } = conferirTempo(efeito.lentas);
+      for (const linha of lentas) console.log(`  câmera lenta ${linha}`);
+      for (const falha of falhas) {
+        problema = true;
+        console.log(`  mapa do tempo: ${falha}`);
+      }
+      const passam = [];
+      for (const curva of curvasDoRoteiro(efeito)) {
+        const r = conferir(curva);
+        tabela.push({ curva: { ...curva, nome: `${nome}: ${curva.nome}` }, r });
+        if (r.achados.length === 0) {
+          if (r.pico > 0) passam.push(`${curva.nome} (pico ${r.pico.toFixed(r.pico < 10 ? 1 : 0)} ${curva.unidade} por rolagem)`);
+          continue;
+        }
+        console.log(`  ${curva.nome}:`);
+        for (const x of r.achados) {
+          problema = true;
+          console.log(`    ${x.tipo} em ${x.em}: ${x.texto}`);
+        }
+      }
+      console.log(`  passam${falhas.length === 0 ? ' (com o mapa do tempo)' : ''}: ${passam.join('; ')}`);
+    }
+  }
+  for (const curva of soRoteiro ? [] : CURVAS) {
     const r = conferir(curva);
     tabela.push({ curva, r });
     console.log(`\n${curva.nome} (${curva.unidade}; velocidade por unidade de rolagem)`);

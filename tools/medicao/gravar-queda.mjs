@@ -21,6 +21,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { exigirMaquinaParada, lerMaquina, trazerParaAFrente } from './maquina.mjs';
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const SITE = process.env.SITE ?? 'http://localhost:4321/';
@@ -84,14 +85,6 @@ async function ligar() {
   return { ws, enviar, avaliar };
 }
 
-// Traz a janela do Chrome para a frente (coberta, a página desenha travada).
-const paraAFrente = (pid) =>
-  new Promise((ok) => {
-    const ps = spawn('powershell', ['-NoProfile', '-Command', `(New-Object -ComObject WScript.Shell).AppActivate(${pid}) | Out-Null`], { stdio: 'ignore' });
-    ps.once('exit', ok);
-    ps.once('error', ok);
-  });
-
 // O ffmpeg grava a tela inteira até receber "q". Devolve quando o primeiro
 // quadro saiu, para a rolagem só começar com a gravação já andando.
 function gravar() {
@@ -120,6 +113,9 @@ function gravar() {
   return { comecou, parar };
 }
 
+// A gravação pega a tela inteira: só roda com a máquina parada, e só vale se a
+// janela do Chrome ficar na frente do começo ao fim (tools/medicao/maquina.mjs).
+await exigirMaquinaParada('A gravação');
 await mkdir(dirname(SAIDA), { recursive: true });
 const perfil = await mkdtemp(join(tmpdir(), 'gravar-queda-'));
 const chrome = spawn(
@@ -144,7 +140,9 @@ try {
   navegador = await ligar();
   const { enviar, avaliar } = navegador;
   await enviar('Page.enable');
-  await paraAFrente(chrome.pid);
+  if (!(await trazerParaAFrente(chrome.pid))) {
+    throw new Error('a janela do Chrome não ficou na frente (há outro programa em tela cheia?): nada foi gravado');
+  }
   await enviar('Page.navigate', { url: `${SITE}?debug${MODO === 'webgl' ? '&webgl' : ''}` });
   let pronto = false;
   for (let i = 0; i < 40 && !pronto; i += 1) {
@@ -167,6 +165,13 @@ try {
   console.log(`Gravando ${SEGUNDOS} s, de ${DE} a ${ATE}, em ${janela.backend}, janela de ${janela.largura} × ${janela.altura}. Não mexa até o fim.`);
   // A câmera da cidade é amortecida: espera ela chegar ao ponto de partida.
   await espera(5000);
+  // De 5 em 5 s, confere se a janela continua na frente: se outra entrar, a
+  // gravação teria a tela dela, e é apagada no fim.
+  let saiuDaFrente = !(await trazerParaAFrente(chrome.pid));
+  if (saiuDaFrente) throw new Error('a janela do Chrome saiu da frente antes de gravar: nada foi gravado');
+  const vigia = setInterval(async () => {
+    if ((await lerMaquina().catch(() => null))?.pidNaFrente !== chrome.pid) saiuDaFrente = true;
+  }, 5000);
   gravacao = gravar();
   await gravacao.comecou;
   await espera(1000);
@@ -183,6 +188,11 @@ try {
   await espera(2000);
   await gravacao.parar();
   gravacao = null;
+  clearInterval(vigia);
+  if (saiuDaFrente || (await lerMaquina()).pidNaFrente !== chrome.pid) {
+    await rm(SAIDA, { force: true });
+    throw new Error('outra janela ficou na frente durante a gravação: o arquivo foi apagado');
+  }
   const { size } = await stat(SAIDA);
   console.log(`Gravado: ${SAIDA} (${(size / 1048576).toFixed(1)} MB)`);
 } finally {

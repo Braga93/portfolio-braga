@@ -16,6 +16,9 @@ export function criarParticulas({ quantidade, caixa, velocidade, largura, compri
   const tempo = uniform(0);
   const centro = uniform(new THREE.Vector3());
   const forca = uniform(opacidade);
+  // Quantas vezes mais comprida cada partícula fica (o risco da chuva estica
+  // com a velocidade da queda, scenes/queda.js). 1: o comprimento de sempre.
+  const estica = uniform(1);
 
   const tamanho = vec3(...caixa);
   const id = instanceIndex.toFloat().mul(3).add(semente * 100003);
@@ -24,7 +27,7 @@ export function criarParticulas({ quantidade, caixa, velocidade, largura, compri
   const f = fract(sorteada.add(vec3(...velocidade).div(tamanho).mul(tempo)));
 
   const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  material.positionNode = positionLocal.add(f.sub(0.5).mul(tamanho).add(centro));
+  material.positionNode = positionLocal.mul(vec3(1, estica, 1)).add(f.sub(0.5).mul(tamanho).add(centro));
   const borda = abs(f.sub(0.5));
   const some = (v) => float(1).sub(smoothstep(0.38, 0.5, v));
   material.opacityNode = forca.mul(varying(some(borda.x).mul(some(borda.y)).mul(some(borda.z))));
@@ -39,12 +42,15 @@ export function criarParticulas({ quantidade, caixa, velocidade, largura, compri
     malha,
     cor: material.color,
     forca,
+    estica,
     centro: centro.value,
-    // Com reduzir movimento, as partículas ficam paradas no lugar.
-    atualizar(segundos, reduzirMovimento) {
+    // Com reduzir movimento, as partículas ficam paradas no lugar. "ritmo": a
+    // quantas vezes a velocidade de sempre elas andam neste quadro (a câmera
+    // lenta da queda).
+    atualizar(segundos, reduzirMovimento, ritmo = 1) {
       const dt = anterior === null ? 0 : Math.min(segundos - anterior, 0.1);
       anterior = segundos;
-      if (!reduzirMovimento) tempo.value += dt;
+      if (!reduzirMovimento) tempo.value += dt * ritmo;
     },
   };
 }

@@ -53,3 +53,9 @@ Para julgar uma ideia antes do site, a montagem sobre a captura serve, com cuida
 - O verde dele (#00d639), o preto e o branco puxado para o verde do relâmpago. Vermelho e azul só nas pílulas. Sem roxo.
 - Uma máscara ou um atlas que precisa sair igual em WebGPU e em WebGL é lido como dado: sem espaço de cor, sem mipmap, com filtro linear (a configuração do retrato do hero).
 - Num shader portado de um site com outra paleta, as cores recolorem no shader (os cabos do corredor foram para o verde pelo matiz).
+
+## Silhuetas e ordem de desenho (E2, 2026-12-13)
+
+- Um material opaco é desenhado antes de todos os transparentes, seja qual for o número da ordem. As silhuetas são transparentes: com o corpo dele opaco, toda silhueta passava por cima dele. Para ele ficar sobre a mão do clarão e fora da sombra, o material dele é marcado como transparente (segue opaco na imagem) e entra na ordem delas. O preço: a chuva deixa de riscar por cima dele.
+- Várias máscaras num arquivo com perda vazam umas nas outras. No escuro não se vê; no clarão, com o fundo branco e o limiar baixo dos dois tons, o preto sai roído. As figuras são lidas quase em dois valores (dentro e fora).
+- Uma sombra feita como mancha por cima da tela escurece também o brilho em volta dele. Serve para julgar a ideia; a de verdade tira só a luz dele das fachadas, no material da cidade.

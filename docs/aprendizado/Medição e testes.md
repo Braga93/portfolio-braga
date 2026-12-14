@@ -52,3 +52,6 @@ Fixado em 2026-12-12, antes dos quadros-chave das mãos, para que a régua não 
 - Todo número que passa vem com a imagem ao lado.
 - Limiar não muda depois de ver o resultado; medição errada se corrige com registro, e a correção vale também quando faz o quadro falhar.
 - Relatório com PASSOU, FALHOU ou NÃO TESTADO.
+- O medidor de qps e a gravação da queda abrem um Chrome por cima de tudo, e a gravação pega a tela inteira. Só rodam com a máquina parada por 60 s (`tools/medicao/maquina.mjs`); com alguém usando o PC, o que vale são as capturas pelo painel do navegador, que não tomam a tela (E2, 2026-12-13).
+- Uma captura com reduzir movimento ligado só naquele quadro mistura o quadro anterior nos passos do pós que guardam imagem, e ele sai em dobro. Para conferir reduzir movimento, ligar para todos os quadros antes de capturar.
+- No painel do navegador do app, uma aba de fundo quase não desenha (2 quadros em 2 s): captura só na aba da frente. E se o Braga mexe nessa aba durante uma sequência, a rolagem sai do lugar: conferir onde a rolagem parou e refazer o trecho.

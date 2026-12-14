@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { noSite } from '../data/base.js';
 import Embaralhado from '../components/Embaralhado.astro';
-import { SECOES } from '../data/secoes.js';
+import { CREDITO_NO_FIM, SECOES } from '../data/secoes.js';
 import { PROJETOS } from '../data/projetos.js';
 
 // Uma seção para cada etapa de scroll do mapa do site (src/data/secoes.js).
@@ -65,8 +65,10 @@ import { PROJETOS } from '../data/projetos.js';
                 </p>
               </div>
             )}
-            {blocos.map(({ canto, titulo: tituloBloco, texto, seta, trilho }, i) => (
-              <div class={`bloco bloco--${canto}`}>
+            {blocos.map(({ canto, titulo: tituloBloco, texto, seta, trilho, de, ate }, i) => (
+              // data-de e data-ate: o trecho da seção em que o bloco fica na
+              // tela (scripts/textos.js); sem eles, a seção inteira.
+              <div class={`bloco bloco--${canto}`} data-de={de} data-ate={ate}>
                 {trilho && <span class="bloco__trilho" aria-hidden="true" />}
                 {i === 0 ? (
                   <h2 id={`titulo-${nome}`} class="bloco__titulo">
@@ -83,10 +85,11 @@ import { PROJETOS } from '../data/projetos.js';
             ))}
           </div>
         )}
-        {indice === SECOES.length - 1 && (
+        {CREDITO_NO_FIM && indice === SECOES.length - 1 && (
           // O crédito ao Dominik Fojcik no fim do site: a condição dele para a
           // cópia (material/medicao/b6-original-dados.md). Fica no pé da última
-          // seção e aparece na última tela.
+          // seção e aparece na última tela. Desligado por enquanto, a pedido do
+          // Braga (CREDITO_NO_FIM, em data/secoes.js).
           <p class="credito-final">
             Baseado no portfólio de <a href="https://www.fojcikdominik.com/">Dominik Fojcik</a>, com a permissão do autor.
           </p>

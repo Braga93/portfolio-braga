@@ -37,6 +37,7 @@ import {
   normalLocal,
   normalView,
   materialColor,
+  materialRoughness,
   attribute,
   mx_noise_float,
   smoothstep,
@@ -68,6 +69,24 @@ const GRADE = { acima: 16, abaixo: 20, andares: 24 };
 const VARIA = 0.25; // quanto o tamanho de cada bloco varia
 const PIVO = 6.7175; // a altura do eixo em que cada bloco gira
 const RAIO_BLOCO = Math.hypot(COLUNA, ANDAR, FUNDO) / 2;
+// A esteira (nossa; a queda no relógio, scenes/queda.js): para a cidade passar
+// sem fim, as colunas que saem por cima voltam por baixo. O laço tem o
+// comprimento das colunas todas; começa em "de" (em x, unidades do original),
+// posto para as duas emendas caírem longe e fora da tela: com a câmera rolada
+// 90° e a rua torcida, elas só chegam aos cantos a mais de 200 da câmera, já
+// na névoa. Perto da emenda o bloco encolhe até sumir ("margem"), para não
+// piscar ao trocar de ponta.
+const COLUNAS = GRADE.acima + GRADE.abaixo;
+// "aspereza": com a esteira, as vidraças lisas passam uma atrás da outra pelo
+// ponto em que refletem o sol, e o reflexo piscava em branco num lugar fixo da
+// tela (medido em 0,22 e 0,30: acendia e apagava de um quadro para o outro).
+// Com este piso de aspereza o reflexo se espalha e deixa de estourar.
+const ESTEIRA = { periodo: COLUNAS * COLUNA, de: -227.5, margem: 20, aspereza: 0.6 };
+// Onde fica, no laço, o que estava em x e andou "andou" para cima (−x).
+const noLaco = (x, andou) => {
+  const r = x - andou - ESTEIRA.de;
+  return r - ESTEIRA.periodo * Math.floor(r / ESTEIRA.periodo);
+};
 const OLHO = { olho: [-48, 4, 0], frente: [0.45, 1.5, 0], cima: [-1.5, 0.45, 0], escala: 0.1 };
 const APERTO = 0.35; // o quanto a torção estreita a rua
 const DERIVA = 13.18;
@@ -85,9 +104,11 @@ const TOM = { noite: [0.14, 0.42], teto: 1.25 };
 // trecho de 0,45 a 1 do original para o trecho de FINAL a 1).
 const FINAL = 0.9;
 const noFim = (v) => FINAL + ((v - 0.45) / (1 - 0.45)) * (1 - FINAL);
-// O fim (o avanço, o giro e o portal) está fora por enquanto, a pedido do
-// Braga (2026-12-02): a câmera cai em reta até o fim da seção. Com true, ele
-// volta no trecho de FINAL a 1.
+// O fim (o avanço, o giro e o portal), no trecho de FINAL a 1. Saiu em
+// 2026-12-02, a pedido do Braga; voltou em 2026-12-13, com as pílulas (decisão
+// D2 do Plano da sessão 4), e saiu de novo no mesmo dia: o Braga viu e disse
+// que o portal atrapalha enquanto a queda não está pronta. Com false, a
+// câmera cai em reta até o fim.
 const COM_FIM = false;
 // O giro da câmera (nosso, F0b, pedido do Braga em 2026-12-02): ela inclina de
 // lado, devagar, do começo ao fim, no ritmo da torção da rua. Na tela a cidade
@@ -280,13 +301,19 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
   const blocos = Array.from({ length: total }, (_, s) => {
     const { matriz, tamanho } = matrizDoBloco(s);
     const centro = new THREE.Vector3(0, PIVO, 0).applyMatrix4(matriz);
-    return { matriz, centro, raio: RAIO_BLOCO * tamanho };
+    // "meio": o x do meio da coluna dele (o pivô), para a esteira.
+    return { matriz, centro, raio: RAIO_BLOCO * tamanho, meio: centro.x };
   });
 
   const viagem = uniform(0);
   const relogio = uniform(0);
   const noite = uniform(0);
   const deslizeRua = uniform(0);
+  // A esteira: ligada (1) ou não (0), e quanto a cidade já andou nela (em
+  // unidades do original, já dentro de um laço).
+  const esteira = uniform(0);
+  const andouNaEsteira = uniform(0);
+  const asperezaMinima = uniform(0);
   const corJanela = uniform(new THREE.Color());
 
   // Cada cópia guarda o número do bloco (a deriva e as janelas dependem dele).
@@ -306,9 +333,28 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
   const quantoTorce = remapClamp(viagem, TORCAO.de, TORCAO.ate).mul(Math.PI).cos().oneMinus().mul(0.5);
   const fila = bloco.mod(FILAS.length).sub((FILAS.length - 1) / 2).sign();
   const onda = mx_noise_float(vec2(bloco.mul(0.93), relogio.mul(0.25)));
+  // A esteira, por bloco (todos os vértices de um bloco andam juntos): o pivô
+  // dele (matrizDoBloco), onde o pivô fica no laço e quanto o bloco encolhe
+  // perto da emenda. Desligada, vale o deslize de sempre e o tamanho inteiro.
+  const colunaDoBloco = floor(bloco.div(FILAS.length)).mod(COLUNAS).sub(GRADE.acima);
+  const andarDoBloco = floor(bloco.div(FILAS.length * COLUNAS));
+  const meioDoBloco = colunaDoBloco.add(0.5).mul(COLUNA);
+  const pivoDoBloco = vec3(
+    meioDoBloco,
+    andarDoBloco.mul(ANDAR).add(PIVO),
+    mix(float(FILAS[0]), float(FILAS[1]), bloco.mod(FILAS.length)),
+  );
+  const resto = meioDoBloco.sub(andouNaEsteira).sub(ESTEIRA.de);
+  const lugarNoLaco = resto.sub(floor(resto.div(ESTEIRA.periodo)).mul(ESTEIRA.periodo));
+  const inteiro = smoothstep(float(0), float(ESTEIRA.margem), lugarNoLaco).mul(
+    smoothstep(float(0), float(ESTEIRA.margem), float(ESTEIRA.periodo).sub(lugarNoLaco)),
+  );
+  const andouEmX = mix(deslizeRua.mul(RUA.x), lugarNoLaco.add(ESTEIRA.de).sub(meioDoBloco), esteira);
+  const tamanhoNaEsteira = mix(float(1), inteiro, esteira);
   const posicao = Fn(() => {
-    const s = positionLocal
-      .add(vec3(...RUA.toArray()).mul(deslizeRua))
+    const s = pivoDoBloco
+      .add(positionLocal.sub(pivoDoBloco).mul(tamanhoNaEsteira))
+      .add(vec3(andouEmX, 0, 0))
       .add(vec3(0, 0, fila.mul(onda).mul(DERIVA).mul(viagem)))
       .toVar();
     const t = normalLocal.toVar();
@@ -426,11 +472,14 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
   material.positionNode = posicao;
   material.emissiveNode = janelas;
   material.aoNode = contato;
+  // (Com 0, a aspereza do material como ela é.)
+  material.roughnessNode = materialRoughness.max(asperezaMinima);
   const materialDoTom = new THREE.MeshStandardNodeMaterial();
   materialDoTom.copy(original);
   materialDoTom.positionNode = posicao;
   materialDoTom.emissiveNode = janelas.mul(tom.janelas).add(luzDoEscolhido);
   materialDoTom.aoNode = contato;
+  materialDoTom.roughnessNode = materialRoughness.max(asperezaMinima);
 
   const copias = new THREE.InstancedMesh(geometria, tomNovo ? materialDoTom : material, total);
   copias.frustumCulled = false;
@@ -508,8 +557,11 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     const folga = DERIVA * estado.viagem;
     const passo = deslizeRua.value;
     let n = 0;
-    blocos.forEach(({ matriz, centro: c, raio }, s) => {
-      centro.copy(c).addScaledVector(RUA, passo);
+    const naEsteira = esteira.value > 0;
+    blocos.forEach(({ matriz, centro: c, raio, meio }, s) => {
+      centro.copy(c);
+      if (naEsteira) centro.x += noLaco(meio, andouNaEsteira.value) + ESTEIRA.de - meio;
+      else centro.addScaledVector(RUA, passo);
       // A esfera cresce com o quanto a torção pode mover o bloco (Gm de lá).
       const de = centro.clone().sub(origem);
       const r = de.dot(atraves);
@@ -536,7 +588,13 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
   // figuras inclinam 65° dos 90° da câmera). Sem a distância (0), giram junto
   // com a câmera. Devolve também "caminho", o progresso amortecido da câmera,
   // e "giroCamera", o giro da câmera inteiro (a chuva da queda gira com ele).
-  function atualizar(v, segundos, camera, reduzirMovimento = false, fundoDasFiguras = 0) {
+  // atrasoDoMundo: o quanto o deslize da rua está atrasado em relação a v (a
+  // câmera lenta da queda, render/queda/roteiro.js). Só o deslize atrasa: o
+  // giro, a torção, a noite e o portal seguem v.
+  // caiuAMais: com um número, liga a esteira, e a cidade anda esse tanto a
+  // mais (em unidades da cena) além do deslize da rolagem: é a queda que
+  // anda no relógio (scenes/queda.js). Com null, a cidade de sempre.
+  function atualizar(v, segundos, camera, reduzirMovimento = false, fundoDasFiguras = 0, atrasoDoMundo = 0, caiuAMais = null) {
     const primeiro = estado.antes === null;
     const dt = primeiro ? 0 : limitar(segundos - estado.antes, 0, 0.1);
     estado.antes = segundos;
@@ -551,7 +609,12 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     viagem.value = v;
     relogio.value += reduzirMovimento ? 0 : dt;
     noite.value = degrau(v, ...(estado.tom ? TOM.noite : NOITE));
-    deslizeRua.value = deslize(v) * AVANCO.distancia;
+    deslizeRua.value = deslize(v - atrasoDoMundo) * AVANCO.distancia;
+    esteira.value = caiuAMais === null ? 0 : 1;
+    asperezaMinima.value = caiuAMais === null ? 0 : ESTEIRA.aspereza;
+    // Guardado já dentro de um laço: o número não cresce com o tempo.
+    const andou = caiuAMais === null ? 0 : (deslizeRua.value + caiuAMais) * -RUA.x;
+    andouNaEsteira.value = andou - ESTEIRA.periodo * Math.floor(andou / ESTEIRA.periodo);
     const cobre = COM_FIM ? avancoQueCobre(meiaAlturaFinal, quadroFinal, angulo, camera) : 0;
     matrizDoMovimento(estado.camera, angulo, grupo.matrix, cobre);
     abrirPortal(v);
@@ -627,6 +690,13 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     tom.alcanceInverso2.value = 1 / (novo.alcance * novo.alcance);
   }
 
+  // Onde fica o meio do portal na cena, neste quadro, mesmo antes de ele abrir
+  // (depois de atualizar). A brasa da queda vai até lá (scenes/queda.js).
+  function ondeAbreOPortal(saida) {
+    quadroDoPortal(estado.viagem, quadro);
+    return saida.setFromMatrixPosition(quadro).applyMatrix4(grupo.matrixWorld);
+  }
+
   return {
     grupo,
     atualizar,
@@ -636,5 +706,9 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     noite,
     acenderLuzDele,
     ajustarTom,
+    ondeAbreOPortal,
+    // Se a cidade tem o fim (o portal): a brasa da queda só vai até ele se ele
+    // existe.
+    temFim: COM_FIM,
   };
 }

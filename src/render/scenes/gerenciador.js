@@ -27,7 +27,6 @@ import { criarProjetos } from './projetos.js';
 import { criarCorredor } from './corredor.js';
 import { criarQueda } from './queda.js';
 import { criarPilulas } from './pilulas.js';
-import { criarEnsaioQueda } from './ensaio-queda.js';
 import { criarEntradaNaCena, criarSaidaNaCena } from '../transicoes/na-cena.js';
 import { criarDespertar } from '../transicoes/despertar.js';
 import { criarChao } from '../transicoes/chao.js';
@@ -44,12 +43,6 @@ const CENAS = {
   corredor: criarCorredor,
   queda: criarQueda,
   pilulas: criarPilulas,
-};
-
-// Ensaios (?ensaio na URL): trocam a cena da seção por uma versão de teste,
-// sem mexer na de verdade.
-const ENSAIOS = {
-  queda: criarEnsaioQueda,
 };
 
 // Chave: "seção que sai>seção que entra".
@@ -96,7 +89,7 @@ function lerPosicao(scroll, totalCenas) {
 // recursos: os arquivos já carregados (render/carga.js), por nome; cada cena
 // pega os seus. cores: a paleta escolhida para cada seção, por nome
 // (data/cores.js); sem escolha, a primeira opção da seção.
-export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = false } = {}) {
+export function criarGerenciador(nomes, recursos = {}, cores = {}) {
   const alvoA = criarAlvo();
   const alvoB = criarAlvo();
   const alvoTela = criarAlvo();
@@ -106,9 +99,9 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}, { ensaio = fa
 
   const lista = nomes.length ? nomes : ['sem-secoes'];
   const cenas = lista.map((nome) => {
-    const fabrica = (ensaio && ENSAIOS[nome]) || CENAS[nome];
+    const fabrica = CENAS[nome];
     if (!fabrica) console.warn(`[render] seção "${nome}" sem cena; usando a reserva`);
-    return { nome, ...(fabrica ?? criarReserva)({ anterior: alvoA.texture, seguinte: alvoB.texture, recursos, ensaio }) };
+    return { nome, ...(fabrica ?? criarReserva)({ anterior: alvoA.texture, seguinte: alvoB.texture, recursos }) };
   });
   // Todas as câmeras enxergam uma área mais alta que a tela, na medida da
   // margem da lente (MARGEM.y, que muda com a janela); a lente compensa, então

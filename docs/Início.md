@@ -13,12 +13,12 @@ Segundo cérebro do portfólio. Só entra aqui o que não dá para reler no cód
 ## Agora
 
 - **Foco:** a queda (sessão 4), refeita do zero desde 2026-12-13, pelo [[Plano da sessão 4]], aprovado pelo Braga no mesmo dia ([[Decisões]]).
-- **Etapa atual:** a que o quadro de Estado do [[Plano da sessão 4]] disser. A E0 e a E1 passaram em 2026-12-13.
+- **Etapa atual:** a que o quadro de Estado do [[Plano da sessão 4]] disser. A E0 e a E1 passaram em 2026-12-13. A E2 (a blocagem) está montada no site, e é o padrão desde 2026-12-14; as rodadas 1 a 3 do portão não passaram ([[Mudança de perspectiva]]); a rodada 4, pedida pelo Braga, passou em 2026-12-14 com a queda no relógio (a cidade passa por ele sem parar e a rolagem acelera): ele sente a queda. O padrão do site é a blocagem com o efeito "os dois" e a cidade passando; as mãos voltaram sobre ela em 2026-12-14, e **a E2 passou no mesmo dia** ("sim, passou", com `testes/queda/sessao4-e2-maos.jpg`). A próxima é a E3 (os planos), que começa quando o Braga mandar; antes dela, os qps com a máquina parada e a limpeza do portão. O giro de 270° dele saiu em 2026-12-13 (a D1); desde 2026-12-14 ele fica preso à cidade e termina em pé, e as mãos estão desligadas por enquanto, para o Braga ver só a queda.
 - **Guardado:** o estado de antes está na tag `queda-antes-do-zero`; o que fica fora do Git, em `D:\new_portifolio-copia-2026-12-13`.
 - **Arquivados:** o [[Plano da queda]], a [[Direção da cena]], as [[Fichas das sequências]], [[A última luz]] e a [[Coreografia de 0 a 1]]. Valem como história e lição, não como ordem.
 - **Aprendizado:** o que a produção ensinou até 2026-12-13, por tema, em [[Aprendizado]].
 - **Fluidez:** todo movimento novo segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa de fluidez antes de chegar ao Braga.
-- **Pílulas e portal fora do site por enquanto:** a queda é a última seção e vai até o fim dela ([[Decisões]]); a volta deles é a decisão D2 do [[Plano da sessão 4]].
+- **Pílulas e portal fora do site:** saíram em 2026-12-02, voltaram por um dia em 2026-12-13 (decisão D2 do [[Plano da sessão 4]]) e o Braga os tirou de novo no mesmo dia ([[Decisões]]). O fim só entra no final do projeto; a queda é a última seção. A linha de crédito do pé dela também está desligada por enquanto, a pedido dele.
 - **Referências de pose e composição:** [[Referências]].
 - **Corredor:** porte para os arquivos do original; a E1 e a E2 passaram, a passagem para a queda foi refeita pelo código do original e espera o olho do Braga; falta a E3 ([[Porte do corredor]]).
 

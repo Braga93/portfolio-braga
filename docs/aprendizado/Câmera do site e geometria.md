@@ -45,3 +45,17 @@ Refeitos assim, os quadros aprovados bateram com as máscaras deles (0,75 em 0,8
 ## Capturar o site num ponto
 
 O caminho da câmera é amortecido. Pular direto para um ponto da rolagem pega a câmera ainda andando. A captura certa rola até o ponto em passos de 0,01 e espera a câmera parar (`tools/capturar_contexto.py`).
+
+## A câmera da blocagem (E2, 2026-12-13)
+
+- A câmera fica na origem: na blocagem ela só gira (olhar e órbita) e troca de lente. As figuras andam com ela, então girar a câmera não tira o escolhido do lugar na tela; quem se mexe é a cidade.
+- Para a órbita parecer uma volta em torno dele, o corpo gira o mesmo ângulo para o outro lado, em volta do "para cima" da câmera (o grupo da frente está inclinado pelo giro da rua, e o eixo leva isso em conta).
+- Um movimento de câmera precisa de pelo menos 0,14 de rolagem. Mais curto, `fluidez.mjs --roteiro` acusa parada abrupta, e na tela ele vira um balanço. Ir e voltar no mesmo plano também: a órbita vai num sentido só e volta tão devagar que não se nota.
+- A câmera pode ficar parada entre dois movimentos (ela para nos quadros-alvo); a trava é falha do personagem, não dela.
+- A lente fechada aumenta tudo o que está preso a ele, inclusive as máscaras. O que foi aprovado como imagem parada tem de ser posto na medida da tela, e não na do grupo dele.
+- O fim (o avanço até o portal) foi feito para a lente aberta: com ela fechada o portal abre fora da tela. A lente reabre no escuro.
+- A cidade só existe à frente da câmera e é estreita: as fachadas ficam a 1,2 do meio da rua, a órbita aguenta de -35° a +50° (órbita mais metade da lente na horizontal até uns 92°), e para trás ou 20 para baixo ela acaba. Da deriva em diante a rua torce e estreita ao longe: o que cabe em 0,27 pode ser parede em 0,74. Limite de câmera se testa em vários pontos da rolagem.
+- No dolly zoom, ele e as figuras são multiplicados por tan(lente/2) sobre tan(lente aberta/2), no tamanho e na altura: ficam iguais na tela e só o fundo muda.
+- Efeito de câmera que só mexe no fundo não se vê quando o fundo é escuro: os quatro da rodada 2 da E2 mudavam de 6% a 14% da imagem de 0,40 em diante, e o Braga não sentiu nada. Antes de mostrar um efeito, medir quanto da imagem ele muda, e preferir o que muda o personagem (a câmera de outro ângulo, com o corpo girando ao contrário).
+- A queda não parece queda só com câmera: a cidade anda 1 unidade por tela de rolagem (um andar tem 1,34), a chuva caía por ele como se ele estivesse parado no ar, e sem rolar tudo parava. Quem cai mais rápido que a chuva vê a chuva subir.
+- A câmera pode olhá-lo de baixo até 60° e de cima até 45° sem a cidade acabar.

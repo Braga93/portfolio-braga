@@ -59,6 +59,82 @@ const OPCOES_CENAS = [
     ],
   },
   {
+    // A blocagem da queda (Plano da sessão 4, E2): a câmera nova e a câmera
+    // lenta do roteiro (o padrão desde 2026-12-14), ou a queda de antes, para
+    // comparar.
+    cena: 'queda',
+    chave: 'blocagem',
+    rotulo: 'blocagem',
+    valores: [
+      ['ligada', 'ligada (padrão)'],
+      ['desligada', 'desligada (antes)'],
+    ],
+  },
+  {
+    // O efeito de mudança de perspectiva (a D1 reformulada; só com a blocagem
+    // ligada): as curvas de cada um estão em render/queda/roteiro.js, EFEITOS.
+    cena: 'queda',
+    chave: 'efeito',
+    rotulo: 'efeito (com a blocagem)',
+    valores: [
+      ['tudo', 'os dois (padrão)'],
+      ['acompanha', 'câmera acompanha'],
+      ['ar', 'chuva segue a queda'],
+      ['nenhum', 'nenhum'],
+    ],
+  },
+  {
+    // O corpo dele depois do tombo (Plano da sessão 4, decisão D1; Braga,
+    // 2026-12-14): preso à cidade, ele não gira e a câmera o põe em pé no fim
+    // (o padrão); deitado na tela até o fim e os 270° ficam só para comparar.
+    // (A chave era "giro": trocou de nome para a escolha guardada de antes não
+    // esconder o padrão novo.)
+    cena: 'queda',
+    chave: 'corpo',
+    rotulo: 'corpo dele',
+    valores: [
+      ['cidade', 'segue a queda, termina em pé (padrão)'],
+      ['costas', 'deitado até o fim (antes)'],
+      ['gira', 'gira 270° (antes)'],
+    ],
+  },
+  {
+    // A queda no relógio (a abordagem nova de 2026-12-14; QUEDA_VIVA, em
+    // render/queda/roteiro.js): a cidade passa por ele sem parar, e a rolagem
+    // acelera a queda. "constante": sem o acelerador. "parada": a de antes.
+    cena: 'queda',
+    chave: 'viva',
+    rotulo: 'a cidade passa',
+    valores: [
+      ['rolagem', 'sim, e a rolagem acelera (padrão)'],
+      ['constante', 'sim, sempre igual'],
+      ['desligada', 'não (antes)'],
+    ],
+  },
+  {
+    // As mãos (as figuras, a sombra, os clarões marcados, o apagar e a brasa).
+    // Ficaram desligadas enquanto o Braga julgava só a queda (2026-12-14) e
+    // voltaram no mesmo dia, com a queda aprovada.
+    cena: 'queda',
+    chave: 'maos',
+    rotulo: 'mãos',
+    valores: [
+      ['ligadas', 'ligadas (padrão)'],
+      ['desligadas', 'desligadas (só a queda)'],
+    ],
+  },
+  {
+    // O arranjo das figuras paradas (Plano da sessão 4, decisão D9): os
+    // quadros-chave do sino, de um lado só (o padrão), ou as três pranchas da Q1.
+    cena: 'queda',
+    chave: 'figuras',
+    rotulo: 'figuras',
+    valores: [
+      ['sino', 'sino'],
+      ['fiel', 'fiel (Q1)'],
+    ],
+  },
+  {
     // O tamanho dele na tela (com as silhuetas do clarão): a escolha da Q3.
     cena: 'queda',
     chave: 'tamanho',
@@ -310,7 +386,14 @@ export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {},
   // esse número já alcançou desde a carga (o limite é 3) e a força do clarão
   // marcado agora (com 0 não há silhueta na tela).
   const q = cena.includes('queda') ? medidas.queda : null;
-  const golpes = q ? [`clarões    ${q.golpes} golpes/s   máximo ${q.maximo}   força ${n(q.forca, 2)}`] : [];
+  // E a velocidade da queda no relógio (a opção "a cidade passa"), em unidades
+  // da cena por segundo: um bloco tem 1,4.
+  const golpes = q
+    ? [
+        `clarões    ${q.golpes} golpes/s   máximo ${q.maximo}   força ${n(q.forca, 2)}`,
+        `queda      ${n(q.queda, 1)} un/s`,
+      ]
+    : [];
 
   texto.textContent = [
     `render     ${backend}   ${n(fps, 0)} fps`,

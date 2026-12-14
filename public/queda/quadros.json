@@ -69,5 +69,65 @@
         "na_frente": true
       }
     }
+  },
+  "sino": {
+    "arquivo": "sino.webp",
+    "largura": 960,
+    "altura": 540,
+    "mascaras": {
+      "045": {
+        "canal": 0,
+        "ele": [
+          476.5,
+          252.5
+        ],
+        "px_por_metro": 55.5,
+        "giro": 11.5
+      },
+      "065": {
+        "canal": 1,
+        "ele": [
+          485.0,
+          277.0
+        ],
+        "px_por_metro": 55.5,
+        "giro": 36.5
+      },
+      "085": {
+        "canal": 2,
+        "ele": [
+          487.5,
+          274.5
+        ],
+        "px_por_metro": 55.5,
+        "giro": 58.8,
+        "na_frente": true
+      }
+    }
+  },
+  "sinoB": {
+    "arquivo": "sino-b.webp",
+    "largura": 960,
+    "altura": 540,
+    "mascaras": {
+      "071": {
+        "canal": 0,
+        "ele": [
+          486.0,
+          276.0
+        ],
+        "px_por_metro": 55.5,
+        "giro": 44.2
+      },
+      "sombra": {
+        "canal": 1,
+        "ele": [
+          555.0,
+          323.0
+        ],
+        "px_por_metro": 79.0,
+        "giro": 0.0
+      }
+    }
   }
 }

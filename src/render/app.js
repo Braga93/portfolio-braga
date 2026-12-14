@@ -218,7 +218,6 @@ async function iniciar({
   semCache,
   secoes,
   cores,
-  ensaio,
   estado: estadoInicial,
   visivel: v,
   ...tamanhoInicial
@@ -235,9 +234,9 @@ async function iniciar({
 
   // Progresso de 0 a 1 para a barra do preloader (a página só desenha).
   const avisarCarga = (fracao) => self.postMessage({ tipo: 'carga', progresso: fracao });
-  // Os arquivos que só os ensaios usam ficam fora da carga sem ?ensaio; os que
-  // só servem para comparar no painel, fora sem ?debug.
-  const lista = RECURSOS.filter((recurso) => (ensaio || !recurso.soEnsaio) && (debug || !recurso.soDebug));
+  // Os arquivos que só servem para comparar no painel ficam fora da carga sem
+  // ?debug.
+  const lista = RECURSOS.filter((recurso) => debug || !recurso.soDebug);
   const recursos = await carregarRecursos(lista, {
     renderer,
     lento,
@@ -254,7 +253,7 @@ async function iniciar({
     }
   }
 
-  gerenciador = criarGerenciador(secoes, recursos, cores, { ensaio });
+  gerenciador = criarGerenciador(secoes, recursos, cores);
   aplicarTamanho();
   await gerenciador.compilar(renderer, (fracao) => avisarCarga(PARTE_ARQUIVOS + fracao * (1 - PARTE_ARQUIVOS)));
   // Só desenha depois de compilar: desenhar e compilar ao mesmo tempo

@@ -13,7 +13,9 @@
 //   a 0,9 de aberto e some em 150 ms; sobe com a rolagem na metade da
 //   velocidade dela, a partir de 200 px do pé da tela no começo da cena; e a
 //   cortina para a cidade o corta de baixo para cima;
-// - a queda: os blocos aparecem em 0,5 s depois da cortina e somem em 150 ms;
+// - a queda: os blocos aparecem em 0,5 s e somem em 150 ms, cada um no trecho
+//   dele da seção (nosso, desde 2026-12-13: a abertura até 0,30 e a frase do
+//   fim a partir de 0,90), e nenhum durante o despertar para as pílulas;
 // - o cabeçalho: clareia em 1 s, depois de 0,5 s, quando o preloader some.
 // O estado vai no <html> (data-rota) e nos blocos; as durações estão no CSS.
 
@@ -30,6 +32,9 @@ const ESCONDE = 0.85;
 const MEIO_GIRO = 0.5;
 // O "sobre" sobe na metade da velocidade da rolagem (textSpeed).
 const VELOCIDADE_SOBRE = 0.5;
+// Os textos da queda somem quando o despertar para as pílulas passa disto
+// (quando há pílulas depois da queda; hoje não há, e nada some).
+const SAIDA_DA_QUEDA = 0.15;
 
 const limitar = (x) => Math.min(Math.max(x, 0), 1);
 
@@ -41,7 +46,6 @@ let blocosQueda = [];
 let indices = { corredor: -1, queda: -1 };
 let estadoIntro = null;
 let rota = null;
-let naQueda = null;
 
 // A cada troca de página, procura os textos de novo.
 export function iniciarTextos() {
@@ -49,12 +53,18 @@ export function iniciarTextos() {
   intro = document.querySelector('.intro');
   textosIntro = intro ? [...intro.querySelectorAll('[data-embaralhar]')] : [];
   sobre = document.querySelector('.bloco--cena');
-  blocosQueda = [...document.querySelectorAll('[data-secao="queda"] .bloco')];
+  // Cada bloco da queda com o trecho da seção em que fica na tela (data-de e
+  // data-ate, de src/data/secoes.js; sem eles, a seção inteira).
+  blocosQueda = [...document.querySelectorAll('[data-secao="queda"] .bloco')].map((bloco) => ({
+    bloco,
+    de: Number(bloco.dataset.de ?? 0),
+    ate: Number(bloco.dataset.ate ?? 1),
+    ativo: false,
+  }));
   const nomes = [...document.querySelectorAll('[data-secao]')].map((secao) => secao.dataset.secao);
   indices = { corredor: nomes.indexOf('corredor'), queda: nomes.indexOf('queda') };
   estadoIntro = null;
   rota = null;
-  naQueda = null;
   if (pagina !== 'inicio') delete document.documentElement.dataset.rota;
 }
 
@@ -126,12 +136,19 @@ export function atualizarTextos() {
     sobre.style.clipPath = cortina > 0 ? `inset(0 0 ${(cortina * 100).toFixed(2)}% 0)` : '';
   }
 
-  // A queda: depois da cortina.
+  // A queda: depois da cortina, cada bloco no trecho dele da seção, e nenhum
+  // depois que o despertar para as pílulas começa (a frase do fim sai antes de
+  // a das pílulas responder).
   if (blocosQueda.length && indices.queda >= 0) {
     const dentro = telas >= (scroll.toposTelas?.[indices.queda] ?? Infinity) - 0.001;
-    if (dentro !== naQueda) {
-      naQueda = dentro;
-      blocosQueda.forEach((bloco) => bloco.toggleAttribute('data-ativo', dentro));
+    const saindo = (scroll.transicoes?.[indices.queda] ?? 0) > SAIDA_DA_QUEDA;
+    const progresso = scroll.progressoSecoes?.[indices.queda] ?? 0;
+    for (let i = 0; i < blocosQueda.length; i += 1) {
+      const item = blocosQueda[i];
+      const ativo = dentro && !saindo && progresso >= item.de && progresso <= item.ate;
+      if (ativo === item.ativo) continue;
+      item.ativo = ativo;
+      item.bloco.toggleAttribute('data-ativo', ativo);
     }
   }
 }

@@ -70,30 +70,39 @@ export const SECOES = [
     nome: 'queda',
     // Longa: primeiro só a cidade, depois a entrada do escolhido e dos clones,
     // sem pressa.
-    // 1100 = a altura que o Braga escolheu no teste da F0b (2026-12-02), entre
-    // 1000, 1100, 1300 e 1500. Como a queda é a última seção, o progresso dela
-    // leva a altura menos uma tela: 10 telas de rolagem. Antes levava 7,5
-    // (910vh menos a 1,6 tela do despertar), então a cidade passa a 75% da
-    // velocidade de antes.
+    // 10 telas de rolagem para o progresso da queda, a medida que o Braga
+    // escolheu no teste da F0b (2026-12-02), entre 9, 10, 12 e 14. O progresso
+    // de uma seção leva a altura menos a transição da seguinte ou, na última
+    // seção, menos uma tela: a queda é a última, e são 1100vh. Com as pílulas
+    // depois dela, seriam 1160vh (a altura menos a 1,6 tela do despertar).
     altura: '1100vh',
     // A cortina do corredor para a cidade, como no original (ver o corredor).
     transicao: 0.92,
+    // "de" e "ate": o trecho do progresso da seção em que o bloco fica na
+    // tela (scripts/textos.js); sem eles, a seção inteira. Desde 2026-12-13
+    // (decisão D3 do Plano da sessão 4): a abertura sai quando o primeiro
+    // clarão cai, e a frase do fim só entra quando a luz dele apaga. Antes os
+    // dois ficavam a seção inteira, e a frase entregava o fim.
     blocos: [
       {
         canto: 'superior-esquerdo',
         titulo: 'A queda',
         texto:
           'Um mundo pós-apocalíptico, completamente dominado por máquinas. Resta apenas uma única esperança para a humanidade.',
+        ate: 0.3,
       },
-      { canto: 'inferior-direito', titulo: 'E esta esperança está morta' },
+      { canto: 'inferior-direito', titulo: 'E esta esperança está morta', de: 0.9 },
     ],
   },
 ];
 
-// As pílulas estão fora do site por enquanto (decisão de 2026-12-02,
-// docs/Decisões.md): a queda é a última seção, e o portal dela é o fim do
-// site. A cena (scenes/pilulas.js) e a transição (transicoes/despertar.js)
-// continuam guardadas; para voltar, esta seção entra de novo no fim de SECOES.
+// As pílulas estão fora do site (decisão de 2026-12-02, docs/Decisões.md).
+// Voltaram por um dia em 2026-12-13, pela decisão D2 do Plano da sessão 4, e o
+// Braga as tirou de novo no mesmo dia: o fim só entra no final do projeto, e o
+// portal atrapalha enquanto a queda não está pronta. A queda é a última seção.
+// A cena (scenes/pilulas.js) e a transição (transicoes/despertar.js) continuam
+// guardadas; para voltar, esta seção entra de novo no fim de SECOES, a queda
+// passa a 1160vh e COM_FIM, em render/cidade/cidade.js, volta a true.
 export const SECAO_PILULAS = {
   nome: 'pilulas',
   altura: '250vh',
@@ -110,5 +119,12 @@ export const SECAO_PILULAS = {
     },
   ],
 };
+
+// A linha de crédito ao Dominik Fojcik no pé da última seção (pages/index.astro).
+// É a condição dele para a cópia: o crédito no fim do site. O Braga mandou
+// tirá-la por enquanto em 2026-12-13 ("tirar os créditos completamente por
+// enquanto": os créditos entram só no final do projeto, quando ele pedir).
+// Antes de publicar o site como pronto, isto volta a true.
+export const CREDITO_NO_FIM = false;
 
 export const NOMES_SECOES = SECOES.map(({ nome }) => nome);

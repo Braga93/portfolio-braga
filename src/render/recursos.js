@@ -13,15 +13,12 @@
 // de cada quadro do retrato (1 = mais perto; a introdução do hero) vem do
 // mesmo gerador. O bloco da cidade da queda (B7): o prédio de Colin.Greenall
 // (CC BY 4.0, crédito na página de créditos), deitado como o do original por
-// tools/bloco_cidade.py. O enxame da queda (B7, a massa viva de mãos): 20
-// clones com esqueleto e a coreografia gravada no Blender
-// (tools/clone_massa_ensaio.py), do "Low Poly Male Character" de alicewithalex
-// (CC BY 4.0), por tools/gerar_enxame.mjs. Por ora só a cena de ensaio (?ensaio) usa o enxame:
-// "soEnsaio" faz só ela baixar o arquivo (render/app.js). As imagens da queda
+// tools/bloco_cidade.py. As imagens da queda
 // (B7, F3 do plano): os quadros do escolhido numa grade (tools/queda_atlas.py),
 // a máscara das silhuetas dos clarões, um canal por clarão
-// (tools/queda_clarao_montar.py; as silhuetas são renders do mesmo modelo dos
-// clones, com o mesmo crédito do enxame), e o JSON que diz onde fica cada
+// (tools/queda_clarao_montar.py; as silhuetas são renders do modelo dos
+// clones, o "Low Poly Male Character" de alicewithalex, CC BY 4.0, com crédito
+// na página de créditos), e o JSON que diz onde fica cada
 // quadro e cada máscara. O escolhido em 3D (A última luz, Q3): a queda dele
 // por física gravada no Blender, por tools/gerar_escolhido.mjs; sem ele, a
 // cena volta ao atlas. Um arquivo só para comparar no painel leva "soDebug":
@@ -46,6 +43,9 @@ export const RECURSOS = [
   // As silhuetas paradas das três pranchas da Q1, um canal por prancha, só para
   // julgar o tom novo da queda (tools/queda_tom_mascaras.py; Plano da sessão 4, E1).
   { nome: 'queda-tom', url: noSite('/queda/tom.webp'), tipo: 'imagem' },
+  // As mesmas figuras paradas no arranjo "sino", em que todos chegam de um lado
+  // só (0,45, 0,65 e 0,85; e 0,71). A opção "figuras" do ?debug troca.
+  { nome: 'queda-sino', url: noSite('/queda/sino.webp'), tipo: 'imagem' },
+  { nome: 'queda-sino-b', url: noSite('/queda/sino-b.webp'), tipo: 'imagem' },
   { nome: 'queda-quadros', url: noSite('/queda/quadros.json'), tipo: 'json' },
-  { nome: 'enxame', url: noSite('/queda/enxame.glb'), tipo: 'gltf', soEnsaio: true },
 ];

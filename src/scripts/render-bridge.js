@@ -123,9 +123,6 @@ function criarWorker(canvas) {
       // ?semcache baixa tudo de novo da rede.
       lento: Number(parametros.get('lento')) || 0,
       semCache: parametros.has('semcache'),
-      // ?ensaio troca cenas por versões de teste (scenes/gerenciador.js);
-      // ?ensaio=claro, a versão de leitura (scenes/ensaio-queda.js).
-      ensaio: parametros.has('ensaio') && (parametros.get('ensaio') || true),
       secoes: nomesSecoes(),
       // As paletas escolhidas no painel ?debug (roteiro de cor em teste).
       cores: coresGuardadas(),
@@ -179,5 +176,15 @@ export function iniciarRender() {
   // Com ?debug, liga a captura de quadros para a ferramenta de medição.
   if (debugAtivo && worker) {
     import('./captura.js').then(({ ligarCaptura }) => ligarCaptura(worker, { irPara, irParaTransicao }));
+  }
+
+  // Com ?bancada, e só no desenvolvimento, a bancada de tempo da queda (o
+  // Theatre.js; scripts/bancada.js). No site publicado este ramo não existe:
+  // import.meta.env.DEV vira false e o build tira o import, e o Theatre.js não
+  // entra em dist/ (npm run build e uma busca por "@theatre" lá confirmam).
+  if (import.meta.env.DEV && worker && parametros.has('bancada')) {
+    import('./bancada.js').then(({ ligarBancada }) =>
+      ligarBancada({ enviar: (opcoes) => worker.postMessage({ tipo: 'opcoes', cena: 'queda', opcoes }), irPara }),
+    );
   }
 }
