@@ -1,13 +1,19 @@
-// A queda (B7). A cidade é a do site original (render/cidade/cidade.js): o
-// cânion de prédios em que a câmera cai em reta e inclina de lado, devagar,
-// com a rua se torcendo ao longe. Por cima dela, o nosso roteiro
-// (docs/queda/Plano da queda.md): primeiro só a cidade; depois o escolhido
-// entra caindo pela borda e freia à frente da câmera. Ele cai sozinho: entre
-// os relâmpagos só há a cidade, a chuva e a luz verde dele. Os clones só
-// aparecem nos clarões marcados (CLAROES), como silhuetas pretas paradas, e
-// somem com o clarão. O escolhido, as silhuetas e a chuva caem junto com a
-// câmera, na direção em que a cidade passa (o grupo "frente" acompanha a
-// câmera e o giro das figuras, que vem da cidade).
+// A queda (B7; sessão 4, docs/queda/Plano da sessão 4.md). A cidade é a do
+// site original (render/cidade/cidade.js): o cânion de prédios em que a
+// câmera cai em reta e inclina de lado, devagar, com a rua se torcendo ao
+// longe. Por cima dela, o nosso roteiro (render/queda/roteiro.js): primeiro só
+// a cidade; depois o escolhido entra caindo pela borda, passa rente à câmera,
+// que o acompanha, e cai à frente dela. A cidade vai para o escuro e ele é a
+// única luz. Os clones são silhuetas pretas: figuras seguradas, cada uma no
+// trecho dela, e a massa nos clarões marcados (CLAROES). No fim as mãos
+// apagam a luz dele e fica uma brasa. O escolhido, as silhuetas e a chuva
+// caem junto com a câmera, na direção em que a cidade passa (o grupo "frente"
+// acompanha a câmera e o giro das figuras, que vem da cidade).
+//
+// A queda anda no relógio (QUEDA_VIVA, no roteiro): a cidade passa por ele
+// sem parar e a rolagem acelera. A história (onde ele está, a pose, a luz, a
+// câmera) é função da rolagem. Com reduzir movimento nada anda sozinho: fica
+// a história, com a câmera parada, sem câmera lenta, sem clarão nem pulsos.
 //
 // Cores do roteiro (data/cores.js): a cidade sob chuva, na névoa da atmosfera,
 // e relâmpagos de fundo de vez em quando. O escolhido é a única luz verde
@@ -17,27 +23,26 @@
 // - escolhido.glb: ele em 3D (A última luz, Q3): a queda por física gravada no
 //   Blender (tools/ultima_luz_q3_queda.py, tools/gerar_escolhido.mjs), 24 s de
 //   corpo mole com as abas do sobretudo, a lapela, o punho e os dedos. A
-//   rolagem escolhe o quadro, como no enxame do ensaio, e o corpo rola junto
-//   com o giro da câmera. Aceso por dentro, com a borda mais forte (LUZ_3D);
+//   rolagem escolhe o quadro, e o corpo rola junto com o giro da câmera.
+//   Aceso por dentro, com a borda mais forte (LUZ_3D);
 // - escolhido.webp: os quadros dele num atlas (tools/queda_atlas.py). Só a
 //   forma: a cor é a luz dele. É ele quando o 3D está desligado (a opção
 //   "escolhido" do ?debug) ou não carregou;
 // - claroes.webp: a máscara das silhuetas de cada clarão, um canal por clarão
 //   (tools/queda_clarao_montar.py). É a colagem da imagem que o Braga aprovou
 //   parada, antes de qualquer código;
+// - sino.webp e sino-b.webp: as máscaras das figuras seguradas e da sombra
+//   (tools/queda_tom_mascaras.py);
 // - quadros.json: onde fica cada quadro e cada máscara.
 // Sem um desses arquivos, a peça dele não aparece e a cena continua.
 //
-// A blocagem (docs/queda/Plano da sessão 4.md, E2; a opção "blocagem" do
-// ?debug, desligada até o portão): com ela, a cena segue o roteiro de
-// render/queda/roteiro.js. A câmera olha, dá a volta nele e fecha a lente; o
-// mundo desacelera em três trechos; os clones aparecem também fora dos
-// clarões, como figuras pretas seguradas, cada uma no trecho dela; há três
-// clarões (0,30, 0,71 e 0,80); a luz dele apaga em pulsos e fica uma brasa (com
-// o portal da cidade ligado, a brasa vira o portal). Desligada, vale o que está
-// escrito acima e abaixo.
+// O roteiro (a blocagem, aprovada no portão da E2 em 2026-12-14): a câmera
+// olha para de onde ele vem, o acompanha na passagem e fecha a lente; o mundo
+// desacelera em três trechos; há três clarões (0,30, 0,71 e 0,80); a luz dele
+// apaga em pulsos e fica uma brasa (com o portal da cidade ligado, a brasa
+// vira o portal).
 //
-// Um clarão marcado (F3 do plano; fora da blocagem, só o de 0,80):
+// Um clarão marcado:
 // 1. dispara quando a rolagem cruza o ponto, descendo ou subindo, e toca pelo
 //    relógio. Parado no ponto, não repete: é preciso sair e cruzar outra vez.
 //    Um salto que cruza mais de um ponto dispara só o último;
@@ -80,15 +85,17 @@ import {
 import {
   adiantoEm,
   APAGAR,
+  ARCO,
   atraso,
   BRASA,
   brasaEm,
   chaves,
   CLAROES,
-  curvasDoEfeito,
-  FIGURAS as FIGURAS_DA_BLOCAGEM,
+  FIGURAS,
   figuraEm,
+  LENTE,
   luzNoApagar,
+  PASSAGEM,
   QUEDA_VIVA,
   ritmo,
   sombraEm,
@@ -130,12 +137,11 @@ const POSE_DELE = 'desfalecido-a';
 // A gravação 3D inteira toca em GRAVACAO (queda-coreografia.js). Com reduzir
 // movimento, fica o primeiro quadro (a pose da F1).
 // O giro dele na tela (cabecaNaTela, queda-coreografia.js): entra em pé e
-// tomba de costas. Daí em diante (a opção "corpo"): preso à cidade, ele não
-// gira mais; a câmera rola 90° e ele termina em pé, de costas para onde cai (o
-// padrão desde 2026-12-14); ou, como antes, gira 270° no sentido horário até
-// ficar em pé de novo. Para a cabeça entrar pela direita sem ele ficar de
-// bruços, o corpo dá meia volta em volta do "para cima" dele (mostra o outro
-// lado); daí em diante é só giro no plano da tela.
+// tomba de costas. Daí em diante fica preso à cidade e não gira mais: a
+// câmera rola 90° e ele termina em pé, de costas para onde cai (Braga,
+// 2026-12-14; o giro de 270° de antes saiu). Para a cabeça entrar pela direita
+// sem ele ficar de bruços, o corpo dá meia volta em volta do "para cima" dele
+// (mostra o outro lado); daí em diante é só giro no plano da tela.
 // O eixo do corpo na gravação, dos pés para a cabeça (a cabeça vai para -x e um
 // pouco para cima, a "cabeca" da pose da F1), e para onde a cabeça aponta na
 // tela depois da meia volta (graus).
@@ -157,28 +163,14 @@ const LUZ_3D = { forca: 1.4, base: 0.12, faceta: 1.0, borda: 3.0 };
 // A direção da luz que desenha as facetas, no espaço da câmera (de cima, à
 // esquerda, de frente).
 const LUZ_FACETAS = new THREE.Vector3(-0.35, 0.8, 0.5).normalize();
-// A luz dele na cidade e na tela ("A última luz", Q2). Ele é a única luz que
-// muda na noite: uma luz pontual verde onde ele está acende as paredes em volta
-// (cidade.js, acenderLuzDele; intensidade em candela, alcance em unidades da
-// cena), e os raios saem dele na tela (o passo "raios" de pos/cadeia.js). As
-// duas acendem enquanto ele entra (LUZ_ACENDE) e somem no clarão branco. Os
-// raios crescem com o cerco, como nos quadros aprovados da Q1 (0,45, 0,65 e
-// 0,85): [progresso, força].
-const LUZ_DELE = { intensidade: 2.2, alcance: 9 };
-// (Os números da Q1 eram 0,6, 0,9 e 1,6; no site, com ele 3 vezes maior e de
-// frente no fim, 1,6 virava um cone que engolia o corpo: dois terços deles.)
-const RAIOS_DELE = [
-  [0.42, 0.4],
-  [0.65, 0.6],
-  [0.85, 1.05],
-];
-
-// O tom com que a queda abre: o novo, aprovado pelo Braga na E1 em 2026-12-13
-// ("sim, passou", com a prancha testes/queda/sessao4-e1-tom.png). O antigo
-// fica na opção "tom" do ?debug, para comparar, até a blocagem (E2).
-const TOM_AO_ABRIR = 'novo';
-// O tom novo (docs/queda/Plano da sessão 4.md, E1; a opção "tom" do ?debug): a
-// cidade vai para o escuro e só a luz dele age nela (cidade.js, ajustarTom).
+// O tom da queda (docs/queda/Plano da sessão 4.md, E1; aprovado pelo Braga em
+// 2026-12-13, com a prancha testes/queda/sessao4-e1-tom.png): a cidade vai
+// para o escuro e só a luz dele age nela (cidade.js, ajustarTom). Ele é a
+// única luz que muda na noite: acende as paredes em volta, e os raios saem
+// dele na tela (o passo "raios" de pos/cadeia.js). Tudo acende enquanto ele
+// entra (LUZ_ACENDE) e some no clarão branco. (O tom de antes, com uma luz
+// pontual que estourava num ponto branco nas fachadas lisas, saiu na limpeza
+// do portão da E2.)
 // As curvas são [progresso, valor]:
 // - resto: quanto sobra do sol e do ambiente da noite (a curva é reta no
 //   logaritmo: o valor cai por fatores). Medido nas pranchas aprovadas da Q1:
@@ -235,32 +227,11 @@ const TOM = {
   relampagoDeFundo: 0.3,
 };
 const RESTO_NO_LOG = TOM.resto.map(([x, y]) => [x, Math.log(y)]);
-// As silhuetas das três pranchas aprovadas da Q1, como máscara parada, só para
-// julgar o tom (public/queda/tom.webp, de tools/queda_tom_mascaras.py). Cada
-// uma fica inteira até "plena" do ponto dela e some até "some", em progresso
-// da seção, como na revisão da Q1 (scripts/revisao-q1.js). Nenhuma animação:
-// as figuras de verdade entram na blocagem (E2).
-// Dois arranjos, trocados na opção "figuras" do ?debug (a decisão D9 do plano):
-// - fiel: as três pranchas aprovadas da Q1, as da E1;
-// - sino: os quadros-chave em que todos chegam de um lado só, com o de 0,71
-//   (o quase) a mais (public/queda/sino.webp e sino-b.webp).
-// "recurso" é a imagem das máscaras (render/recursos.js); IMAGENS_DAS_FIGURAS
-// diz a chave de cada imagem em quadros.json.
-const FIGURAS = {
-  fiel: [
-    { ponto: 0.45, recurso: 'queda-tom', mascara: '045' },
-    { ponto: 0.65, recurso: 'queda-tom', mascara: '065' },
-    { ponto: 0.85, recurso: 'queda-tom', mascara: '085' },
-  ],
-  sino: [
-    { ponto: 0.45, recurso: 'queda-sino', mascara: '045' },
-    { ponto: 0.65, recurso: 'queda-sino', mascara: '065' },
-    { ponto: 0.71, recurso: 'queda-sino-b', mascara: '071' },
-    { ponto: 0.85, recurso: 'queda-sino', mascara: '085' },
-  ],
-};
-const IMAGENS_DAS_FIGURAS = { 'queda-tom': 'tom', 'queda-sino': 'sino', 'queda-sino-b': 'sinoB' };
-const JANELA_DO_TOM = { plena: 0.012, some: 0.045 };
+// As figuras (as mãos) são máscaras paradas (public/queda/sino.webp e
+// sino-b.webp, de tools/queda_tom_mascaras.py), postas pelo roteiro (FIGURAS,
+// render/queda/roteiro.js). "recurso" é a imagem (render/recursos.js); aqui, a
+// chave de cada imagem em quadros.json.
+const IMAGENS_DAS_FIGURAS = { 'queda-sino': 'sino', 'queda-sino-b': 'sinoB' };
 
 // Quanto a luz dele passa do branco: só o que passa de 1 vaza em bloom
 // (pos/cadeia.js).
@@ -285,9 +256,9 @@ const FUNDO_NO_CLARAO = 1;
 
 // Os clarões marcados estão no roteiro (CLAROES, render/queda/roteiro.js): o
 // ponto da rolagem e o que cada um mostra. O de 0,80 tem a máscara dele em
-// claroes.webp (o nome dela em quadros.json) e é o único que existe fora da
-// blocagem; os outros mostram uma das figuras seguradas.
-// Quanto sobra do céu e da névoa da noite quando a luz dele apaga (blocagem).
+// claroes.webp (o nome dela em quadros.json); os outros mostram uma das
+// figuras seguradas.
+// Quanto sobra do céu e da névoa da noite quando a luz dele apaga.
 const CEU_NO_ESCURO = 0.15;
 // A que distância da câmera fica a brasa (a mesma dele) e de quanto em quanto
 // tempo ela oscila, em segundos (um ruído, não uma senoide).
@@ -392,7 +363,14 @@ function criarEscolhido3d(modelo) {
   const virada = normalView.dot(positionViewDirection).abs();
   const borda = float(1).sub(virada).pow(2);
   const faceta = normalView.dot(vec3(...LUZ_FACETAS.toArray())).max(0);
-  const material = new THREE.MeshBasicNodeMaterial();
+  // O corpo fica por cima das silhuetas que não o cobrem (a mão do clarão, a
+  // sombra na parede), como o atlas sempre ficou. Um material opaco é
+  // desenhado antes de todos os transparentes, e as silhuetas, que são
+  // transparentes, apagavam o corpo onde passavam por ele; marcado como
+  // transparente (segue opaco na imagem), ele entra na ordem delas: depois
+  // das de ordem 21, antes das de 23. Em troca, a chuva (ordem 20) deixa de
+  // riscar por cima dele.
+  const material = new THREE.MeshBasicNodeMaterial({ transparent: true });
   material.depthNode = viewZToPerspectiveDepth(positionView.z.mul(PERTO_DOS_PREDIOS), cameraNear, cameraFar);
   material.colorNode = u.cor.mul(float(LUZ_3D.base).add(faceta.mul(LUZ_3D.faceta)).add(borda.mul(LUZ_3D.borda)));
   const gravacao = modelo.scene;
@@ -417,10 +395,10 @@ function criarEscolhido3d(modelo) {
   modelo.animations.forEach((clipe) => misturador.clipAction(clipe).play());
   const { segundos = 24 } = gravacao.userData.escolhido ?? {};
   const eixoDaTela = new THREE.Vector3(0, 0, 1);
-  const eixoDaOrbita = new THREE.Vector3();
+  const eixoDaVolta = new THREE.Vector3();
   const eixoDoArco = new THREE.Vector3();
   const giroNaTela = new THREE.Quaternion();
-  const voltaDaOrbita = new THREE.Quaternion();
+  const voltaNoAr = new THREE.Quaternion();
   return {
     grupo,
     u,
@@ -428,32 +406,20 @@ function criarEscolhido3d(modelo) {
     irPara(t) {
       misturador.setTime(Math.min(Math.max(t, 0), segundos - 0.001));
     },
-    // Gira o corpo "angulo" radianos no plano da tela, em volta do abdômen. Na
-    // órbita da blocagem (render/queda/roteiro.js) a câmera vira "orbita"
-    // radianos para a esquerda, e o corpo, que anda com ela, aparece virado o
-    // mesmo tanto para o outro lado, em volta do "para cima" da câmera: assim
-    // ele e a cidade giram juntos, como numa volta em torno dele. "inclinacao":
-    // o quanto o grupo da frente está inclinado na tela (o giro da rua).
-    // "arco": o mesmo para a câmera subindo ou descendo em volta dele (de baixo
-    // é positivo), em volta do "para o lado" da câmera.
-    virar(angulo, orbita = 0, inclinacao = 0, arco = 0) {
+    // Gira o corpo "angulo" radianos no plano da tela, em volta do abdômen.
+    // "arco": a câmera o vê de baixo (positivo) ou de cima, e o corpo, que anda
+    // com ela, aparece virado o mesmo tanto para o outro lado, em volta do
+    // "para o lado" da câmera: assim ele e a cidade giram juntos, como se a
+    // câmera subisse ou descesse em volta dele (ARCO, no roteiro). "volta": o
+    // mesmo em volta do "para cima" da câmera (o balanço dele no ar).
+    // "inclinacao": o quanto o grupo da frente está inclinado na tela (o giro
+    // da rua).
+    virar(angulo, volta = 0, inclinacao = 0, arco = 0) {
       giroNaTela.setFromAxisAngle(eixoDaTela, angulo);
-      eixoDaOrbita.set(Math.sin(inclinacao), Math.cos(inclinacao), 0);
+      eixoDaVolta.set(Math.sin(inclinacao), Math.cos(inclinacao), 0);
       eixoDoArco.set(Math.cos(inclinacao), -Math.sin(inclinacao), 0);
-      voltaDaOrbita.setFromAxisAngle(eixoDaOrbita, -orbita);
-      grupo.quaternion.setFromAxisAngle(eixoDoArco, -arco).multiply(voltaDaOrbita).multiply(giroNaTela);
-    },
-    // Põe o corpo por cima das silhuetas que não o cobrem (a mão do clarão, a
-    // sombra na parede), como o atlas sempre ficou. Um material opaco é
-    // desenhado antes de todos os transparentes, e as silhuetas, que são
-    // transparentes, apagavam o corpo onde passavam por ele; marcado como
-    // transparente (segue opaco na imagem), ele entra na ordem delas: depois
-    // das de ordem 21, antes das de 23. Em troca, a chuva (ordem 20) deixa de
-    // riscar por cima dele. Só troca quando muda (o material é refeito).
-    porCima(sim) {
-      if (material.transparent === sim) return;
-      material.transparent = sim;
-      material.needsUpdate = true;
+      voltaNoAr.setFromAxisAngle(eixoDaVolta, -volta);
+      grupo.quaternion.setFromAxisAngle(eixoDoArco, -arco).multiply(voltaNoAr).multiply(giroNaTela);
     },
     segundos,
   };
@@ -587,7 +553,7 @@ const antesDaSecao = (entrada) => (entrada === undefined || entrada >= 1 ? 0 : (
 export function criarQueda({ recursos = {} } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color();
-  const cidade = criarCidade(recursos.cidade, { tomNovo: TOM_AO_ABRIR === 'novo' });
+  const cidade = criarCidade(recursos.cidade);
   // A névoa por distância do original (de 4,5 a 34 da cena).
   cena.fog = new THREE.Fog(new THREE.Color(), cidade?.nevoa.perto ?? 4.5, cidade?.nevoa.longe ?? 34);
   if (cidade) cena.add(cidade.grupo);
@@ -641,17 +607,9 @@ export function criarQueda({ recursos = {} } = {}) {
     planos.push(plano);
     return plano;
   }
-  // Fora da blocagem (FIGURAS): cada figura só perto do ponto dela.
-  const paradas = {
-    fiel: FIGURAS.fiel.map((f) => ({ ...f, plano: criarFigura(f.recurso, f.mascara) })),
-    sino: FIGURAS.sino.map((f) => ({ ...f, plano: criarFigura(f.recurso, f.mascara) })),
-  };
-  // Na blocagem (FIGURAS do roteiro): as do sino, cada uma no trecho dela.
-  const seguradas = FIGURAS_DA_BLOCAGEM.map((f) => ({
-    figura: f,
-    plano: paradas.sino.find((s) => s.mascara === f.mascara)?.plano ?? null,
-  }));
-  // A sombra antes do dono (P5) e a brasa (P11 e P12), só na blocagem.
+  // As do roteiro (FIGURAS), cada uma no trecho dela.
+  const seguradas = FIGURAS.map((f) => ({ figura: f, plano: criarFigura(f.recurso, f.mascara) }));
+  // A sombra antes do dono (P5) e a brasa (P11 e P12).
   // (A sombra é borrada de propósito: fica como está na imagem.)
   const sombra = criarFigura('queda-sino-b', 'sombra', { nitida: false });
   // O clarão de 0,80 foi aprovado como imagem parada, numa tela de 1080 de
@@ -697,58 +655,24 @@ export function criarQueda({ recursos = {} } = {}) {
       [1, FOV_CIDADE],
     ],
   });
-  // A blocagem (a opção "blocagem" do ?debug; render/queda/roteiro.js): a lente
-  // fecha com a ameaça, a câmera olha para de onde ele vem e o acompanha na
-  // passagem, e dá uma volta lenta nele na deriva. A câmera continua na origem:
-  // só gira e troca de lente; quem anda é o mundo.
-  // As curvas da blocagem neste ponto da rolagem: as do roteiro ou, com a
-  // bancada aberta (?bancada, só no desenvolvimento: scripts/bancada.js), as
-  // que o Braga está desenhando nela, que chegam em opcoes.bancada.
-  // vx, vy, vz: o quanto a câmera sai da origem (a viagem: x atravessa a rua, y
-  // vai ao longo dela, z é a profundidade); "compensa": se ele e as figuras
-  // mantêm o tamanho na tela quando a lente muda (o dolly zoom).
-  // "arco": de onde a câmera o vê (graus; de baixo é positivo); "sobe": quanto
-  // ele sobe por vez a mais de tamanho na passagem; "ar": a quantas vezes a
-  // velocidade de sempre a chuva anda (negativo: sobe).
-  const curvas = {
-    lente: FOV_CIDADE,
-    olhar: 0,
-    orbita: 0,
-    arco: 0,
-    passagem: 1,
-    sobe: 0,
-    atraso: 0,
-    ritmo: 1,
-    vx: 0,
-    vy: 0,
-    vz: 0,
-    compensa: false,
-    lentas: null,
-    ar: 1,
-    adianta: null,
-  };
+  // A câmera do roteiro (render/queda/roteiro.js): olha para de onde ele vem e
+  // o acompanha na passagem (ARCO), e a lente fecha com a ameaça (LENTE). Ela
+  // continua na origem: só gira e troca de lente; quem anda é o mundo.
+  // As curvas neste ponto da rolagem: as do roteiro ou, com a bancada aberta
+  // (?bancada, só no desenvolvimento: scripts/bancada.js), as que o Braga está
+  // desenhando nela, que chegam em opcoes.bancada.
+  // "arco": de onde a câmera o vê (graus; de baixo é positivo); "passagem":
+  // quantas vezes maior ele está; "atraso" e "ritmo": as câmeras lentas.
+  const curvas = { lente: FOV_CIDADE, arco: 0, passagem: 1, atraso: 0, ritmo: 1 };
   const antesNaBancada = { progresso: null, atraso: 0 };
   function lerCurvas(progresso) {
     const b = opcoes.bancada;
-    // O efeito escolhido (a opção "efeito"): o roteiro de base com algumas
-    // curvas trocadas (render/queda/roteiro.js, EFEITOS).
-    const e = curvasDoEfeito(opcoes.efeito);
     // A lente reabria no escuro do silêncio, para o portal. Sem o portal ela
     // fica onde estava no corte: as janelas ainda passam no escuro, e a volta
     // de 30° em 0,03 de rolagem aparecia como um salto.
-    curvas.lente = b?.lente ?? chaves(e.lente, cidade?.temFim ? progresso : Math.min(progresso, APAGAR.corte[1]));
-    curvas.olhar = b?.olhar ?? chaves(e.olhar, progresso);
-    curvas.orbita = b?.orbita ?? chaves(e.orbita, progresso);
-    curvas.arco = b?.arco ?? chaves(e.arco, progresso);
-    curvas.passagem = b?.passagem ?? chaves(e.passagem, progresso);
-    curvas.sobe = e.sobe;
-    curvas.ar = b?.ar ?? chaves(e.ar, progresso);
-    curvas.vx = b?.vx ?? chaves(e.viagem.x, progresso);
-    curvas.vy = b?.vy ?? chaves(e.viagem.y, progresso);
-    curvas.vz = b?.vz ?? chaves(e.viagem.z, progresso);
-    curvas.compensa = b?.compensa ?? e.compensa;
-    curvas.lentas = e.lentas;
-    curvas.adianta = e.adianta ?? null;
+    curvas.lente = b?.lente ?? chaves(LENTE, cidade?.temFim ? progresso : Math.min(progresso, APAGAR.corte[1]));
+    curvas.arco = b?.arco ?? chaves(ARCO, progresso);
+    curvas.passagem = b?.passagem ?? chaves(PASSAGEM, progresso);
     if (b && Number.isFinite(b.atraso)) {
       // Da bancada só chega o atraso deste ponto: o ritmo (a inclinação dele) é
       // medido de um quadro para o outro, enquanto a rolagem anda.
@@ -758,13 +682,13 @@ export function criarQueda({ recursos = {} } = {}) {
       antesNaBancada.progresso = progresso;
       antesNaBancada.atraso = b.atraso;
     } else {
-      curvas.atraso = atraso(progresso, e.lentas);
-      curvas.ritmo = ritmo(progresso, e.lentas);
+      curvas.atraso = atraso(progresso);
+      curvas.ritmo = ritmo(progresso);
       antesNaBancada.progresso = null;
     }
     return curvas;
   }
-  // A queda no relógio (a opção "viva"; os números e o porquê estão em
+  // A queda no relógio (os números e o porquê estão em
   // render/queda/roteiro.js, QUEDA_VIVA). É estado que evolui no tempo, com dt
   // limitado: a velocidade da rolagem, a da queda, quanto a cidade já passou e
   // o que a câmera sente. Com reduzir movimento, tudo zera.
@@ -776,7 +700,7 @@ export function criarQueda({ recursos = {} } = {}) {
     velocidade: 0, // a da queda (unidades da cena por segundo)
     caiu: 0, // quanto a cidade já passou por ele, além do deslize da rolagem
     forca: 0, // 0 no repouso, 1 na velocidade máxima
-    afunda: new Mola(QUEDA_VIVA.rolagem.mola),
+    afunda: new Mola(QUEDA_VIVA.mola),
     lente: 0, // quanto a lente abre (graus)
     giro: 0, // o tremor do quadro (radianos)
     olharX: 0,
@@ -784,12 +708,12 @@ export function criarQueda({ recursos = {} } = {}) {
   };
   const entre = (v, a, b) => Math.min(Math.max(v, a), b);
   // Um quadro da queda. Devolve quanto a cidade caiu a mais (para a esteira de
-  // cidade.js) ou null, com a queda desligada. "ritmoDoMundo": a câmera lenta
-  // da blocagem segura a queda junto com o resto.
+  // cidade.js) ou null, com reduzir movimento. "ritmoDoMundo": a câmera lenta
+  // segura a queda junto com o resto.
   function avancarQueda(segundos, progresso, reduzir, ritmoDoMundo) {
     const dt = dtDaQueda(segundos);
-    const q = QUEDA_VIVA[opcoes.viva];
-    viva.ligada = Boolean(q) && !reduzir;
+    const q = QUEDA_VIVA;
+    viva.ligada = !reduzir;
     if (!viva.ligada) {
       viva.progresso = null;
       viva.rolagem = 0;
@@ -823,12 +747,14 @@ export function criarQueda({ recursos = {} } = {}) {
     return viva.caiu;
   }
 
-  // Com reduzir movimento, vale o plano aberto. Quem sabe disso é atualizar,
-  // que roda depois de posicionar: a câmera é posta com o que valia no quadro
-  // anterior (cameraNaBlocagem) e, se mudou, atualizar a põe de novo.
+  // Com reduzir movimento, vale o plano aberto (a câmera parada, a lente
+  // fixa). Quem sabe disso é atualizar, que roda depois de posicionar: a
+  // câmera é posta com o que valia no quadro anterior (cameraNaBlocagem) e, se
+  // mudou, atualizar a põe de novo.
+  // "naBlocagem": o que do roteiro se mexe (a câmera, as câmeras lentas, o
+  // corpo adiantado) está valendo; é falso só com reduzir movimento.
   let naBlocagem = false;
   let cameraNaBlocagem = false;
-  let giroDaCidade = 0; // o giro da câmera que a cidade devolveu no quadro anterior
   function posicionar(cam, progresso) {
     cameraNaBlocagem = naBlocagem;
     let lente = FOV_CIDADE;
@@ -836,12 +762,8 @@ export function criarQueda({ recursos = {} } = {}) {
       trilhoAberto(cam, progresso);
     } else {
       const c = lerCurvas(progresso);
-      // A viagem da câmera é dada na rua: atravessar a rua é o x da tela enquanto
-      // a cidade está de pé, e gira com ela (o giro do quadro anterior).
-      const cosRua = Math.cos(giroDaCidade);
-      const senRua = Math.sin(giroDaCidade);
-      cam.position.set(c.vx * cosRua - c.vy * senRua, c.vx * senRua + c.vy * cosRua, c.vz);
-      cam.rotation.set(THREE.MathUtils.degToRad(c.olhar + c.arco), THREE.MathUtils.degToRad(c.orbita), 0, 'YXZ');
+      cam.position.set(0, 0, 0);
+      cam.rotation.set(THREE.MathUtils.degToRad(c.arco), 0, 0, 'YXZ');
       lente = c.lente;
     }
     // A queda no relógio (o quadro anterior de avancarQueda): a lente abre com
@@ -901,67 +823,36 @@ export function criarQueda({ recursos = {} } = {}) {
   // vezes maior ele fica na tela (com as silhuetas): 1 era o tamanho da F1, e
   // ficava pequeno demais (Braga, 2026-12-06); a 3, o brilho e a fita do
   // passo de TV já não apagam os braços, as pernas e o sobretudo.
-  // "luz": a luz dele na cidade e os raios (Q2), para comparar ligada e
-  // desligada, também nos qps.
-  // "tom": 'novo' (TOM, o padrão) ou 'antigo' (a cidade como era antes da E1),
-  // para comparar e medir o custo. "ajusteTom" troca na hora os números do tom, para acertá-los
-  // contra as pranchas sem recarregar: { resto, janelas, forca, raio, alcance,
-  // pintada, raioNaTela, raios, ele }, ou null.
-  // "figuras": o arranjo das figuras paradas, 'sino' (o padrão: a decisão D9
-  // do Braga, 2026-12-13) ou 'fiel' (FIGURAS).
-  // "blocagem": 'ligada' põe o roteiro da E2 (a câmera nova, a câmera lenta,
-  // as figuras por trecho, os três clarões, o apagar e a brasa); 'desligada' é
-  // a queda de antes. 'ligada' é o padrão desde 2026-12-14: o Braga sentiu a
-  // queda com a blocagem, o efeito "os dois" e a cidade passando, e ficou com
-  // esse conjunto.
-  // "corpo": o que o corpo dele faz depois do tombo. 'cidade' é o padrão desde
-  // 2026-12-14 (Braga: ele não gira, mas termina em pé, seguindo o sentido da
-  // queda): fica preso à cidade, e a câmera, que rola 90°, o põe em pé no fim.
-  // 'costas' é o de 2026-12-13 (deitado na tela até o fim) e 'gira', os 270° de
-  // antes; os dois só para comparar.
-  // "viva": a queda no relógio (QUEDA_VIVA, no roteiro). 'rolagem' (o padrão
-  // desde 2026-12-14, a abordagem nova que o Braga pediu e aprovou): a cidade
-  // passa por ele sem parar e a rolagem acelera a queda; 'constante': a mesma,
-  // sem o acelerador; 'desligada': a queda de antes, que só anda com a rolagem.
+  // "luz": a luz dele na cidade e os raios, para comparar ligada e desligada,
+  // também nos qps.
+  // "ajusteTom" troca na hora os números do tom, para acertá-los contra as
+  // pranchas sem recarregar: { resto, janelas, forca, raio, alcance, pintada,
+  // raioNaTela, raios, ele }, ou null.
   // "maos": 'desligadas' tira tudo o que é das mãos (as figuras, a sombra, os
-  // clarões marcados, o apagar e a brasa), para ver só a queda. Foi o padrão
-  // enquanto o Braga julgava a queda (2026-12-14); com ela aprovada, no mesmo
-  // dia, as mãos voltaram ('ligadas').
-  // "bancada": as curvas da blocagem vindas da bancada (lerCurvas), ou null.
-  // "efeito": o efeito de mudança de perspectiva da blocagem (EFEITOS, no
-  // roteiro): 'nenhum', 'acompanha', 'ar' ou 'tudo' (o padrão desde
-  // 2026-12-14: a câmera acompanha a passagem dele; a chuva, com a queda no
-  // relógio ligada, segue a velocidade dela e não a curva do efeito).
+  // clarões marcados, o apagar e a brasa), para ver só a queda.
+  // "bancada": as curvas do roteiro vindas da bancada (lerCurvas), ou null.
+  // (As opções que só comparavam com o que veio antes saíram na limpeza do
+  // portão da E2, em 2026-12-14: o tom antigo, a blocagem desligada, os
+  // efeitos, o corpo deitado até o fim ou girando 270°, a queda sem o relógio
+  // e o arranjo "fiel" das figuras. Estão na tag queda-e2 do Git.)
   const opcoes = {
     clarao: 'solto',
     escolhido: '3d',
     tamanho: '3',
     luz: 'ligada',
-    tom: TOM_AO_ABRIR,
     ajusteTom: null,
-    figuras: 'sino',
-    blocagem: 'ligada',
-    corpo: 'cidade',
     maos: 'ligadas',
-    viva: 'rolagem',
     bancada: null,
-    efeito: 'tudo',
   };
   function ajustar(novas = {}) {
     if ('bancada' in novas) opcoes.bancada = novas.bancada && typeof novas.bancada === 'object' ? { ...novas.bancada } : null;
-    if (novas.blocagem === 'ligada' || novas.blocagem === 'desligada') opcoes.blocagem = novas.blocagem;
-    if (novas.corpo === 'cidade' || novas.corpo === 'costas' || novas.corpo === 'gira') opcoes.corpo = novas.corpo;
-    if (novas.viva === 'rolagem' || novas.viva === 'constante' || novas.viva === 'desligada') opcoes.viva = novas.viva;
     if ((novas.maos === 'ligadas' || novas.maos === 'desligadas') && novas.maos !== opcoes.maos) {
       opcoes.maos = novas.maos;
       // O clarão que tocava ou esperava a vez não fica pela metade.
       esquecerClaroes();
     }
-    if (typeof novas.efeito === 'string') opcoes.efeito = novas.efeito;
-    if (novas.figuras === 'fiel' || novas.figuras === 'sino') opcoes.figuras = novas.figuras;
     if (novas.clarao === 'solto' || novas.clarao === 'preso') opcoes.clarao = novas.clarao;
     if (novas.luz === 'ligada' || novas.luz === 'desligada') opcoes.luz = novas.luz;
-    if (novas.tom === 'antigo' || novas.tom === 'novo') opcoes.tom = novas.tom;
     if ('ajusteTom' in novas) opcoes.ajusteTom = novas.ajusteTom && typeof novas.ajusteTom === 'object' ? { ...novas.ajusteTom } : null;
     if (novas.escolhido === '3d' || novas.escolhido === 'atlas') opcoes.escolhido = novas.escolhido;
     if (Number(novas.tamanho) > 0) opcoes.tamanho = String(novas.tamanho);
@@ -1018,14 +909,14 @@ export function criarQueda({ recursos = {} } = {}) {
     linha.golpes.fill(-Infinity);
   }
 
-  // Os clarões que valem agora: todos na blocagem; fora dela, só o de 0,80.
-  // Sem as mãos, nenhum (o relâmpago de fundo, que é da tempestade, continua).
-  const vale = (k) => opcoes.maos === 'ligadas' && (CLAROES[k].sempre || opcoes.blocagem === 'ligada');
+  // Os clarões marcados valem com as mãos; sem elas, nenhum (o relâmpago de
+  // fundo, que é da tempestade, continua).
+  const vale = () => opcoes.maos === 'ligadas';
   // O clarão marcado mais perto de onde a rolagem está.
   function maisPerto(progresso) {
     let perto = -1;
     for (let k = 0; k < CLAROES.length; k += 1) {
-      if (!vale(k)) continue;
+      if (!vale()) continue;
       if (perto < 0 || Math.abs(CLAROES[k].ponto - progresso) < Math.abs(CLAROES[perto].ponto - progresso)) perto = k;
     }
     return Math.max(perto, 0);
@@ -1064,7 +955,7 @@ export function criarQueda({ recursos = {} } = {}) {
       let cruzado = -1;
       for (let k = 0; k < CLAROES.length; k += 1) {
         const { ponto } = CLAROES[k];
-        if (!vale(k)) continue;
+        if (!vale()) continue;
         if (!((antes < ponto && progresso >= ponto) || (antes > ponto && progresso <= ponto))) continue;
         if (cruzado < 0 || Math.abs(ponto - progresso) < Math.abs(CLAROES[cruzado].ponto - progresso)) cruzado = k;
       }
@@ -1150,18 +1041,17 @@ export function criarQueda({ recursos = {} } = {}) {
   function atualizar(segundos, progresso, estado, transicao = {}) {
     const reduzir = estado.reduzirMovimento;
     const viagem = progresso - antesDaSecao(transicao.entrada);
-    // A blocagem: o roteiro da E2. Com reduzir movimento fica a história (as
-    // figuras, o apagar, a brasa), sem o que se mexe: a câmera nova (em
-    // posicionar, a partir do quadro seguinte), a câmera lenta, que atrasa o
-    // mundo sem prender a rolagem, a deriva das figuras e os pulsos da luz.
-    const blocagem = opcoes.blocagem === 'ligada';
+    // Com reduzir movimento fica a história do roteiro (as figuras, o apagar, a
+    // brasa), sem o que se mexe: a câmera que acompanha (em posicionar, a
+    // partir do quadro seguinte), a câmera lenta, que atrasa o mundo sem
+    // prender a rolagem, a deriva das figuras e os pulsos da luz.
     const comMaos = opcoes.maos === 'ligadas';
-    naBlocagem = blocagem && !reduzir;
+    naBlocagem = !reduzir;
     if (cameraNaBlocagem !== naBlocagem) posicionar(camera, progresso);
     const atrasoDoMundo = naBlocagem ? curvas.atraso : 0;
     // A queda no relógio: a cidade passa por ele mesmo com a rolagem parada.
     const caiu = avancarQueda(segundos, progresso, reduzir, naBlocagem ? curvas.ritmo : 1);
-    const quedaViva = viva.ligada ? QUEDA_VIVA[opcoes.viva] : null;
+    const quedaViva = viva.ligada ? QUEDA_VIVA : null;
     medidas.queda = viva.velocidade;
     const {
       noite = 0,
@@ -1172,16 +1062,13 @@ export function criarQueda({ recursos = {} } = {}) {
     // O tempo do mundo para ele: a descida, o tombo, o giro e a gravação
     // desaceleram juntos.
     const noTempo = progresso - atrasoDoMundo;
-    const caminhoNoTempo = naBlocagem ? caminho - (opcoes.bancada ? curvas.atraso : atraso(caminho, curvas.lentas ?? undefined)) : caminho;
-    // O corpo adiantado (roteiro.js, "adianta"): com a câmera que acompanha a
+    const caminhoNoTempo = naBlocagem ? caminho - (opcoes.bancada ? curvas.atraso : atraso(caminho)) : caminho;
+    // O corpo adiantado (roteiro.js, ADIANTA): com a câmera que acompanha a
     // passagem, a gravação e o tombo andam à frente da rolagem no começo, para
     // ele já entrar caindo de costas, solto, e não na pose de pé. A descida
-    // dele na tela não muda. (No giro de 270°, que é só comparação, não vale:
-    // o giro sairia do lugar.)
-    const adianta = naBlocagem && opcoes.corpo !== 'gira' ? curvas.adianta : null;
-    const gravacaoNoTempo = noTempo + adiantoEm(progresso, adianta);
-    const tomboNoTempo = caminhoNoTempo + adiantoEm(caminho, adianta);
-    giroDaCidade = giroCamera;
+    // dele na tela não muda.
+    const gravacaoNoTempo = noTempo + (naBlocagem ? adiantoEm(progresso) : 0);
+    const tomboNoTempo = caminhoNoTempo + (naBlocagem ? adiantoEm(caminho) : 0);
 
     // As figuras acompanham a câmera; o giro delas vem da cidade (o da câmera
     // menos o que a rua torce onde elas estão).
@@ -1199,14 +1086,7 @@ export function criarQueda({ recursos = {} } = {}) {
     // dele acende enquanto ele entra e estoura no fim de LUZ_ACENDE. No pico de
     // um clarão, a pose da imagem.
     // (alturaDele: a descida e, no fim, o meio da tela.)
-    // No dolly zoom (curvas.compensa), ele e as figuras ficam do tamanho e no
-    // lugar que teriam com a lente aberta: a lente fecha e só o fundo cresce.
-    const mesmoTamanho =
-      naBlocagem && curvas.compensa
-        ? Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(FOV_CIDADE) / 2)
-        : 1;
-    const ly =
-      (LUGAR_ESCOLHIDO[1] + alturaDele(noTempo) + (naBlocagem ? (curvas.passagem - 1) * curvas.sobe : 0)) * mesmoTamanho;
+    const ly = LUGAR_ESCOLHIDO[1] + alturaDele(noTempo);
     const acendeu = 1 - (1 - trecho(progresso, LUZ_ACENDE[0], LUZ_ACENDE[1])) ** 2;
     const estouro = Math.sin(Math.PI * trecho(progresso, LUZ_ACENDE[1] - 0.03, LUZ_ACENDE[1] + 0.07));
     figura.position.set(lx, ly, lz);
@@ -1228,49 +1108,40 @@ export function criarQueda({ recursos = {} } = {}) {
       balancoArco = THREE.MathUtils.degToRad(b.arco) * vento * ruidoFractal(tb * 0.71, 23, 2);
       folego = quedaViva.folego * ruidoFractal(tb * 1.1, 29, 2);
     }
-    // Na blocagem, ele entra rente à câmera e se afasta (PASSAGEM).
-    figura.scale.setScalar((Number(opcoes.tamanho) || 1) * (naBlocagem ? curvas.passagem : 1) * mesmoTamanho);
+    // Ele entra rente à câmera e se afasta (PASSAGEM).
+    figura.scale.setScalar((Number(opcoes.tamanho) || 1) * (naBlocagem ? curvas.passagem : 1));
 
     // A luz dele: onde ele está no mundo (o grupo da frente segue a câmera) e
     // na tela; acende enquanto ele entra e some no clarão branco.
     frente.updateMatrixWorld();
     figura.getWorldPosition(ondeEle);
-    // No apagar (P10 da blocagem), a luz dele cai em pulsos e corta.
+    // No apagar (P10), a luz dele cai em pulsos e corta.
     const daBancada = naBlocagem ? opcoes.bancada?.sobra : undefined;
     // (São as mãos que apagam a luz: sem elas, ela fica acesa até o fim.)
-    const sobra = blocagem && comMaos ? (Number.isFinite(daBancada) ? daBancada : luzNoApagar(progresso, reduzir)) : 1;
+    const sobra = comMaos ? (Number.isFinite(daBancada) ? daBancada : luzNoApagar(progresso, reduzir)) : 1;
     const acesa = opcoes.luz === 'ligada' ? acendeu * (1 - toque.forca) * sobra : 0;
-    // Com o tom novo, a luz pontual apaga e a cidade recebe o escuro e a luz
-    // difusa dele (TOM).
-    const tomNovo = opcoes.tom === 'novo';
-    if (tomNovo) {
-      const ajuste = opcoes.ajusteTom;
-      // O relâmpago acende a cidade de volta: no clarão marcado, inteira (o
-      // fundo tem de estourar, como na imagem aprovada da F2c); no de fundo, um
-      // pouco.
-      const relampago = Math.max(toque.forca, TOM.relampagoDeFundo * toque.fundo);
-      const resto = ajuste?.resto ?? Math.exp(curva(RESTO_NO_LOG, progresso));
-      tomDaCidade.resto = resto + (1 - resto) * relampago;
-      // As janelas apagam junto com o ambiente, até TOM.janelas.
-      tomDaCidade.janelas = ajuste?.janelas ?? TOM.janelas + (1 - TOM.janelas) * tomDaCidade.resto;
-      tomDaCidade.forca = (ajuste?.forca ?? curva(TOM.luz, progresso)) * acesa;
-      tomDaCidade.raio = ajuste?.raio ?? TOM.raio;
-      tomDaCidade.alcance = ajuste?.alcance ?? TOM.alcance;
-      tomDaCidade.pintada = (ajuste?.pintada ?? curva(TOM.pintada, progresso)) * acesa;
-      tomDaCidade.raioNaTela = ajuste?.raioNaTela ?? TOM.raioNaTela;
-      tomDaCidade.aspecto = camera.aspect;
-      ondeNaVista.copy(ondeEle).applyMatrix4(camera.matrixWorldInverse);
-    }
+    // O tom: a cidade recebe o escuro e a luz difusa dele (TOM).
+    const ajuste = opcoes.ajusteTom;
+    // O relâmpago acende a cidade de volta: no clarão marcado, inteira (o fundo
+    // tem de estourar, como na imagem aprovada da F2c); no de fundo, um pouco.
+    const relampago = Math.max(toque.forca, TOM.relampagoDeFundo * toque.fundo);
+    const resto = ajuste?.resto ?? Math.exp(curva(RESTO_NO_LOG, progresso));
+    tomDaCidade.resto = resto + (1 - resto) * relampago;
+    // As janelas apagam junto com o ambiente, até TOM.janelas.
+    tomDaCidade.janelas = ajuste?.janelas ?? TOM.janelas + (1 - TOM.janelas) * tomDaCidade.resto;
+    tomDaCidade.forca = (ajuste?.forca ?? curva(TOM.luz, progresso)) * acesa;
+    tomDaCidade.raio = ajuste?.raio ?? TOM.raio;
+    tomDaCidade.alcance = ajuste?.alcance ?? TOM.alcance;
+    tomDaCidade.pintada = (ajuste?.pintada ?? curva(TOM.pintada, progresso)) * acesa;
+    tomDaCidade.raioNaTela = ajuste?.raioNaTela ?? TOM.raioNaTela;
+    tomDaCidade.aspecto = camera.aspect;
+    ondeNaVista.copy(ondeEle).applyMatrix4(camera.matrixWorldInverse);
     naTela.copy(ondeEle).project(camera);
     const naFrente = naTela.z < 1;
     luzNaTela.x = (naTela.x + 1) / 2;
     luzNaTela.y = (1 - naTela.y) / 2;
-    const raiosDele = tomNovo ? (opcoes.ajusteTom?.raios ?? curva(TOM.raios, progresso)) : curva(RAIOS_DELE, progresso);
-    luzNaTela.forca = naFrente ? acesa * raiosDele : 0;
-    if (cidade) {
-      cidade.acenderLuzDele(ondeEle, corEscolhido, tomNovo ? 0 : LUZ_DELE.intensidade * acesa, LUZ_DELE.alcance);
-      cidade.ajustarTom(tomNovo ? tomDaCidade : null);
-    }
+    luzNaTela.forca = naFrente ? acesa * (ajuste?.raios ?? curva(TOM.raios, progresso)) : 0;
+    if (cidade) cidade.ajustarTom(tomDaCidade);
     // Com o 3D, o atlas não aparece: rolado e maior, ele não casaria com a pose
     // de lado do atlas no pico do clarão (o clarão é refeito quando as mãos
     // chegarem, na Q5 de "A última luz").
@@ -1278,7 +1149,6 @@ export function criarQueda({ recursos = {} } = {}) {
     // Sem luz, ele some (a tela está preta: ninguém vê a saída).
     const aceso = sobra > 0.001;
     if (escolhido3d) {
-      escolhido3d.porCima(blocagem);
       escolhido3d.grupo.visible = em3d && aceso;
       const naGravacao = escolhido3d.segundos * trecho(gravacaoNoTempo, GRAVACAO[0], GRAVACAO[1]);
       // (Na queda no relógio a gravação oscila "folego" em volta do ponto da
@@ -1290,19 +1160,19 @@ export function criarQueda({ recursos = {} } = {}) {
             ? entre(naGravacao, quedaViva.folego, escolhido3d.segundos - quedaViva.folego) + folego
             : naGravacao,
       );
-      // O tombo e o giro dele (cabecaNaTela). O grupo da frente já gira "giro"
-      // com a rua: o dele desconta isso, para a cabeça apontar onde a tela pede.
-      // Preso à cidade ('cidade'), ele soma o giro da câmera inteiro, o mesmo
-      // da chuva: não se mexe em relação aos prédios e termina em pé na tela.
-      // Na blocagem, a órbita da deriva gira o corpo junto com a câmera.
-      const cabeca = cabecaNaTela(tomboNoTempo, opcoes.corpo === 'gira' ? undefined : 0);
+      // O tombo dele (cabecaNaTela, sem o giro de 270° de antes). O grupo da
+      // frente já gira "giro" com a rua: o dele desconta isso, para a cabeça
+      // apontar onde a tela pede. Preso à cidade, ele soma o giro da câmera
+      // inteiro, o mesmo da chuva: não se mexe em relação aos prédios e termina
+      // em pé na tela. O arco da câmera gira o corpo junto com ela.
+      const cabeca = cabecaNaTela(tomboNoTempo, 0);
       escolhido3d.virar(
-        THREE.MathUtils.degToRad(cabeca - CABECA_NA_MEIA_VOLTA) - giro + (opcoes.corpo === 'cidade' ? giroCamera : 0) + balancoGiro,
-        (naBlocagem ? THREE.MathUtils.degToRad(curvas.orbita) : 0) + balancoVolta,
+        THREE.MathUtils.degToRad(cabeca - CABECA_NA_MEIA_VOLTA) - giro + giroCamera + balancoGiro,
+        balancoVolta,
         giro,
         (naBlocagem ? THREE.MathUtils.degToRad(curvas.arco) : 0) + balancoArco,
       );
-      const brilhoDele = (tomNovo ? (opcoes.ajusteTom?.ele ?? curva(TOM.ele, progresso)) : 1) * sobra;
+      const brilhoDele = (ajuste?.ele ?? curva(TOM.ele, progresso)) * sobra;
       escolhido3d.u.cor.value.copy(corEscolhido).multiplyScalar(LUZ_3D.forca * (1 + 1.5 * estouro) * brilhoDele);
     }
     if (escolhido) {
@@ -1320,14 +1190,14 @@ export function criarQueda({ recursos = {} } = {}) {
       silhuetas.grupo.visible = comMascara !== null || !aquecido;
       if (comMascara !== null) {
         silhuetas.mostrar(comMascara);
-        // Fora da blocagem a máscara cresce com ele (3 vezes, desde 06/12): a
-        // mão cobria a tela quase toda. Na blocagem ela sai na medida da
-        // imagem aprovada, com qualquer tamanho dele e qualquer lente.
+        // A máscara sai na medida da imagem aprovada, com qualquer tamanho dele
+        // e qualquer lente. (Crescendo com ele, 3 vezes desde 06/12, a mão
+        // cobria a tela quase toda.)
         const naMedida =
           (silhuetas.pxPorMetro(comMascara) * TELA_POR_TANGENTE * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) /
           ALTURA_DO_CLARAO /
           figura.scale.x;
-        silhuetas.deslocar(0, 0, blocagem && naMedida > 0 ? naMedida : 1);
+        silhuetas.deslocar(0, 0, naMedida > 0 ? naMedida : 1);
       }
       silhuetas.u.forca.value = comMascara !== null ? inteiras : 0;
     }
@@ -1341,12 +1211,11 @@ export function criarQueda({ recursos = {} } = {}) {
     const cosGiro = Math.cos(giro);
     const senGiro = Math.sin(giro);
     let haFigura = false;
-    if (!comMaos) {
-      // Sem as mãos: nenhuma figura, nenhuma sombra.
-    } else if (tomNovo && blocagem) {
-      // Na blocagem: cada figura no trecho dela, chegando por deriva. No
-      // clarão, elas dão lugar às silhuetas dele; a que o clarão mostra aparece
-      // inteira, onde ele pede.
+    // Sem as mãos: nenhuma figura, nenhuma sombra.
+    if (comMaos) {
+      // Cada figura no trecho dela, chegando por deriva. No clarão, elas dão
+      // lugar às silhuetas dele; a que o clarão mostra aparece inteira, onde
+      // ele pede.
       for (let k = 0; k < seguradas.length; k += 1) {
         const { figura: f, plano } = seguradas[k];
         if (!plano) continue;
@@ -1393,26 +1262,6 @@ export function criarQueda({ recursos = {} } = {}) {
           haFigura = true;
         }
       }
-    } else if (tomNovo && toque.forca <= 0) {
-      // Fora da blocagem: a figura do ponto mais perto, parada, fora do clarão.
-      const lista = paradas[opcoes.figuras];
-      let daVez = null;
-      let forcaDaVez = 0;
-      for (let k = 0; k < lista.length; k += 1) {
-        const d = Math.abs(progresso - lista[k].ponto);
-        const f = d <= JANELA_DO_TOM.plena ? 1 : Math.max(0, 1 - (d - JANELA_DO_TOM.plena) / (JANELA_DO_TOM.some - JANELA_DO_TOM.plena));
-        if (f > forcaDaVez && lista[k].plano) {
-          forcaDaVez = f;
-          daVez = lista[k].plano;
-        }
-      }
-      if (daVez) {
-        daVez.deslocar(0, 0, 1);
-        daVez.colocar(0, 0, daVez.giro());
-        daVez.u.forca.value = forcaDaVez;
-        daVez.grupo.visible = true;
-        haFigura = true;
-      }
     }
     // Com alguma silhueta à vista, o pós faz o recorte dela.
     recorte.ligado = Boolean(silhuetas && silhuetas.u.forca.value > 0) || haFigura;
@@ -1420,7 +1269,7 @@ export function criarQueda({ recursos = {} } = {}) {
     // A brasa: acende onde ele está quando a luz corta. Com o portal, cai para
     // longe até onde ele vai abrir e some dentro dele; sem, fica até o fim.
     const comPortal = cidade?.temFim ?? false;
-    const b = blocagem && tomNovo && comMaos ? brasaEm(progresso, comPortal) : null;
+    const b = comMaos ? brasaEm(progresso, comPortal) : null;
     brasa.malha.visible = (b !== null && b.forca > 0) || !aquecido;
     if (b !== null && b.forca > 0) {
       let bx = naTela.x;
@@ -1449,11 +1298,10 @@ export function criarQueda({ recursos = {} } = {}) {
     // soma de volta a torção. Com os 90° da câmera, ela termina caindo da
     // esquerda para a direita (Braga, 2026-12-08; giroDaCamera).
     chuva.malha.rotation.z = giroCamera - giro;
-    // Na câmera lenta, a chuva anda no ritmo do mundo; com o efeito do ar, ela
-    // para e sobe conforme ele cai (curvas.ar).
-    // Na queda no relógio ela anda em relação a ele: quase parada no ar com a
-    // queda em repouso, subindo e esticando quando ele cai mais depressa.
-    let ritmoDaChuva = naBlocagem ? curvas.ritmo * curvas.ar : 1;
+    // Na queda no relógio a chuva anda em relação a ele: quase parada no ar
+    // com a queda em repouso, subindo e esticando quando ele cai mais depressa.
+    // (Com reduzir movimento, chuva.atualizar a deixa parada.)
+    let ritmoDaChuva = 1;
     let risco = 1;
     if (quedaViva) {
       ritmoDaChuva = Math.max(1 - viva.velocidade / quedaViva.chuvaPara, -6);
@@ -1470,14 +1318,14 @@ export function criarQueda({ recursos = {} } = {}) {
       corFundo.copy(tons.ceuDia).lerp(tons.ceuNoite, noite);
       corNevoa.copy(tons.nevoaDia).lerp(tons.nevoaNoite, noite);
     }
-    // No apagar da blocagem, o céu e a névoa escurecem junto com a luz dele:
-    // sem isto, com a cidade já preta, o vão da rua ao fundo ficava como uma
-    // mancha pálida ao lado da brasa.
-    const ceu = blocagem ? CEU_NO_ESCURO + (1 - CEU_NO_ESCURO) * sobra : 1;
+    // No apagar, o céu e a névoa escurecem junto com a luz dele: sem isto, com
+    // a cidade já preta, o vão da rua ao fundo ficava como uma mancha pálida ao
+    // lado da brasa.
+    const ceu = CEU_NO_ESCURO + (1 - CEU_NO_ESCURO) * sobra;
     cena.background.copy(corFundo).multiplyScalar(ceu).lerp(corPico, estoura);
     cena.fog.color.copy(corNevoa).multiplyScalar(ceu).lerp(corPico, estoura);
-    // Com o tom novo, a chuva escurece junto com a cidade, sem sumir.
-    const restoDaChuva = tomNovo ? TOM.chuva + (1 - TOM.chuva) * tomDaCidade.resto ** 0.25 : 1;
+    // A chuva escurece junto com a cidade, sem sumir.
+    const restoDaChuva = TOM.chuva + (1 - TOM.chuva) * tomDaCidade.resto ** 0.25;
     chuva.forca.value = 0.32 * (1 + 1.5 * luz) * restoDaChuva;
   }
 

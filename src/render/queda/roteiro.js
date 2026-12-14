@@ -1,9 +1,14 @@
 // O roteiro da queda (docs/queda/Plano da sessão 4.md, E2: a blocagem): o que a
 // câmera e o tempo fazem em cada ponto da rolagem, em funções puras (sem
 // three), como a coreografia do escolhido (scenes/queda-coreografia.js).
-// scenes/queda.js desenha com elas quando a opção "blocagem" do ?debug está
-// ligada. Os números são ponto de partida: quem acerta o tempo é o olho do
-// Braga, na bancada.
+// scenes/queda.js desenha com elas. Os números são ponto de partida: quem
+// acerta o tempo é o olho do Braga, na bancada.
+//
+// É um roteiro só, o que o Braga aprovou no portão da E2 (2026-12-14). O que
+// foi comparado até lá e saiu na limpeza do portão (a câmera de base, com o
+// olhar e a órbita; os efeitos de dolly zoom, bullet time e paralaxe; a
+// câmera que mergulhava depois da passagem; a chuva em função da rolagem; a
+// queda sem o relógio) está em docs/Tentativas.md e na tag queda-e2 do Git.
 //
 // Progresso de 0 a 1 na seção. Os planos, para quem lê e para o painel:
 export const PLANOS = [
@@ -50,9 +55,10 @@ export function chaves(pontos, p) {
 // original até o dono chegar; daí fecha devagar, com a ameaça, em dois
 // movimentos longos que se encostam (uma pausa curta em 0,76, antes do
 // agarrar), até a luz dele no apagar. Em 0,65 ela está perto de 52° e em 0,71,
-// de 45°. No escuro do silêncio ela reabre, sem ninguém ver: o fim (o avanço
-// até o portal, cidade.js) foi feito para a lente aberta, e com ela fechada o
-// portal abriria fora da tela.
+// de 45°. A última chave é do fim com o portal (cidade.js, COM_FIM): o avanço
+// até ele foi feito para a lente aberta, e ela reabre no escuro do silêncio,
+// sem ninguém ver. Sem o portal, a lente fica onde estava no corte
+// (scenes/queda.js).
 // (Cada movimento da câmera dura pelo menos 0,14 de rolagem: mais curto que
 // isso, a checagem de fluidez acusa parada abrupta, e na tela ele vira um
 // balanço. A primeira versão fechava a lente em três degraus de 0,06 a 0,10.)
@@ -64,44 +70,33 @@ export const LENTE = [
   [0.93, LENTE_ABERTA],
 ];
 
-// A passagem (P3): ele entra rente à câmera, grande, e se afasta caindo à
-// frente dela, até o tamanho de sempre. O número é quantas vezes maior que o
-// tamanho de sempre. Ele segue grande enquanto atravessa o alto da tela (de
-// 0,20 a 0,27, na câmera lenta 1) e chega ao tamanho de sempre em 0,34, já na
-// deriva. (Com as chaves em 0,16 e 0,30 ele só era grande fora da tela.)
-export const PASSAGEM = [
-  [0.2, 2.6],
-  [0.34, 1],
-];
-// Maior, ele alcançava a borda de cima da tela mais cedo e aparecia em 0,12,
-// antes da luz dele (P2). Por isso ele sobe este tanto (unidades da cena da
-// frente) por vez a mais de tamanho. De quebra, enquanto se afasta ele desce
-// mais depressa na tela, como quem passa perto. Com 1,4 ele entrava em 0,18,
-// como sempre, mas ficava grande só colado na borda de cima; com 0,8 entra
-// perto de 0,15 e atravessa o alto do quadro ainda grande.
-export const PASSAGEM_SOBE = 0.8;
-
-// Para onde a câmera olha, em graus para cima: sobe devagar antes de ele
-// aparecer (P1 e P2: o olhar chega antes do personagem), espera ele entrar e
-// desce com ele na passagem (P3), atrasada.
-export const OLHAR = [
+// A câmera acompanha a passagem dele (P1 a P3): olha para cima, de onde ele
+// vem, e desce com ele até vê-lo de lado, como quem vê alguém cair de um prédio
+// e passar. "Arco" é de onde ela o vê, em graus: positivo é de baixo (ele vem
+// de cima, e aparecem as costas), zero é de lado (o perfil). O corpo gira o
+// mesmo tanto ao contrário, então é ele que muda na tela, e não só o fundo. É
+// um movimento só, numa direção só: sobe antes de ele aparecer (o olhar chega
+// antes do personagem), desce com ele e fica de perfil, caindo ao lado dele,
+// até o fim. Daí em diante só a lente fecha e a rua gira.
+// (Até 2026-12-14 ela seguia descendo depois do perfil, até vê-lo 40° de cima
+// em 0,50, e voltava em 0,64, com uma órbita de 22° por baixo: o Braga viu
+// "uma curva muito estranha". Um eixo por vez, e sem desfazer:
+// docs/aprendizado/Câmera do site e geometria.md, que também diz até onde a
+// cidade deixa a câmera ir.)
+export const ARCO = [
   [0.03, 0],
-  [0.17, 10],
-  [0.21, 10],
-  [0.35, 0],
+  [0.17, 50],
+  [0.2, 50],
+  [0.36, 0],
 ];
 
-// A órbita da deriva (P4), em graus: a câmera dá uma volta lenta em torno dele,
-// sozinho na cidade que apaga, e para quando a sombra chega (P5: a câmera
-// parada, o acento é da sombra). Volta tão devagar, ao longo do cerco, que não
-// se nota. Com 32° o vão claro da rua, que fica atrás dele, ia parar na borda
-// direita da tela; com 22° ele fica no quadro.
-// (A primeira versão ia e voltava em 0,13 de rolagem: um balanço, não uma
-// órbita.)
-export const ORBITA = [
-  [0.3, 0],
-  [0.44, 22],
-  [0.68, 0],
+// A passagem (P3): quantas vezes maior que o tamanho de sempre ele está. Chega
+// pequeno, é maior quando passa rente à câmera (0,32) e encolhe ao se afastar,
+// até o tamanho de sempre em 0,50.
+export const PASSAGEM = [
+  [0.17, 1.3],
+  [0.32, 2.6],
+  [0.5, 1],
 ];
 
 // O mapa do tempo: quanto o mundo já andou em cada ponto da rolagem. Fora das
@@ -124,8 +119,8 @@ const suave5 = (u) => u * u * u * (u * (6 * u - 15) + 10);
 const inclinacao5 = (u) => 30 * u * u * (1 - u) * (1 - u);
 
 // O quanto o mundo está atrasado em relação à rolagem em p (0 fora das
-// câmeras lentas). "lentas": as câmeras lentas que valem (as do efeito
-// escolhido; sem isso, as de base).
+// câmeras lentas). "lentas": outras câmeras lentas, para testar; sem isso, as
+// do roteiro.
 export function atraso(p, lentas = CAMERAS_LENTAS) {
   let soma = 0;
   for (let i = 0; i < lentas.length; i += 1) {
@@ -155,6 +150,46 @@ export function ritmo(p, lentas = CAMERAS_LENTAS) {
 
 const limitar = (x) => Math.min(Math.max(x, 0), 1);
 const trecho = (p, de, ate) => limitar((p - de) / (ate - de));
+
+// Uma subida de 0 a 1 em ritmo quase constante: a velocidade cresce no
+// primeiro "borda" do trecho, fica igual no meio e morre no último "borda",
+// sem quina. O pico é 1 / (1 - borda): com 0,2, um quarto acima da média (a
+// curva das chaves, que para em cada ponta, passa de 1,9 vezes a média).
+function rampa(u, borda = 0.2) {
+  const pico = 1 / (1 - borda);
+  const area = (x) => x * x * x - (x * x * x * x) / 2;
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  if (u < borda) return pico * borda * area(u / borda);
+  if (u > 1 - borda) return 1 - pico * borda * area((1 - u) / borda);
+  return pico * (borda / 2 + (u - borda));
+}
+
+// O corpo adiantado: ele já entra caindo (Braga, 2026-12-14: "a câmera no
+// começo pega o escolhido em uma posição não natural de queda, ela pega ele
+// totalmente em pé"). A gravação começa com ele na pose de pé, como quem cai
+// de costas de um prédio: o corpo reto, as pernas juntas e os braços colados
+// até 0,14, e só solto de todo em 0,30 (tools/ultima_luz_q3_queda.py, DE_PE).
+// Isso foi feito para o plano aberto, em que ele entra pequeno, em pé na tela,
+// e tomba. Com a câmera que acompanha ele entra mais cedo (0,16), maior, visto
+// de baixo e bem na câmera lenta; e, com a rolagem andando, o tombo, que segue
+// o caminho amortecido da cidade, atrasa em relação à descida: ele aparecia de
+// pé na tela, na pose de pé.
+// Por isso a gravação e o tombo andam "quanto" de rolagem à frente até "de", e
+// o adianto se desfaz até "ate", em ritmo quase constante. Quando ele aparece,
+// a gravação já está em 0,40 (de costas, os braços e as pernas levados pelo
+// ar) e o tombo acabou: a pose de pé e o tombo acontecem acima da tela. (Com
+// 0,14 de adianto ele entrava em 0,30, recém-solto: ainda reto, as pernas
+// juntas.) O adianto fica inteiro na câmera lenta da passagem e se desfaz dali
+// até 0,67, antes da câmera lenta do quase: nesse trecho a gravação anda a um
+// quarto da rolagem, o mesmo piso das câmeras lentas, e de 0,67 em diante tudo
+// está onde estava (as mãos do quase e do agarrar foram desenhadas para as
+// poses de lá). Com reduzir movimento não vale: a câmera é a do plano aberto.
+export const ADIANTA = { quanto: 0.24, de: 0.265, ate: 0.67 };
+// Quanto o corpo está adiantado em p, em rolagem.
+export function adiantoEm(p, a = ADIANTA) {
+  return a.quanto * (1 - rampa(trecho(p, a.de, a.ate)));
+}
 
 // As figuras (eles): poses seguradas, sem animação de mãos. São as máscaras do
 // arranjo sino (public/queda/sino.webp e sino-b.webp), presas a ele.
@@ -209,11 +244,10 @@ export function figuraEm(figura, p, semMovimento = false) {
 // - 0,71: quem vem atrás. É a figura do quase (071), que no escuro quase não se
 //   vê e no clarão aparece inteira;
 // - 0,80: o agarrar, a imagem aprovada da F2c (claroes.webp).
-// "sempre": o clarão que existe também fora da blocagem.
 export const CLAROES = [
   { ponto: 0.3, figura: '065', tamanho: 0.45, desvio: [-2.6, -0.4] },
   { ponto: 0.71, figura: '071' },
-  { ponto: 0.8, mascara: '080', sempre: true },
+  { ponto: 0.8, mascara: '080' },
 ];
 
 // O apagar (P10): a luz dele cai em três pulsos (cada um mais fundo: [o meio,
@@ -310,165 +344,6 @@ export function sombraEm(p, semMovimento = false) {
   return s;
 }
 
-// A viagem da câmera: o quanto ela sai da origem, em unidades da cena, uma
-// curva por eixo: x atravessa a rua, y vai ao longo dela (para baixo na tela, a
-// cidade passa mais depressa), z é a profundidade (negativo é para dentro do
-// vão). Na base ela não sai do lugar.
-export const VIAGEM = { x: [[0, 0]], y: [[0, 0]], z: [[0, 0]] };
-
-// Os efeitos de mudança de perspectiva (a D1 reformulada em 2026-12-13;
-// docs/queda/Mudança de perspectiva.md). A opção "efeito" do ?debug troca entre
-// eles, para o Braga comparar rolando. Cada um é o roteiro de base com algumas
-// curvas trocadas. Ele cai do mesmo jeito em todos: quem muda é a câmera e o ar.
-//
-// A primeira leva (dolly zoom, bullet time, paralaxe e uma mistura) saiu: o
-// Braga não sentiu nada com nenhum deles. Três só mexiam no fundo, que é quase
-// preto de 0,40 em diante (mudavam de 6% a 14% da imagem), e nada neles dizia
-// que ele cai depressa. Os de agora mexem nele (a câmera muda de ângulo e o
-// corpo aparece de outro lado) e no ar (a chuva).
-//
-// Até onde a cidade deixa (medido em 2026-12-13,
-// material/queda/e2-efeitos/folha-teste-camera.png, -2.png e -3.png):
-// - órbita de -35° a +50°. Passando disso aparece o vazio atrás da câmera; a
-//   conta é órbita + metade da lente na horizontal até uns 92°;
-// - olhar de baixo até 60° e de cima até 45° (com 60° o vazio aparece embaixo);
-// - lente até 100° sem órbita;
-// - x até 0,6 para cada lado (as paredes ficam a 1,2 do meio da rua);
-// - y até -10 (com -20 a cidade acaba); z até -8 (para trás, com +8, também).
-// Isso vale até a deriva. Dali em diante a rua torce e estreita ao longe, e o
-// que está à frente gira para cima do caminho: com z em -6 a câmera entrava
-// numa parede em 0,74. A viagem (x, y, z) e o "compensa" (o dolly zoom) ficaram
-// na cena, sem uso, até a limpeza do portão.
-const SEM_ARCO = [[0, 0]];
-// O ar: a quantas vezes a velocidade de sempre a chuva anda. 1 é a chuva
-// caindo; 0, parada no ar; negativo, subindo (ele cai mais depressa que ela).
-const CHUVA_CAINDO = [[0, 1]];
-const BASE = {
-  lente: LENTE,
-  olhar: OLHAR,
-  orbita: ORBITA,
-  arco: SEM_ARCO,
-  passagem: PASSAGEM,
-  sobe: PASSAGEM_SOBE,
-  lentas: CAMERAS_LENTAS,
-  viagem: VIAGEM,
-  compensa: false,
-  ar: CHUVA_CAINDO,
-  adianta: null,
-};
-
-// Uma subida de 0 a 1 em ritmo quase constante: a velocidade cresce no
-// primeiro "borda" do trecho, fica igual no meio e morre no último "borda",
-// sem quina. O pico é 1 / (1 - borda): com 0,2, um quarto acima da média (a
-// curva das chaves, que para em cada ponta, passa de 1,9 vezes a média).
-function rampa(u, borda = 0.2) {
-  const pico = 1 / (1 - borda);
-  const area = (x) => x * x * x - (x * x * x * x) / 2;
-  if (u <= 0) return 0;
-  if (u >= 1) return 1;
-  if (u < borda) return pico * borda * area(u / borda);
-  if (u > 1 - borda) return 1 - pico * borda * area((1 - u) / borda);
-  return pico * (borda / 2 + (u - borda));
-}
-
-// O corpo adiantado: quanto, em rolagem, a gravação dele e o tombo estão à
-// frente do ponto da rolagem. Vale "quanto" até "de" e se desfaz até "ate", em
-// ritmo quase constante (a gravação segue andando, mais devagar). Sem "a",
-// zero.
-export function adiantoEm(p, a) {
-  return a ? a.quanto * (1 - rampa(trecho(p, a.de, a.ate))) : 0;
-}
-
-// A câmera acompanha a passagem: olha para cima, de onde ele vem, e desce com
-// ele até vê-lo de lado, como quem vê alguém cair de um prédio e passar. "arco"
-// é de onde ela o vê, em graus: positivo é de baixo (ele vem de cima, e
-// aparecem as costas), zero é de lado (o perfil), negativo é de cima. O corpo
-// gira o mesmo tanto ao contrário, então é ele que muda na tela, e não só o
-// fundo. É um movimento só, numa direção só: sobe antes de ele aparecer, desce
-// com ele e fica de perfil, caindo ao lado dele, até o fim.
-// Ele chega pequeno, é maior quando passa (0,32) e encolhe ao se afastar.
-//
-// (Até 2026-12-14 ela seguia descendo depois do perfil, até vê-lo 40° de cima
-// em 0,50, e voltava ao perfil em 0,64; por baixo disso a órbita da base ia a
-// 22° em 0,44 e voltava. O Braga viu "uma curva muito estranha": o olhar
-// parava em 0,36 no meio da descida, bem quando a órbita andava mais depressa,
-// e a volta desfazia o que a descida tinha feito; com o giro da rua por cima,
-// eram três eixos em tempos diferentes. Na tela, de 0,42 a 0,54 a cidade virava
-// uma massa na diagonal e ele, visto de cima, uma mancha. Além disso, o
-// mergulho era de uma câmera parada no ar vendo-o se afastar, e desde a queda
-// no relógio a câmera cai com ele. O caminho de antes fica em ACOMPANHA_ANTES,
-// para comparar, até a limpeza do portão.)
-const ACOMPANHA = {
-  olhar: [[0, 0]],
-  arco: [
-    [0.03, 0],
-    [0.17, 50],
-    [0.2, 50],
-    [0.36, 0],
-  ],
-  orbita: [[0, 0]],
-  passagem: [
-    [0.17, 1.3],
-    [0.32, 2.6],
-    [0.5, 1],
-  ],
-  sobe: 0,
-  // Ele já entra caindo (Braga, 2026-12-14: "a câmera no começo pega o
-  // escolhido em uma posição não natural de queda, ela pega ele totalmente em
-  // pé"). A gravação começa com ele na pose de pé, como quem cai de costas de
-  // um prédio: o corpo reto, as pernas juntas e os braços colados até 0,14, e
-  // só solto de todo em 0,30 (tools/ultima_luz_q3_queda.py, DE_PE). Isso foi
-  // feito para o plano aberto, em que ele entra pequeno, em pé na tela, e
-  // tomba. Com esta câmera ele entra mais cedo (0,16), maior, visto de baixo e
-  // já quase deitado na tela, bem na câmera lenta: de 0,18 a 0,28 era um
-  // boneco de pé posto de lado no ar. Agora o corpo anda adiantado: quando ele
-  // aparece (0,16), a gravação já está em 0,40 e o tombo já acabou; a pose de
-  // pé e o tombo acontecem acima da tela. (Com 0,14 de adianto ele entrava em
-  // 0,30, recém-solto: ainda reto, as pernas juntas. Os braços e os joelhos só
-  // sobem com o ar perto de 0,40 da gravação.) O adianto fica inteiro na
-  // câmera lenta da passagem e se desfaz dali até 0,67, antes da câmera lenta
-  // do quase: nesse trecho a gravação anda a um quarto da rolagem, o mesmo
-  // piso das câmeras lentas, e de 0,67 em diante tudo está onde estava (as
-  // mãos do quase e do agarrar foram desenhadas para as poses de lá).
-  adianta: { quanto: 0.24, de: 0.265, ate: 0.67 },
-};
-const ACOMPANHA_ANTES = {
-  ...ACOMPANHA,
-  adianta: null,
-  arco: [
-    [0.03, 0],
-    [0.17, 50],
-    [0.2, 50],
-    [0.36, 0],
-    [0.5, -40],
-    [0.64, 0],
-  ],
-  orbita: ORBITA,
-};
-// A chuva segue a queda: cai enquanto a cidade está vazia; para no ar quando
-// ele passa (a câmera lenta 1); sobe cada vez mais depressa na deriva e no
-// cerco, porque ele cai mais rápido que ela; e volta a cair de uma vez quando
-// as mãos o agarram (0,80) e a queda para. As câmeras lentas seguram tudo isso.
-const AR_DA_QUEDA = [
-  [0.1, 1],
-  [0.25, 0],
-  [0.42, -2.5],
-  [0.79, -2.5],
-  [0.83, 1],
-];
-
-export const EFEITOS = {
-  nenhum: BASE,
-  acompanha: { ...BASE, ...ACOMPANHA },
-  ar: { ...BASE, ar: AR_DA_QUEDA },
-  tudo: { ...BASE, ...ACOMPANHA, ar: AR_DA_QUEDA },
-  // O efeito "os dois" como na tag queda-e2 (a câmera com o mergulho e a
-  // órbita, e ele entrando na pose de pé), só para comparar.
-  tudoAntes: { ...BASE, ...ACOMPANHA_ANTES, ar: AR_DA_QUEDA },
-};
-// As curvas do efeito "nome" (as de base, se o nome não existe).
-export const curvasDoEfeito = (nome) => EFEITOS[nome] ?? BASE;
-
 // A queda no relógio (Braga, 2026-12-14: "repense a forma e tente uma nova
 // abordagem para estes efeitos"). As três rodadas de efeitos mexeram na câmera
 // e na chuva em função da rolagem, e nenhuma passou sensação: com a rolagem
@@ -496,8 +371,7 @@ export const curvasDoEfeito = (nome) => EFEITOS[nome] ?? BASE;
 //   vezes na velocidade máxima) e a gravação respira em volta do ponto da
 //   rolagem ("folego", segundos de gravação).
 // Com reduzir movimento, nada disso: a queda volta a ser só a da rolagem.
-// "constante": a mesma queda sem o acelerador, para comparar.
-const VIVA = {
+export const QUEDA_VIVA = {
   repouso: 2.2,
   ganho: 66,
   maximo: 12,
@@ -522,8 +396,4 @@ const VIVA = {
   balancoPeriodo: 2.3,
   balancoComVento: 1.8,
   folego: 0.12,
-};
-export const QUEDA_VIVA = {
-  rolagem: VIVA,
-  constante: { ...VIVA, repouso: 5, ganho: 0 },
 };

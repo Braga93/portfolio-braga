@@ -19,8 +19,9 @@
 //   despertar para as pílulas está guardado).
 // - A rua se torce ao longe (TORCAO), mais e mais conforme se avança, e os
 //   blocos de cada parede vão e vêm devagar (DERIVA).
-// - Névoa por distância, céu e névoa que escurecem até a noite (NOITE), e as
-//   janelas acendendo uma a uma, piscando, quando escurece.
+// - Névoa por distância, céu e névoa que escurecem até a noite (lá, de 0,20 a
+//   0,68 da viagem; aqui, mais cedo: TOM), e as janelas acendendo uma a uma,
+//   piscando, quando escurece.
 // Nosso: as cores, que vêm da paleta da seção (as do original, com a mesma
 // claridade e o tom do nosso tema), e o que não dá para copiar (o mapa de
 // sombra de contato que ele assou no bloco).
@@ -92,11 +93,10 @@ const APERTO = 0.35; // o quanto a torção estreita a rua
 const DERIVA = 13.18;
 const NEVOA = { inicio: 45, fim: 340 };
 const TORCAO = { quanto: -Math.PI, fundo: 430, de: 0.24, ate: 1 };
-const NOITE = [0.2, 0.68];
-// O tom novo da queda (docs/queda/Plano da sessão 4.md, E1), nosso: a cidade
-// vai para o escuro e só a luz do escolhido age nela. A noite fecha antes (em
-// 0,45 a de cima ainda está pela metade, e o fundo da rua é claro). O resto do
-// tom vem de quem chama (ajustarTom).
+// O tom da queda (docs/queda/Plano da sessão 4.md, E1), nosso: a cidade vai
+// para o escuro e só a luz do escolhido age nela. A noite fecha antes da do
+// original (com a de lá, de 0,20 a 0,68, em 0,45 ela ainda está pela metade, e
+// o fundo da rua é claro). O resto do tom vem de quem chama (ajustarTom).
 const TOM = { noite: [0.14, 0.42], teto: 1.25 };
 // Nosso (F0b, docs/queda/Plano da queda.md): no original o avanço, o giro e o
 // portal começam em 0,45 da viagem. Aqui a câmera só cai, em reta, até FINAL;
@@ -288,10 +288,7 @@ function tingir(original, tom, saida = new THREE.Color()) {
   return saida.multiplyScalar(alvo / Math.max(claridade(tom), 1e-6));
 }
 
-// "tomNovo": a cidade já abre com o material do tom novo (TOM), para o shader
-// dele ficar pronto antes do primeiro quadro; quem chama troca depois por
-// ajustarTom.
-export function criarCidade(modelo, { tomNovo = false } = {}) {
+export function criarCidade(modelo) {
   const grupo = new THREE.Group();
   grupo.matrixAutoUpdate = false;
   const malhaOriginal = modelo?.scene?.getObjectByProperty('isMesh', true);
@@ -409,11 +406,11 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     return corJanela.mul(piscar).mul(regiao.x.mul(regiao.y)).mul(vidro).mul(mix(0.4 * 0.675, acesa.mul(forca), nitido));
   })();
 
-  // O tom novo (TOM): "resto" é quanto sobra do sol e do ambiente (1 = a noite
-  // de sempre); a luz do escolhido é difusa, sem reflexo, calculada aqui a
-  // partir de onde ele está na vista da câmera. A luz pontual (luzDele, abaixo) refletia
-  // nas fachadas lisas, e o brilho estourava o reflexo num ponto branco que
-  // disputava com ele. A força cai com 1/(1+(d/raio)²) até o alcance; a face de lado ainda
+  // O tom (TOM): "resto" é quanto sobra do sol e do ambiente (1 = a noite do
+  // original); a luz do escolhido é difusa, sem reflexo, calculada aqui a
+  // partir de onde ele está na vista da câmera. (Até a E1 ela era uma luz
+  // pontual, que refletia nas fachadas lisas: o brilho estourava o reflexo num
+  // ponto branco que disputava com ele.) A força cai com 1/(1+(d/raio)²) até o alcance; a face de lado ainda
   // pega um resto de luz (meio Lambert ao quadrado), e o fundo entre os blocos
   // fica escuro (a luz de contato).
   const tom = {
@@ -463,25 +460,16 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
   // branco, e o passo de cor a desbotava num ponto branco.
   const luzDoEscolhido = pintura.mul(tom.cor).mul(luzDifusa.add(luzPintada).min(TOM.teto).mul(contato));
 
-  // Dois materiais, um por tom: o de sempre fica igual ao que era (com as
-  // contas do tom novo no mesmo material, a cidade ficava uns 8% mais lenta
-  // mesmo com o tom antigo, medido na E1), e o do tom novo dispensa a luz
-  // pontual. A troca é em ajustarTom.
+  // O material da cidade: o do original, com as janelas, a esteira e a luz do
+  // escolhido. (Com 0, a aspereza do material como ela é.)
   const material = new THREE.MeshStandardNodeMaterial();
   material.copy(original);
   material.positionNode = posicao;
-  material.emissiveNode = janelas;
+  material.emissiveNode = janelas.mul(tom.janelas).add(luzDoEscolhido);
   material.aoNode = contato;
-  // (Com 0, a aspereza do material como ela é.)
   material.roughnessNode = materialRoughness.max(asperezaMinima);
-  const materialDoTom = new THREE.MeshStandardNodeMaterial();
-  materialDoTom.copy(original);
-  materialDoTom.positionNode = posicao;
-  materialDoTom.emissiveNode = janelas.mul(tom.janelas).add(luzDoEscolhido);
-  materialDoTom.aoNode = contato;
-  materialDoTom.roughnessNode = materialRoughness.max(asperezaMinima);
 
-  const copias = new THREE.InstancedMesh(geometria, tomNovo ? materialDoTom : material, total);
+  const copias = new THREE.InstancedMesh(geometria, material, total);
   copias.frustumCulled = false;
   grupo.add(copias);
 
@@ -490,18 +478,9 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
   sol.position.set(-0.3215, 0.9186, 0.2297);
   const ambiente = new THREE.AmbientLight('#ffffff', 0.88 * Math.PI);
   grupo.add(sol, sol.target, ambiente);
-  // A luz do escolhido ("A última luz", Q2): pontual, no mundo, onde a queda
-  // disser (acenderLuzDele). Fora de qualquer grupo: a matriz dela é posta à
-  // mão. Apagada (intensidade 0) até ele chegar. Cai com a distância, não com
-  // o quadrado dela: com o quadrado, perto de uma parede (ele passa colado nos
-  // prédios no fim) a luz estourava num ponto branco.
-  const luzDele = new THREE.PointLight('#ffffff', 0, 0, 1);
-  luzDele.matrixAutoUpdate = false;
-  // Só essas três acendem os prédios; a noite fica escura como lá, e ele é a
-  // única luz que muda nela. No tom novo, a luz dele é a difusa e a pintada
-  // (luzDoEscolhido), sem a pontual.
-  material.lightsNode = lights([sol, ambiente, luzDele]);
-  materialDoTom.lightsNode = lights([sol, ambiente]);
+  // Só essas duas acendem os prédios; a noite fica escura como lá, e a luz
+  // do escolhido (luzDoEscolhido, na emissão) é a única que muda nela.
+  material.lightsNode = lights([sol, ambiente]);
 
   const quadroFinal = new THREE.Matrix4();
   const meiaAlturaFinal = quadroDoPortal(PORTAL.fim, quadroFinal);
@@ -543,7 +522,7 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     // despertar continua.
     densidadePortal.value = 0.12 + (DENSIDADE_DO_PORTAL - 0.12) * degrau(v, PORTAL.abre[0], PORTAL.fim);
   }
-  const estado = { viagem: 0, camera: 0, antes: null, tom: tomNovo };
+  const estado = { viagem: 0, camera: 0, antes: null };
   const tela = new THREE.Frustum();
   const vista = new THREE.Matrix4();
   const centro = new THREE.Vector3();
@@ -608,7 +587,7 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     if (Math.abs(v - estado.camera) < 0.001) estado.camera = v;
     viagem.value = v;
     relogio.value += reduzirMovimento ? 0 : dt;
-    noite.value = degrau(v, ...(estado.tom ? TOM.noite : NOITE));
+    noite.value = degrau(v, ...TOM.noite);
     deslizeRua.value = deslize(v - atrasoDoMundo) * AVANCO.distancia;
     esteira.value = caiuAMais === null ? 0 : 1;
     asperezaMinima.value = caiuAMais === null ? 0 : ESTEIRA.aspereza;
@@ -653,35 +632,19 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     return tons;
   }
 
-  // A luz do escolhido: posição no mundo (Vector3), cor (linear), intensidade
-  // (em candela; a luz cai com a distância) e alcance (0 = sem corte).
-  function acenderLuzDele(posicao, cor, intensidade, alcance = 0) {
-    luzDele.position.copy(posicao);
-    luzDele.updateMatrix();
-    luzDele.matrixWorld.copy(luzDele.matrix);
-    luzDele.color.copy(cor);
-    luzDele.intensity = intensidade;
-    luzDele.distance = alcance;
-  }
-
-  // O tom novo deste quadro (scenes/queda.js), ou null para o de sempre:
-  // { resto, janelas, posicao, cor, forca, raio, alcance, naTela, aspecto,
-  // pintada, raioNaTela }: quanto sobra do sol e do ambiente e quanto sobra das
-  // janelas acesas (1 = como sempre); a luz difusa (a posição dele na vista da
-  // câmera, a cor em luz linear, a força, e o raio e o alcance em unidades da
-  // cena); e a
-  // luz pintada (onde ele está na tela, { x, y } em uv com y para baixo, a
+  // O tom deste quadro (scenes/queda.js): { resto, janelas, posicao, cor,
+  // forca, raio, alcance, naTela, aspecto, pintada, raioNaTela }: quanto sobra
+  // do sol e do ambiente e quanto sobra das janelas acesas (1 = como no
+  // original); a luz difusa (a posição dele na vista da câmera, a cor em luz
+  // linear, a força, e o raio e o alcance em unidades da cena); e a luz
+  // pintada (onde ele está na tela, { x, y } em uv com y para baixo, a
   // proporção da tela, a força e o raio em alturas de tela). Vale a partir do
   // quadro seguinte.
   function ajustarTom(novo) {
-    estado.tom = Boolean(novo);
-    const materialDaVez = novo ? materialDoTom : material;
-    if (copias.material !== materialDaVez) copias.material = materialDaVez;
-    tom.resto.value = novo ? novo.resto : 1;
-    tom.janelas.value = novo ? novo.janelas : 1;
-    tom.forca.value = novo ? novo.forca : 0;
-    tom.pintada.value = novo ? novo.pintada : 0;
-    if (!novo) return;
+    tom.resto.value = novo.resto;
+    tom.janelas.value = novo.janelas;
+    tom.forca.value = novo.forca;
+    tom.pintada.value = novo.pintada;
     tom.centro.value.set(novo.naTela.x, novo.naTela.y);
     tom.escalaNaTela.value.set(novo.aspecto / novo.raioNaTela, 1 / novo.raioNaTela);
     tom.posicao.value.copy(novo.posicao);
@@ -704,7 +667,6 @@ export function criarCidade(modelo, { tomNovo = false } = {}) {
     tons,
     nevoa: { perto: NEVOA.inicio * OLHO.escala, longe: NEVOA.fim * OLHO.escala },
     noite,
-    acenderLuzDele,
     ajustarTom,
     ondeAbreOPortal,
     // Se a cidade tem o fim (o portal): a brasa da queda só vai até ele se ele

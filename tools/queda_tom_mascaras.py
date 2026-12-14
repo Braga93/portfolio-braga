@@ -3,11 +3,7 @@ máscaras dos quadros aprovados, um canal por quadro, em public/queda/, e o luga
 de cada uma em public/queda/quadros.json, no formato das máscaras dos clarões
 (tools/queda_clarao_montar.py). São poses seguradas, sem animação.
 
-Três imagens, cada uma com até três máscaras (uma por canal):
-- tom.webp ("tom"): as três pranchas aprovadas da Q1 (0,45, 0,65 e 0,85), o
-  arranjo "fiel". Vêm de material/queda/ultima-luz/q4/contexto/alvos/
-  (tools/ultima_luz_q4_alvos.py): cada prancha refeita com ele onde ele está
-  hoje.
+Duas imagens, cada uma com até três máscaras (uma por canal):
 - sino.webp ("sino") e sino-b.webp ("sinoB"): os quadros-chave do arranjo
   "sino" (0,45, 0,65 e 0,85; e 0,71), em que todos chegam de um lado só. Vêm
   dos renders de uma cor por clone de tools/ultima_luz_q4_quadros.py, em
@@ -15,6 +11,9 @@ Três imagens, cada uma com até três máscaras (uma por canal):
 - em sino-b.webp, a máscara "sombra": a sombra antes do dono (o plano P5 da
   blocagem, E2). É a mão do clarão aprovado de 0,80 (public/queda/claroes.webp),
   borrada e menor, para passar como sombra na parede acesa.
+(O arranjo "fiel", as três pranchas aprovadas da Q1 em tom.webp, saiu na limpeza
+do portão da E2, em 2026-12-14: o Braga escolheu o sino, a decisão D9. A imagem
+está em material/queda/guardados-2026-12-14/ e na tag queda-e2 do Git.)
 
 Tudo em pixels da tela de 1920 x 1080, com as figuras já giradas.
 
@@ -36,13 +35,6 @@ REDUCAO = 0.5
 # Pixels da tela por metro das figuras: 37 com ele no tamanho 1 (o número da
 # máscara do clarão de 0,80, em quadros.json) vezes o tamanho de hoje, 3.
 PX_POR_METRO = 37.0 * 3
-
-
-def do_alvo(chave):
-    """A máscara e os dados de uma prancha da Q1 (branco = silhueta)."""
-    dados = json.loads((Q4 / 'contexto' / 'alvos' / 'alvos.json').read_text(encoding='utf-8'))[chave]
-    with Image.open(Q4 / 'contexto' / 'alvos' / f'alvo-{round(float(chave) * 1000):04d}.png') as img:
-        return img.convert('L'), dados['ele'], dados['giro']
 
 
 def do_sino(nome):
@@ -73,7 +65,6 @@ def da_sombra():
 # chave em quadros.json -> (arquivo, [(nome da máscara, fonte, se cobre o escolhido)])
 # Em 0,85 as mãos fecham sobre a luz: a máscara fica na frente dele.
 CONJUNTOS = {
-    'tom': ('tom.webp', [('045', do_alvo('0.45'), False), ('065', do_alvo('0.65'), False), ('085', do_alvo('0.85'), True)]),
     'sino': (
         'sino.webp',
         [('045', do_sino('q4-0450-sino3'), False), ('065', do_sino('q4-0650-sino'), False), ('085', do_sino('q4-0850-sino'), True)],

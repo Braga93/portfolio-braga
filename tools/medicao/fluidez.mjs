@@ -29,8 +29,8 @@
 //                                            da gravação para o Blender (o ar segue
 //                                            o giro): material/queda/ultima-luz/q3/coreografia.json
 //   node tools/medicao/fluidez.mjs --csv arquivo.csv   as curvas, para o gráfico
-//   node tools/medicao/fluidez.mjs --roteiro  só as curvas da blocagem (a câmera e
-//                                            o mapa do tempo de render/queda/roteiro.js)
+//   node tools/medicao/fluidez.mjs --roteiro  só o roteiro (a câmera, o mapa do tempo
+//                                            e o corpo adiantado de render/queda/roteiro.js)
 //
 // A gravação 3D tem a própria medida no Blender (tools/ultima_luz_q3_queda.py:
 // medir, os trancos e a penetração); esta é a da coreografia do site.
@@ -46,7 +46,7 @@ import {
   GRAVACAO,
   SUBIDA_DA_CABECA,
 } from '../../src/render/scenes/queda-coreografia.js';
-import { adiantoEm, chaves, EFEITOS, ritmo, tempo } from '../../src/render/queda/roteiro.js';
+import { ADIANTA, adiantoEm, ARCO, CAMERAS_LENTAS, chaves, LENTE, PASSAGEM, ritmo, tempo } from '../../src/render/queda/roteiro.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PASSO = 0.0005;
@@ -75,52 +75,42 @@ export const CURVAS = [
   { nome: 'inclinação da chuva', unidade: '°', f: giroDaCamera, de: 0.1, ate: 0.95, tela: 0.17, visivel: 20 },
 ];
 
-// As curvas da blocagem (render/queda/roteiro.js) de um efeito: a câmera.
-// Valem na tela do começo ao fim. "visivel": a lente e os ângulos em graus por
-// rolagem; o tamanho dele na passagem, em vezes por rolagem; a viagem da
-// câmera, em unidades da cena por rolagem.
+// As curvas do roteiro (render/queda/roteiro.js): a câmera. Valem na tela do
+// começo ao fim. "visivel": a lente e o arco em graus por rolagem; o tamanho
+// dele na passagem, em vezes por rolagem.
 // - "pausa": a câmera pode ficar parada entre dois movimentos (a trava é falha
 //   do personagem; a câmera para nos quadros-alvo, e o acento é dele:
 //   docs/animation/camera-language.md, regra 7);
 // - a lente só é medida até 0,90: dali a 0,93 ela reabre com a tela preta.
-export function curvasDoRoteiro(efeito) {
+// - com o corpo adiantado (ADIANTA), o tombo acontece mais cedo: o que ele
+//   gira em relação à cidade, no tempo adiantado, visto de quando ele entra na
+//   tela (perto de 0,16). Somado ao giro da câmera, o corpo na tela passa a
+//   ser só esse giro, que tem os dois trancos antigos da "inclinação da chuva"
+//   (em 0,239 e 0,949): não se contam aqui de novo.
+export function curvasDoRoteiro() {
   return [
-    { nome: 'lente', unidade: '°', f: (p) => chaves(efeito.lente, p), de: 0, ate: 0.9, tela: 0, visivel: 20, pausa: true },
-    { nome: 'olhar da câmera', unidade: '°', f: (p) => chaves(efeito.olhar, p), de: 0, ate: 1, tela: 0, visivel: 10, pausa: true },
-    { nome: 'órbita', unidade: '°', f: (p) => chaves(efeito.orbita, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
-    { nome: 'arco', unidade: '°', f: (p) => chaves(efeito.arco, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
-    { nome: 'tamanho dele na passagem', unidade: '×', f: (p) => chaves(efeito.passagem, p), de: 0, ate: 1, tela: 0.17, visivel: 1 },
-    { nome: 'viagem x', unidade: 'un', f: (p) => chaves(efeito.viagem.x, p), de: 0, ate: 1, tela: 0, visivel: 1, pausa: true },
-    { nome: 'viagem y', unidade: 'un', f: (p) => chaves(efeito.viagem.y, p), de: 0, ate: 1, tela: 0, visivel: 2, pausa: true },
-    { nome: 'viagem z', unidade: 'un', f: (p) => chaves(efeito.viagem.z, p), de: 0, ate: 1, tela: 0, visivel: 2, pausa: true },
-    // Com o corpo adiantado ("adianta"), o tombo acontece mais cedo: o que ele
-    // gira em relação à cidade, no tempo adiantado, visto de quando ele entra
-    // na tela (perto de 0,16). Somado ao giro da câmera, o corpo na tela passa
-    // a ser só esse giro, que tem os dois trancos antigos da "inclinação da
-    // chuva" (em 0,239 e 0,949): não se contam aqui de novo.
-    ...(efeito.adianta
-      ? [
-          {
-            nome: 'tombo dele (adiantado, em relação à cidade)',
-            unidade: '°',
-            f: (p) => cabecaNaTela(tempo(p, efeito.lentas) + adiantoEm(p, efeito.adianta), 0),
-            de: 0.1,
-            ate: 0.95,
-            tela: 0.16,
-            visivel: 100,
-            pausa: true,
-          },
-        ]
-      : []),
+    { nome: 'lente', unidade: '°', f: (p) => chaves(LENTE, p), de: 0, ate: 0.9, tela: 0, visivel: 20, pausa: true },
+    { nome: 'arco', unidade: '°', f: (p) => chaves(ARCO, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
+    { nome: 'tamanho dele na passagem', unidade: '×', f: (p) => chaves(PASSAGEM, p), de: 0, ate: 1, tela: 0.17, visivel: 1 },
+    {
+      nome: 'tombo dele (adiantado, em relação à cidade)',
+      unidade: '°',
+      f: (p) => cabecaNaTela(tempo(p) + adiantoEm(p), 0),
+      de: 0.1,
+      ate: 0.95,
+      tela: 0.16,
+      visivel: 100,
+      pausa: true,
+    },
   ];
 }
 
 // A gravação dele com o corpo adiantado: nunca anda para trás nem para (o piso
 // é o do mundo, 5% da rolagem), o ritmo não dá degrau, e no fim do adianto ela
 // volta a andar junto com o mundo. Devolve as falhas e o menor ritmo.
-export function conferirAdianto(efeito) {
+export function conferirAdianto() {
   const falhas = [];
-  const em = (x) => tempo(x, efeito.lentas) + adiantoEm(x, efeito.adianta);
+  const em = (x) => tempo(x) + adiantoEm(x);
   let antes = em(0);
   let ritmoAntes = null;
   let menor = Infinity;
@@ -142,8 +132,8 @@ export function conferirAdianto(efeito) {
   return { falhas, menor, onde };
 }
 
-// O mapa do tempo de um efeito: o mundo nunca anda para trás, nunca para de
-// todo (o piso é 5% da rolagem: no bullet time ele quase para de propósito), e
+// O mapa do tempo: o mundo nunca anda para trás, nunca para de todo (o piso é
+// 5% da rolagem), e
 // o ritmo não dá quina (muda aos poucos). Devolve as falhas e os números de
 // cada câmera lenta.
 export function conferirTempo(lentas) {
@@ -293,30 +283,28 @@ async function principal() {
   const tabela = [];
   const soRoteiro = args.includes('--roteiro');
   if (soRoteiro) {
-    // Cada efeito da blocagem (EFEITOS): o mapa do tempo e as curvas da câmera.
+    // O roteiro: o mapa do tempo, o corpo adiantado e as curvas da câmera.
     // Do que passa sai uma linha só; do que falha, o detalhe.
-    for (const [nome, efeito] of Object.entries(EFEITOS)) {
-      console.log(`\nefeito "${nome}" (render/queda/roteiro.js)`);
-      const { falhas, lentas } = conferirTempo(efeito.lentas);
+    {
+      console.log('\no roteiro (render/queda/roteiro.js)');
+      const { falhas, lentas } = conferirTempo(CAMERAS_LENTAS);
       for (const linha of lentas) console.log(`  câmera lenta ${linha}`);
       for (const falha of falhas) {
         problema = true;
         console.log(`  mapa do tempo: ${falha}`);
       }
-      if (efeito.adianta) {
-        const a = conferirAdianto(efeito);
-        console.log(
-          `  corpo adiantado ${efeito.adianta.quanto} até ${efeito.adianta.de}, desfeito em ${efeito.adianta.ate}: a gravação anda no mínimo a ${a.menor.toFixed(2)} da rolagem (em ${a.onde.toFixed(3)})`,
-        );
-        for (const falha of a.falhas) {
-          problema = true;
-          console.log(`  corpo adiantado: ${falha}`);
-        }
+      const a = conferirAdianto();
+      console.log(
+        `  corpo adiantado ${ADIANTA.quanto} até ${ADIANTA.de}, desfeito em ${ADIANTA.ate}: a gravação anda no mínimo a ${a.menor.toFixed(2)} da rolagem (em ${a.onde.toFixed(3)})`,
+      );
+      for (const falha of a.falhas) {
+        problema = true;
+        console.log(`  corpo adiantado: ${falha}`);
       }
       const passam = [];
-      for (const curva of curvasDoRoteiro(efeito)) {
+      for (const curva of curvasDoRoteiro()) {
         const r = conferir(curva);
-        tabela.push({ curva: { ...curva, nome: `${nome}: ${curva.nome}` }, r });
+        tabela.push({ curva: { ...curva, nome: `roteiro: ${curva.nome}` }, r });
         if (r.achados.length === 0) {
           if (r.pico > 0) passam.push(`${curva.nome} (pico ${r.pico.toFixed(r.pico < 10 ? 1 : 0)} ${curva.unidade} por rolagem)`);
           continue;

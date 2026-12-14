@@ -1,6 +1,6 @@
 // A bancada de tempo da queda (docs/queda/Plano da sessão 4.md, E2; a exceção
 // aprovada em docs/Decisões.md, 2026-12-05, e a decisão D8): o Theatre.js por
-// cima do site, para o Braga acertar com o olho as curvas da blocagem, que
+// cima do site, para o Braga acertar com o olho as curvas do roteiro, que
 // nascem de render/queda/roteiro.js.
 //
 // Só no desenvolvimento, com ?bancada (scripts/render-bridge.js); nunca entra
@@ -11,8 +11,8 @@
 //   (85 é 0,85). A rolagem leva a agulha; arrastar a agulha rola a página;
 // - três objetos, cada um com as curvas dele (o Theatre.js só aceita nomes sem
 //   acento):
-//     camera: lente (graus), olhar (graus para cima), orbita (graus) e passagem
-//             (quantas vezes maior ele fica);
+//     camera: lente (graus), arco (de onde a câmera o vê, em graus: de baixo
+//             é positivo) e passagem (quantas vezes maior ele fica);
 //     tempo:  atraso, em centésimos da queda (3 = o mundo 0,03 atrás da
 //             rolagem). Onde a curva sobe, o mundo anda mais devagar que a
 //             rolagem; onde desce, mais rápido;
@@ -28,7 +28,7 @@ import { getProject, onChange, types } from '@theatre/core';
 import pacoteDoEstudio from '@theatre/studio';
 import { estado } from './store.js';
 import { SECOES } from '../data/secoes.js';
-import { APAGAR, CAMERAS_LENTAS, LENTE, LENTE_ABERTA, OLHAR, ORBITA, PASSAGEM } from '../render/queda/roteiro.js';
+import { APAGAR, ARCO, CAMERAS_LENTAS, LENTE, LENTE_ABERTA, PASSAGEM } from '../render/queda/roteiro.js';
 
 // O pacote do editor é CommonJS: conforme o empacotador, o editor vem direto
 // ou dentro de "default" (com o Vite do Astro 7, dentro).
@@ -51,7 +51,7 @@ function curvasDoRoteiro() {
   for (const [meio, largura, some] of APAGAR.pulsos) sobra.push([meio - largura / 2, 1], [meio, 1 - some], [meio + largura / 2, 1]);
   sobra.push([APAGAR.corte[0], 1], [APAGAR.corte[1], 0]);
   return {
-    camera: { lente: LENTE, olhar: OLHAR, orbita: ORBITA, passagem: PASSAGEM },
+    camera: { lente: LENTE, arco: ARCO, passagem: PASSAGEM },
     tempo: { atraso },
     luz: { sobra },
   };
@@ -130,20 +130,18 @@ export function ligarBancada({ enviar, irPara }) {
   const numero = (valor, de, ate, passo) => types.number(valor, { range: [de, ate], nudgeMultiplier: passo });
   const camera = folha.object('camera', {
     lente: numero(LENTE_ABERTA, 15, 75, 0.5),
-    olhar: numero(0, -20, 30, 0.5),
-    orbita: numero(0, -60, 60, 0.5),
+    arco: numero(0, -45, 60, 0.5),
     passagem: numero(1, 0.5, 4, 0.05),
   });
   const tempo = folha.object('tempo', { atraso: numero(0, 0, 8, 0.1) });
   const luz = folha.object('luz', { sobra: numero(1, 0, 1.5, 0.02) });
 
   // Os valores no ponto da agulha, e se mudaram desde o último envio.
-  const valores = { lente: LENTE_ABERTA, olhar: 0, orbita: 0, passagem: 1, atraso: 0, sobra: 1 };
+  const valores = { lente: LENTE_ABERTA, arco: 0, passagem: 1, atraso: 0, sobra: 1 };
   let mudou = true;
   camera.onValuesChange((v) => {
     valores.lente = v.lente;
-    valores.olhar = v.olhar;
-    valores.orbita = v.orbita;
+    valores.arco = v.arco;
     valores.passagem = v.passagem;
     mudou = true;
   });
@@ -170,9 +168,8 @@ export function ligarBancada({ enviar, irPara }) {
   });
 
   projeto.ready.then(() => {
-    // A blocagem vai ligada junto com as curvas, e tudo é mandado de novo a
-    // cada segundo: o que sai antes de a cena existir se perde, e o painel
-    // ?debug pode desligar a blocagem por cima.
+    // Tudo é mandado de novo a cada segundo: o que sai antes de a cena
+    // existir se perde.
     setInterval(() => {
       mudou = true;
     }, 1000);
@@ -185,7 +182,7 @@ export function ligarBancada({ enviar, irPara }) {
       }
       if (mudou) {
         mudou = false;
-        enviar({ blocagem: 'ligada', bancada: { ...valores } });
+        enviar({ bancada: { ...valores } });
       }
       requestAnimationFrame(quadro);
     };

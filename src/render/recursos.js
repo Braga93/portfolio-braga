@@ -40,11 +40,10 @@ export const RECURSOS = [
   { nome: 'queda-escolhido', url: noSite('/queda/escolhido.webp'), tipo: 'imagem' },
   { nome: 'queda-escolhido-3d', url: noSite('/queda/escolhido.glb'), tipo: 'gltf' },
   { nome: 'queda-claroes', url: noSite('/queda/claroes.webp'), tipo: 'imagem' },
-  // As silhuetas paradas das três pranchas da Q1, um canal por prancha, só para
-  // julgar o tom novo da queda (tools/queda_tom_mascaras.py; Plano da sessão 4, E1).
-  { nome: 'queda-tom', url: noSite('/queda/tom.webp'), tipo: 'imagem' },
-  // As mesmas figuras paradas no arranjo "sino", em que todos chegam de um lado
-  // só (0,45, 0,65 e 0,85; e 0,71). A opção "figuras" do ?debug troca.
+  // As figuras seguradas da queda (as mãos), no arranjo "sino", em que todos
+  // chegam de um lado só: 0,45, 0,65 e 0,85 numa imagem, 0,71 e a sombra na
+  // outra, um canal por máscara (tools/queda_tom_mascaras.py; Plano da sessão
+  // 4, E1 e E2). As silhuetas são renders do modelo dos clones.
   { nome: 'queda-sino', url: noSite('/queda/sino.webp'), tipo: 'imagem' },
   { nome: 'queda-sino-b', url: noSite('/queda/sino-b.webp'), tipo: 'imagem' },
   { nome: 'queda-quadros', url: noSite('/queda/quadros.json'), tipo: 'json' },

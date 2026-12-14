@@ -18,7 +18,6 @@
 //   node tools/medicao/qps-queda.mjs 30 preso   também com o clarão preso (uns 11 minutos)
 //   node tools/medicao/qps-queda.mjs 30 corredor   o corredor (uns 3 minutos)
 //   node tools/medicao/qps-queda.mjs 30 controle   3D, atlas e sem luz (uns 15 minutos)
-//   node tools/medicao/qps-queda.mjs 30 tom        tom antigo e tom novo (uns 12 minutos)
 //
 // A janela que abre tem de ficar na frente, e a máquina parada, até o fim. Com
 // outra janela na frente a leitura trava perto de 92 qps, e usar a máquina
@@ -36,23 +35,16 @@ const SITE = process.env.SITE ?? 'http://localhost:4321/';
 const PORTA = 9333;
 const SEGUNDOS = Number(process.argv[2] ?? 30);
 const CORREDOR = process.argv.includes('corredor');
-// "tom": como "controle", mas trocando o tom da queda (antigo e novo; Plano da
-// sessão 4, E1), com um ponto a mais, 0,65, onde o tom novo mostra as
-// silhuetas paradas e liga o recorte delas.
-const TOM = !CORREDOR && process.argv.includes('tom');
-const CONTROLE = !CORREDOR && (TOM || process.argv.includes('controle'));
+// (O modo "tom", que comparava o tom antigo com o novo na E1, saiu com o tom
+// antigo, na limpeza do portão da E2.)
+const CONTROLE = !CORREDOR && process.argv.includes('controle');
 const COM_PRESO = !CORREDOR && !CONTROLE && process.argv.includes('preso');
-// As opções do painel em "controle" e em "tom"; a primeira é como a queda roda.
-const VARIANTES = TOM
-  ? [
-      { nome: 'tom novo', opcoes: { tom: 'novo' } },
-      { nome: 'tom antigo', opcoes: { tom: 'antigo' } },
-    ]
-  : [
-      { nome: '3d', opcoes: { escolhido: '3d', luz: 'ligada' } },
-      { nome: 'atlas', opcoes: { escolhido: 'atlas', luz: 'ligada' } },
-      { nome: 'sem luz', opcoes: { escolhido: '3d', luz: 'desligada' } },
-    ];
+// As opções do painel em "controle"; a primeira é como a queda roda.
+const VARIANTES = [
+  { nome: '3d', opcoes: { escolhido: '3d', luz: 'ligada' } },
+  { nome: 'atlas', opcoes: { escolhido: 'atlas', luz: 'ligada' } },
+  { nome: 'sem luz', opcoes: { escolhido: '3d', luz: 'desligada' } },
+];
 const CENA = CORREDOR ? 'corredor' : 'queda';
 const SECAO = CORREDOR ? 2 : 3;
 // Para um teste curto, entre duas mudanças de código: PONTOS=0.5,0.8 lê só
@@ -61,9 +53,7 @@ const PONTOS = process.env.PONTOS
   ? process.env.PONTOS.split(',').map(Number)
   : CORREDOR
     ? [0.254, 0.762]
-    : TOM
-      ? [0.2, 0.5, 0.65, 0.8, 0.95]
-      : [0.2, 0.5, 0.8, 0.95];
+    : [0.2, 0.5, 0.8, 0.95];
 const MODOS = (process.env.MODOS ?? 'webgpu,webgl').split(',');
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -245,7 +235,7 @@ try {
   } else if (webgpu.solto && webgl.solto) {
     tabela(CORREDOR ? 'O corredor como ele roda' : 'A queda como ela roda', webgpu.solto, webgl.solto);
   } else {
-    console.log('MODOS com um modo só vale com "controle" ou "tom".');
+    console.log('MODOS com um modo só vale com "controle".');
   }
   if (COM_PRESO) tabela('Com o clarão preso no pico', webgpu.preso, webgl.preso);
   const todos = [webgpu.solto ?? [], webgl.solto ?? [], webgpu.preso ?? [], webgl.preso ?? [], webgpu.variantes ?? [], webgl.variantes ?? []].flat(2);
