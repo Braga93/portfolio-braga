@@ -83,7 +83,6 @@ import {
   trecho,
 } from './queda-coreografia.js';
 import {
-  adiantoEm,
   APAGAR,
   ARCO,
   atraso,
@@ -99,6 +98,7 @@ import {
   QUEDA_VIVA,
   ritmo,
   sombraEm,
+  TOMBO_ADIANTADO,
 } from '../queda/roteiro.js';
 import { criarCamera, criarTrilho } from './trilho.js';
 import { criarParticulas } from './particulas.js';
@@ -752,7 +752,7 @@ export function criarQueda({ recursos = {} } = {}) {
   // câmera é posta com o que valia no quadro anterior (cameraNaBlocagem) e, se
   // mudou, atualizar a põe de novo.
   // "naBlocagem": o que do roteiro se mexe (a câmera, as câmeras lentas, o
-  // corpo adiantado) está valendo; é falso só com reduzir movimento.
+  // tombo adiantado) está valendo; é falso só com reduzir movimento.
   let naBlocagem = false;
   let cameraNaBlocagem = false;
   function posicionar(cam, progresso) {
@@ -1063,12 +1063,11 @@ export function criarQueda({ recursos = {} } = {}) {
     // desaceleram juntos.
     const noTempo = progresso - atrasoDoMundo;
     const caminhoNoTempo = naBlocagem ? caminho - (opcoes.bancada ? curvas.atraso : atraso(caminho)) : caminho;
-    // O corpo adiantado (roteiro.js, ADIANTA): com a câmera que acompanha a
-    // passagem, a gravação e o tombo andam à frente da rolagem no começo, para
-    // ele já entrar caindo de costas, solto, e não na pose de pé. A descida
-    // dele na tela não muda.
-    const gravacaoNoTempo = noTempo + (naBlocagem ? adiantoEm(progresso) : 0);
-    const tomboNoTempo = caminhoNoTempo + (naBlocagem ? adiantoEm(caminho) : 0);
+    // O tombo adiantado (roteiro.js, TOMBO_ADIANTADO): com a câmera que
+    // acompanha a passagem, o tombo acaba acima da tela, e ele já entra caindo
+    // de costas. A gravação anda junto com o mundo (desde a da E3, que já
+    // começa com ele caindo). A descida dele na tela não muda.
+    const tomboNoTempo = caminhoNoTempo + (naBlocagem ? TOMBO_ADIANTADO : 0);
 
     // As figuras acompanham a câmera; o giro delas vem da cidade (o da câmera
     // menos o que a rua torce onde elas estão).
@@ -1150,7 +1149,7 @@ export function criarQueda({ recursos = {} } = {}) {
     const aceso = sobra > 0.001;
     if (escolhido3d) {
       escolhido3d.grupo.visible = em3d && aceso;
-      const naGravacao = escolhido3d.segundos * trecho(gravacaoNoTempo, GRAVACAO[0], GRAVACAO[1]);
+      const naGravacao = escolhido3d.segundos * trecho(noTempo, GRAVACAO[0], GRAVACAO[1]);
       // (Na queda no relógio a gravação oscila "folego" em volta do ponto da
       // rolagem, sem sair dela: o corpo se mexe mesmo com a rolagem parada.)
       escolhido3d.irPara(

@@ -151,45 +151,20 @@ export function ritmo(p, lentas = CAMERAS_LENTAS) {
 const limitar = (x) => Math.min(Math.max(x, 0), 1);
 const trecho = (p, de, ate) => limitar((p - de) / (ate - de));
 
-// Uma subida de 0 a 1 em ritmo quase constante: a velocidade cresce no
-// primeiro "borda" do trecho, fica igual no meio e morre no último "borda",
-// sem quina. O pico é 1 / (1 - borda): com 0,2, um quarto acima da média (a
-// curva das chaves, que para em cada ponta, passa de 1,9 vezes a média).
-function rampa(u, borda = 0.2) {
-  const pico = 1 / (1 - borda);
-  const area = (x) => x * x * x - (x * x * x * x) / 2;
-  if (u <= 0) return 0;
-  if (u >= 1) return 1;
-  if (u < borda) return pico * borda * area(u / borda);
-  if (u > 1 - borda) return 1 - pico * borda * area((1 - u) / borda);
-  return pico * (borda / 2 + (u - borda));
-}
-
-// O corpo adiantado: ele já entra caindo (Braga, 2026-12-14: "a câmera no
-// começo pega o escolhido em uma posição não natural de queda, ela pega ele
-// totalmente em pé"). A gravação começa com ele na pose de pé, como quem cai
-// de costas de um prédio: o corpo reto, as pernas juntas e os braços colados
-// até 0,14, e só solto de todo em 0,30 (tools/ultima_luz_q3_queda.py, DE_PE).
-// Isso foi feito para o plano aberto, em que ele entra pequeno, em pé na tela,
-// e tomba. Com a câmera que acompanha ele entra mais cedo (0,16), maior, visto
-// de baixo e bem na câmera lenta; e, com a rolagem andando, o tombo, que segue
-// o caminho amortecido da cidade, atrasa em relação à descida: ele aparecia de
-// pé na tela, na pose de pé.
-// Por isso a gravação e o tombo andam "quanto" de rolagem à frente até "de", e
-// o adianto se desfaz até "ate", em ritmo quase constante. Quando ele aparece,
-// a gravação já está em 0,40 (de costas, os braços e as pernas levados pelo
-// ar) e o tombo acabou: a pose de pé e o tombo acontecem acima da tela. (Com
-// 0,14 de adianto ele entrava em 0,30, recém-solto: ainda reto, as pernas
-// juntas.) O adianto fica inteiro na câmera lenta da passagem e se desfaz dali
-// até 0,67, antes da câmera lenta do quase: nesse trecho a gravação anda a um
-// quarto da rolagem, o mesmo piso das câmeras lentas, e de 0,67 em diante tudo
-// está onde estava (as mãos do quase e do agarrar foram desenhadas para as
-// poses de lá). Com reduzir movimento não vale: a câmera é a do plano aberto.
-export const ADIANTA = { quanto: 0.24, de: 0.265, ate: 0.67 };
-// Quanto o corpo está adiantado em p, em rolagem.
-export function adiantoEm(p, a = ADIANTA) {
-  return a.quanto * (1 - rampa(trecho(p, a.de, a.ate)));
-}
+// O tombo adiantado: ele já entra caindo de costas (Braga, 2026-12-14: "a
+// câmera no começo pega o escolhido em uma posição não natural de queda, ela
+// pega ele totalmente em pé"). O tombo (queda-coreografia.js, TOMBO, de 0,11 a
+// 0,33) foi feito para o plano aberto, em que ele entra pequeno, em pé na
+// tela, e tomba. Com a câmera que acompanha ele entra mais cedo (0,16), maior
+// e visto de baixo; e, com a rolagem andando, o tombo, que segue o caminho
+// amortecido da cidade, atrasa em relação à descida: ele aparecia de pé.
+// Por isso o tombo anda este tanto de rolagem à frente: acaba acima da tela, e
+// ele fica de costas para onde cai enquanto aparece. Com reduzir movimento não
+// vale: a câmera é a do plano aberto, e ele tomba na tela.
+// (Até 2026-12-14 a gravação dele também se adiantava, para esconder a pose de
+// pé da v7, e o adianto se desfazia até 0,67. A gravação da E3 já começa com
+// ele caindo de costas: anda junto com o mundo do começo ao fim.)
+export const TOMBO_ADIANTADO = 0.24;
 
 // As figuras (eles): poses seguradas, sem animação de mãos. São as máscaras do
 // arranjo sino (public/queda/sino.webp e sino-b.webp), presas a ele.

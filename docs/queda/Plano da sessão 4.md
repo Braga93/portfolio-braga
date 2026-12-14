@@ -18,7 +18,7 @@ criado: 2026-12-13
 > **E2 · A blocagem: PASSOU em 2026-12-14.** O Braga respondeu "sim, passou" a "rolando de 0 a 1 com as mãos de volta, a blocagem passa no portão da E2?", com a prancha `testes/queda/sessao4-e2-maos.jpg` e as três perguntas do portão à vista. Foram cinco rodadas, e não as três da regra, porque ele pediu uma abordagem nova na quarta. O que ficou como base, e é o padrão do site: a blocagem (o roteiro em `src/render/queda/roteiro.js`), a câmera que acompanha a passagem dele, **a queda no relógio** (a cidade passa por ele sem parar e a rolagem acelera; a exceção está em `regras/queda.md`), o corpo dele preso à cidade (tomba, fica de costas para onde cai e termina em pé; o giro de 270° saiu, a D1) e as mãos como poses seguradas, com a sombra, os três clarões, o apagar e a brasa, sobre o tom da E1. O portal, as pílulas e a linha de crédito estão fora por enquanto. Ficou sem teste, por a máquina estar em uso: os qps com a base nova (o orçamento da D7 é 10% abaixo da linha de base) e o vídeo de 0 a 1. O detalhe está no andamento da E2, abaixo.
 > **Uma correção depois do portão (2026-12-14):** o Braga, com uma captura em 0,436: "a câmera está fazendo uma curva muito estranha, corrija isso antes de passar". A câmera agora faz um movimento só: sobe antes de ele aparecer, desce com ele até o perfil (0,36) e fica de perfil até o fim; o mergulho (40° de cima em 0,50, com a volta em 0,64) e a órbita de 22° saíram. O Braga viu rolando: "sim, sumiu". **Segunda correção, no mesmo dia:** "a câmera no começo pega o escolhido em uma posição não natural de queda... ela pega ele totalmente em pé". O corpo dele agora anda adiantado na entrada: quando aparece (0,16) já está de costas e solto, e a pose de pé e o tombo acontecem acima da tela. O Braga viu rolando: "sim, ficou natural". O estado de antes das duas fica na opção "efeito" do `?debug`, para comparar. Feitas depois do commit `432e88f` (tag `queda-e2`); estão no commit `0f65e37`.
 > **A limpeza do portão foi feita em 2026-12-14**, com o sim do Braga ("sim, pode limpar"): saíram do código as opções que só comparavam com o que veio antes, e o roteiro ficou um só. O site ficou igual ao de antes da limpeza (capturas lado a lado em `material/queda/e2-limpeza/`). Está no commit seguinte ao `0f65e37`, pedido pelo Braga em 2026-12-14.
-> Etapa atual: **E3 · Os planos**, ainda não começada: começa quando o Braga mandar. Antes do primeiro bloco dela: medir os qps com a máquina parada (o orçamento da D7 é 10% abaixo da linha de base) e gravar o vídeo de 0 a 1.
+> Etapa atual: **E3 · Os planos**, começada em 2026-12-14 ("pode executar"). **Bloco E3.1 · A passagem.** Passo 1, a imagem parada: o Braga escolheu a B, em arco ("a B, em arco"), entre a de hoje (v7), a A (o ar vindo sempre das costas, a pose de sempre) e a B (o quadril na frente, pernas e braços levados pelo ar), com a prancha `testes/queda/sessao4-e3-1-pose.jpg`. Passos 2 e 3, a tira de quadros e a B no site ao lado da v7: feitos, com a prancha `testes/queda/sessao4-e3-1-b.jpg`. Passo 4, rolando: o Braga viu a B ao lado da v7 e respondeu "sim, a B ganha". **A B é a gravação do site desde 2026-12-14** (`public/queda/escolhido.glb`); a gravação anda junto com o mundo do começo ao fim (o adianto dela saiu do roteiro; só o tombo dele na tela segue adiantado) e as duas de teste saíram de `public/queda` e do `?debug`. **Faltam no bloco, cada uma com a sua comparação:** o corpo vivo com a rolagem parada (membros e sobretudo ao vento, no relógio), o quanto ele chega perto (hoje, 2,6 vezes em 0,32) e os riscos de luz horizontais, que de perto ficam mais largos que ele. O portão do bloco ("de perto, ele cai sereno e com peso?" e "lê como câmera lenta?") vem depois delas. Seguem sem teste, por a máquina estar em uso: os qps com a base nova (o orçamento da D7 é 10% abaixo da linha de base) e o vídeo de 0 a 1. O detalhe está no andamento da E3.1, abaixo.
 > Feito na E0: o ramo `queda/do-zero`, o commit de guarda, a tag `queda-antes-do-zero` e a cópia do que fica fora do Git (`material/`, `bonecos/leimos/` e `local/`) em `D:\new_portifolio-copia-2026-12-13`; os planos antigos arquivados ([[A última luz]] e [[Coreografia de 0 a 1]] no cofre); `regras/queda.md`, o arquivo de regras, [[Início]] e [[Decisões]] em dia; `public/queda` sem os dois arquivos sem uso; a linha de base nova, com qps, capturas e o vídeo do antes.
 > Este plano nasce de [[Recomeço da sessão 4]] e vale sobre o [[Plano da queda]], sobre o documento externo "A Queda — direção criativa e workflow da Sessão 04" (A última luz), sobre a aba "Coreografia de 0 a 1" e sobre `regras/queda.md`. Daqui em diante, o estado da queda mora só neste quadro e no "Agora" de [[Início]].
 
@@ -436,6 +436,50 @@ Um bloco por vez. Dentro de cada bloco, a mesma volta:
 | E3.2 · O clímax e o apagar | Clarão 3, P10, P11 | A pose dele ao ser agarrado; as mãos fechando; os três pulsos; a brasa | "A luz apagando pesa?" | Ficam as poses seguradas e os pulsos da blocagem |
 | E3.3 · A ameaça | P5 a P9, clarões 1 e 2 | A sombra, o dono, o cerco, o quase; mão animada onde ganhar | "Eles chegam cada vez mais perto, e dá medo?" | Depois de 2 rodadas sem ganhar, a mão fica na pose segurada; a sombra antes do dono sai se parecer adesivo |
 | E3.4 · O despertar | P12 e as pílulas | A brasa vira o portal; a chuva de código; as pílulas e o crédito no fim | "Da brasa às pílulas, sem emenda?" | A seção acaba no preto com a brasa |
+
+#### Andamento da E3.1 · A passagem (2026-12-14)
+
+**O que a base tem de errado para a passagem, visto no site e no Blender:**
+
+- **O ar da gravação gira sozinho.** Na v7 o ar seguia o giro de 270° dele na tela. O giro saiu na E2 (ele fica preso à cidade, de costas para onde cai), e a gravação ficou com o ar vindo da cabeça, do peito e dos pés em trechos em que, na tela, ele cai de costas.
+- **A pose de pé e o tombo estão na gravação, mas não na tela.** O site adianta a gravação 0,24 para escondê-los (`ADIANTA`, no roteiro) e, por isso, de 0,265 a 0,67 o corpo toca a cerca de metade da rolagem (0,48 em média; 0,25 no ponto mais lento).
+- **De perto e de baixo, ele é uma tábua.** O tronco e as pernas numa linha só. A pose da F1 foi feita para ser vista de cima e pequena; a câmera da passagem o vê de baixo (0,17 a 0,30) e de perfil, 2,6 vezes maior (0,32).
+
+**Passo 1, a imagem parada (feito; espera o Braga).** Duas gravações de teste, pela mesma física da v7 (`tools/queda_e3_ele.py`, que lê `tools/ultima_luz_q3_queda.py` sem mexer nele; roda no Blender sem abrir janela, em meio minuto):
+
+| | O que muda | Serenidade | Tranco | Penetração |
+| --- | --- | --- | --- | --- |
+| A · o ar das costas | O ar vem sempre das costas; a gravação já começa com ele caindo (sem a pose de pé); a pose é a da F1 | Passa, menos a mão direita num trecho: 0,63 m/s em 0,43 (o teto é 0,60) | 3,1 no máximo (a v7 passou com 4,1) | Nenhuma |
+| B · em arco | O mesmo da A, e a pose de partida das molas muda: o quadril é o ponto mais baixo, as pernas sobem quase retas (26° e 16° acima do corpo), os braços abrem para os lados e sobem pouco (17° e 7°) | Passa em todas as pontas (mãos até 0,53 m/s, pés até 0,33) | 3,4 no máximo | Nenhuma |
+
+A B parte de como um corpo sem tônus cai de costas: o tronco, mais pesado, vai na frente, e os membros ficam para trás, levados pelo ar. De baixo ele deixa de ser um retângulo e vira uma pessoa de braços abertos. A primeira B tinha os braços 31° e 19° acima do corpo: com o ar, o antebraço direito ia quase à vertical e, de perfil, ele parecia estender a mão (o erro da F1); os braços baixaram antes de a prancha ser montada ([[Tentativas]]).
+
+No site, as duas entram como `public/queda/escolhido-e3.glb` e `escolhido-e3-arco.glb` (366 e 363 KB), só baixadas com `?debug`, na opção "escolhido": "E3, teste A" e "E3, teste B". Com elas a gravação não se adianta (só o tombo dele na tela). A prancha: `testes/queda/sessao4-e3-1-pose.jpg`; as folhas de trabalho, em `material/queda/e3-1-passagem/`.
+
+Conferido: build e nada de `@theatre` em `dist/` PASSOU; a checagem de fluidez do roteiro PASSOU (o roteiro não mudou); as 18 capturas (três versões, seis pontos) sem erro no console PASSOU. NÃO TESTADO: as duas de teste rolando; tela em pé e `?webgl` com elas; os qps.
+
+**Passo 1, a resposta:** o Braga escolheu a B ("a B, em arco").
+
+**Passos 2 e 3, a tira e o site (feitos; espera o Braga rolar).** A prancha `testes/queda/sessao4-e3-1-b.jpg`:
+
+- **A tira da queda inteira** (12 quadros, de 0,16 a 0,89, de perfil e de baixo, no Blender): o arco se mantém do começo ao fim, com os braços e as pernas mudando devagar. Em dois momentos (perto de 0,69 e de 0,89) o antebraço direito sobe mais que no resto; fica anotado para o olho do Braga.
+- **Rolando a uma tela por segundo** (cinco pontos, de 0,18 a 0,34, sem as mãos): ele entra já deitado e em arco, como a v7 entra hoje; a pose de pé não volta.
+- **Com as mãos** (dez pontos, de 0,18 a 0,88): as figuras servem na B como servem na v7. Ligadas e olhadas, sem conta.
+- **Reduzir movimento** (quatro pontos: fica o primeiro quadro, que é o arco), **reserva WebGL** (quatro pontos) e **tela em pé** (quatro pontos, ele na faixa central): PASSOU.
+- Build e nada de `@theatre` em `dist/`, checagem de fluidez do roteiro, nenhum erro no console: PASSOU. Qps: NÃO TESTADO (máquina em uso).
+
+Com a B a gravação anda junto com a rolagem do começo ao fim (3 s de física a cada tela), sem o adianto: de 0,265 a 0,67 o corpo dela se mexe cerca de 2 vezes mais por tela do que a v7 se mexe hoje. Se a B ganhar rolando, ela vira `public/queda/escolhido.glb`, o `ADIANTA` da gravação sai do roteiro e as duas de teste saem de `public/queda`.
+
+**Passo 4, a resposta:** o Braga rolou com a B ao lado da v7: "sim, a B ganha".
+
+**A troca (2026-12-14, feita):**
+
+- `public/queda/escolhido.glb` é a B (363 KB; a v7 tinha 360). A v7 fica no Git (tag `queda-e2` e commits até `3a95dc6`) e em `material/queda/guardados-2026-12-14/escolhido-v7.glb`; as duas de teste, em `material/queda/e3-1-passagem/glb-de-teste/`.
+- No roteiro, o `ADIANTA` (com a rampa que o desfazia até 0,67) virou `TOMBO_ADIANTADO`, um número só: a gravação já começa com ele caindo e anda com o mundo; o tombo dele na tela continua acabando acima da tela, para ele entrar de costas. A checagem de fluidez confere isso (`conferirTombo`) no lugar do ritmo da gravação adiantada.
+- `tools/gerar_escolhido.mjs` sem argumentos gera a gravação do site a partir da B (`material/queda/e3-1-passagem/escolhido-bruto-arco.glb`); conferido: sai igual, byte a byte, ao arquivo que o Braga viu.
+- A opção "escolhido" do `?debug` voltou a ter só "3D" e "atlas".
+
+Conferido depois da troca: o site sem opção nenhuma em cinco pontos com as mãos, rolando a uma tela por segundo em quatro pontos (ele entra deitado e em arco) e com reduzir movimento em dois: PASSOU, sem erro no console (`material/queda/e3-1-passagem/site-depois-da-troca.png`). Build, nada de `@theatre` em `dist/`, `dist/queda` sem os arquivos de teste, checagem de fluidez do roteiro: PASSOU. A checagem do corpo segue com os dois trancos antigos da inclinação da chuva (0,239 e 0,949). NÃO TESTADO de novo depois da troca: tela em pé e `?webgl` (passaram com o teste B, que é o mesmo arquivo); qps e vídeo de 0 a 1 (máquina em uso). Três peças ficam para depois dessa, cada uma com a sua comparação: o corpo vivo com a rolagem parada (membros e sobretudo ao vento no relógio), o quanto ele chega perto (hoje, 2,6 vezes em 0,32) e os riscos de luz horizontais, que de perto ficam mais largos que ele. As gravações que perderem saem de `public/queda` no portão do bloco.
 
 ### E4 · Acabamento
 

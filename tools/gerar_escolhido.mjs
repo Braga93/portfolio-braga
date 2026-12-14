@@ -1,6 +1,8 @@
-// Comprime a queda do escolhido gravada no Blender (A última luz, Q3:
-// tools/ultima_luz_q3_queda.py, exportar_glb) para o site:
-// public/queda/escolhido.glb. Tira as chaves de animação que uma reta já
+// Comprime a queda do escolhido gravada no Blender para o site:
+// public/queda/escolhido.glb. Desde 2026-12-14 a gravação do site é a da E3,
+// em arco e com o ar das costas (tools/queda_e3_ele.py, variante "arco", que
+// roda a física de tools/ultima_luz_q3_queda.py, a da v7, e exporta por
+// exportar_glb). Tira as chaves de animação que uma reta já
 // explica e comprime geometria e animação com Meshopt (o mesmo do enxame).
 //
 // A gravação: 24 s a 30 quadros, o corpo mole por física (corpos rígidos com
@@ -9,10 +11,13 @@
 // e no punho. Nos extras da cena vai o ritmo da gravação, para a cena
 // (scenes/queda.js) levar a rolagem ao quadro certo.
 //
-// Uso: node tools/gerar_escolhido.mjs [entrada.glb]
+// Uso: node tools/gerar_escolhido.mjs [entrada.glb] [saida.glb]
+// Sem argumentos: a gravação do site. Com entrada e saída: uma gravação de
+// teste, para comparar (a v7 bruta está em
+// material/queda/ultima-luz/q3/escolhido-bruto.glb).
 
 import { mkdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -20,8 +25,8 @@ import { dedup, prune, resample, meshopt, weld } from '@gltf-transform/functions
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const entrada = process.argv[2] ?? join(raiz, 'material/queda/ultima-luz/q3/escolhido-bruto.glb');
-const saida = join(raiz, 'public/queda/escolhido.glb');
+const entrada = process.argv[2] ?? join(raiz, 'material/queda/e3-1-passagem/escolhido-bruto-arco.glb');
+const saida = process.argv[3] ? resolve(process.argv[3]) : join(raiz, 'public/queda/escolhido.glb');
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;

@@ -46,7 +46,7 @@ import {
   GRAVACAO,
   SUBIDA_DA_CABECA,
 } from '../../src/render/scenes/queda-coreografia.js';
-import { ADIANTA, adiantoEm, ARCO, CAMERAS_LENTAS, chaves, LENTE, PASSAGEM, ritmo, tempo } from '../../src/render/queda/roteiro.js';
+import { ARCO, CAMERAS_LENTAS, chaves, LENTE, PASSAGEM, ritmo, tempo, TOMBO_ADIANTADO } from '../../src/render/queda/roteiro.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PASSO = 0.0005;
@@ -82,54 +82,34 @@ export const CURVAS = [
 //   do personagem; a câmera para nos quadros-alvo, e o acento é dele:
 //   docs/animation/camera-language.md, regra 7);
 // - a lente só é medida até 0,90: dali a 0,93 ela reabre com a tela preta.
-// - com o corpo adiantado (ADIANTA), o tombo acontece mais cedo: o que ele
-//   gira em relação à cidade, no tempo adiantado, visto de quando ele entra na
-//   tela (perto de 0,16). Somado ao giro da câmera, o corpo na tela passa a
-//   ser só esse giro, que tem os dois trancos antigos da "inclinação da chuva"
-//   (em 0,239 e 0,949): não se contam aqui de novo.
+// - com o tombo adiantado (TOMBO_ADIANTADO), ele já está de costas quando
+//   entra na tela (perto de 0,16) e não gira mais em relação à cidade: o corpo
+//   na tela passa a ser só o giro da câmera, que tem os dois trancos antigos
+//   da "inclinação da chuva" (em 0,239 e 0,949), e eles não se contam aqui de
+//   novo. O que se confere é isso mesmo: que o tombo acaba antes de ele
+//   aparecer (conferirTombo).
 export function curvasDoRoteiro() {
   return [
     { nome: 'lente', unidade: '°', f: (p) => chaves(LENTE, p), de: 0, ate: 0.9, tela: 0, visivel: 20, pausa: true },
     { nome: 'arco', unidade: '°', f: (p) => chaves(ARCO, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
     { nome: 'tamanho dele na passagem', unidade: '×', f: (p) => chaves(PASSAGEM, p), de: 0, ate: 1, tela: 0.17, visivel: 1 },
-    {
-      nome: 'tombo dele (adiantado, em relação à cidade)',
-      unidade: '°',
-      f: (p) => cabecaNaTela(tempo(p) + adiantoEm(p), 0),
-      de: 0.1,
-      ate: 0.95,
-      tela: 0.16,
-      visivel: 100,
-      pausa: true,
-    },
   ];
 }
 
-// A gravação dele com o corpo adiantado: nunca anda para trás nem para (o piso
-// é o do mundo, 5% da rolagem), o ritmo não dá degrau, e no fim do adianto ela
-// volta a andar junto com o mundo. Devolve as falhas e o menor ritmo.
-export function conferirAdianto() {
+// O tombo adiantado: quando ele entra na tela (perto de 0,16, com a câmera que
+// acompanha a passagem), o tombo já acabou, e daí em diante ele não gira em
+// relação à cidade. Devolve as falhas e quantos graus faltam na entrada.
+export function conferirTombo(entrada = 0.16) {
   const falhas = [];
-  const em = (x) => tempo(x) + adiantoEm(x);
-  let antes = em(0);
-  let ritmoAntes = null;
-  let menor = Infinity;
-  let onde = 0;
-  for (let x = PASSO; x <= 1 + 1e-9; x += PASSO) {
-    const t = em(x);
-    const r = (t - antes) / PASSO;
-    if (r < -1e-9) falhas.push(`a gravação anda para trás em ${x.toFixed(3)}`);
-    if (ritmoAntes !== null && Math.abs(r - ritmoAntes) > 0.1) falhas.push(`o ritmo da gravação dá um degrau em ${x.toFixed(3)} (de ${ritmoAntes.toFixed(2)} a ${r.toFixed(2)})`);
-    if (r < menor) {
-      menor = r;
-      onde = x;
+  const falta = cabecaNaTela(tempo(entrada) + TOMBO_ADIANTADO, 0);
+  if (Math.abs(falta) > 0.5) falhas.push(`ele entra na tela em ${entrada} ainda tombando (faltam ${falta.toFixed(1)}°)`);
+  for (let x = entrada; x <= 1 + 1e-9; x += PASSO) {
+    if (Math.abs(cabecaNaTela(tempo(x) + TOMBO_ADIANTADO, 0)) > 0.5) {
+      falhas.push(`ele gira em relação à cidade em ${x.toFixed(3)}`);
+      break;
     }
-    antes = t;
-    ritmoAntes = r;
   }
-  if (menor < 0.05) falhas.push(`a gravação para em ${onde.toFixed(3)} (ritmo ${menor.toFixed(2)})`);
-  if (Math.abs(em(1) - 1) > 1e-9) falhas.push('a gravação não volta a andar junto no fim');
-  return { falhas, menor, onde };
+  return { falhas, falta };
 }
 
 // O mapa do tempo: o mundo nunca anda para trás, nunca para de todo (o piso é
@@ -283,7 +263,7 @@ async function principal() {
   const tabela = [];
   const soRoteiro = args.includes('--roteiro');
   if (soRoteiro) {
-    // O roteiro: o mapa do tempo, o corpo adiantado e as curvas da câmera.
+    // O roteiro: o mapa do tempo, o tombo adiantado e as curvas da câmera.
     // Do que passa sai uma linha só; do que falha, o detalhe.
     {
       console.log('\no roteiro (render/queda/roteiro.js)');
@@ -293,13 +273,11 @@ async function principal() {
         problema = true;
         console.log(`  mapa do tempo: ${falha}`);
       }
-      const a = conferirAdianto();
-      console.log(
-        `  corpo adiantado ${ADIANTA.quanto} até ${ADIANTA.de}, desfeito em ${ADIANTA.ate}: a gravação anda no mínimo a ${a.menor.toFixed(2)} da rolagem (em ${a.onde.toFixed(3)})`,
-      );
+      const a = conferirTombo();
+      console.log(`  tombo adiantado ${TOMBO_ADIANTADO}: quando ele entra na tela (0,16) faltam ${a.falta.toFixed(1)}° de tombo; a gravação anda com o mundo`);
       for (const falha of a.falhas) {
         problema = true;
-        console.log(`  corpo adiantado: ${falha}`);
+        console.log(`  tombo adiantado: ${falha}`);
       }
       const passam = [];
       for (const curva of curvasDoRoteiro()) {

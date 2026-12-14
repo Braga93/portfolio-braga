@@ -45,6 +45,17 @@ Como o [[Escolhido]] ganhou um corpo em 3D que cai desacordado, sem parecer bone
 - Os blocos das paredes passavam à distância dele e cortavam o corpo, como se ele entrasse nos prédios. Ele continua no mesmo lugar, mas no teste de profundidade conta como se estivesse a um quarto da distância ([[Câmera do site e geometria]]).
 - No fim da seção ele ficava embaixo e à direita. Agora ele vai pousando mais alto enquanto desce, até o meio da tela.
 
+## A E3: o arco (2026-12-14)
+
+A gravação do site desde a E3.1 (`tools/queda_e3_ele.py`, variante "arco"), escolhida pelo Braga contra a v7, na imagem parada e rolando.
+
+- **A pose se julga do ângulo em que a câmera a vê.** A da F1 foi feita para ser vista de cima e pequena. Com a câmera da passagem (de baixo e de perfil, 2,6 vezes maior), o tronco e as pernas numa linha só liam como tábua.
+- **Um corpo sem tônus que cai de costas vai em arco:** o tronco, mais pesado, na frente; os membros para trás, levados pelo ar. O quadril é o ponto mais baixo, as pernas sobem quase retas (o ar de baixo estica o joelho) e os braços abrem para os lados. De baixo ele vira uma pessoa de braços abertos.
+- **Braço aberto sobe com o ar mais do que braço junto do corpo.** Partindo de 31° acima do corpo, o antebraço ia quase à vertical ("ele estende a mão"). Partindo de 17° e 7°, a mão fica dentro do teto de serenidade.
+- **A pose muda na partida das molas, não em chaves:** a física continua fazendo o balanço, e as medidas de serenidade, tranco e penetração valem como na v7.
+- **O ar vem de onde ele cai, e isso é da cena, não da gravação.** Quando o giro de 270° saiu do site, a gravação ficou com o ar girando sozinho. Mudou o que ele faz na tela, regrava-se o ar.
+- **A gravação não carrega o que a tela não mostra.** A pose de pé e o tombo estavam na v7 e o site adiantava a gravação para escondê-los. A da E3 começa com ele já caindo.
+
 ## Guardado
 
-A v4 fica em `escolhido-v4.glb` e `ultima-luz-q3-v4.blend`; as prévias v5 a v7, em `testes/queda`.
+A v4 fica em `escolhido-v4.glb` e `ultima-luz-q3-v4.blend`; as prévias v5 a v7, em `testes/queda`. A v7 que esteve no site até 2026-12-14: `material/queda/guardados-2026-12-14/escolhido-v7.glb` e `material/blender/ultima-luz-q3.blend`.

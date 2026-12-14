@@ -36,6 +36,13 @@ O caminho de um corpo, de uma pose ou de uma imagem até a cena, e as manias das
 - Se o Blender fecha, o MCP para de responder. O executável fica em `D:/blender/blender.exe` (fora do PATH).
 - Procurar arranjos no Blender sai mais rápido com render a um quarto do tamanho e conta só com numpy, deixando o teste inteiro para os finalistas.
 
+## O Blender sem interface
+
+- `D:/blender/blender.exe -b --python script.py -- argumentos` roda sem abrir janela: serve com o Braga usando o PC. A gravação inteira dele (física, chaves, dedos, medidas e GLB) leva meio minuto assim.
+- Sem interface não existe `bpy.context.window`: a cena nova vem de `read_factory_settings(use_empty=True)`.
+- Um script feito para o MCP se reaproveita por `exec` num dicionário próprio: as funções dele passam a ler as constantes desse dicionário, e dá para trocar caminhos e números sem tocar no arquivo original (`tools/queda_e3_ele.py` sobre `tools/ultima_luz_q3_queda.py`).
+- No Blender 5, o tipo de mídia (`image_settings.media_type`) vem antes do formato: um arquivo gravado em modo de vídeo recusa "PNG" até trocar para imagem.
+
 ## A ponte com o PC do Braga
 
 - Sem terminal no PC, arquivo vai e volta por cópia: o assistente traz um arquivo para trabalhar e devolve com a data de modificação que leu. Se o arquivo mudou no PC nesse meio tempo, a gravação é recusada, e é assim que nada se sobrescreve sem querer.

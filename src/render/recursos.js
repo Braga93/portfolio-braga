@@ -19,9 +19,10 @@
 // (tools/queda_clarao_montar.py; as silhuetas são renders do modelo dos
 // clones, o "Low Poly Male Character" de alicewithalex, CC BY 4.0, com crédito
 // na página de créditos), e o JSON que diz onde fica cada
-// quadro e cada máscara. O escolhido em 3D (A última luz, Q3): a queda dele
-// por física gravada no Blender, por tools/gerar_escolhido.mjs; sem ele, a
-// cena volta ao atlas. Um arquivo só para comparar no painel leva "soDebug":
+// quadro e cada máscara. O escolhido em 3D: a queda dele por física gravada
+// no Blender (desde 2026-12-14 a da E3, em arco e com o ar das costas:
+// tools/queda_e3_ele.py, sobre a física de tools/ultima_luz_q3_queda.py),
+// comprimida por tools/gerar_escolhido.mjs; sem ele, a cena volta ao atlas. Um arquivo só para comparar no painel leva "soDebug":
 // só o ?debug o baixa.
 
 import { PROJETOS } from '../data/projetos.js';
