@@ -25,6 +25,15 @@ No site, quem toca a animação é a rolagem. Isso muda as regras do tempo: o vi
 - A câmera e o giro da cidade andam num progresso amortecido, o "caminho". O que precisa casar com o giro (o giro do escolhido) usa o mesmo caminho; o que precisa casar com a rolagem crua (a descida dele) usa o progresso.
 - A exceção são os clarões: disparam ao cruzar o ponto, descendo ou subindo, e tocam pelo relógio. Um salto que cruza mais de um ponto dispara só o último; se a cena fica mais de 1 s sem ser desenhada, o clarão que esperava é esquecido.
 
+## O que não tem história anda no relógio (2026-12-14)
+
+- Efeito de câmera em função da rolagem não deu sensação de queda em três rodadas: com a rolagem parada, o mundo parava. A queda só se sentiu quando a cidade passou por ele no relógio, com a rolagem como acelerador ([[Plano da sessão 4]], E2, rodada 4).
+- O mesmo valeu para o corpo dele. Preso à rolagem, parado ele congelava (a gravação oscilava 0,12 s) e, rolando a uma tela por segundo, a física tocava a 3 vezes o tempo real. No relógio, em laço: 0,3 do tempo real parado, perto de 1 a uma tela por segundo, para trás rolando para cima.
+- A pergunta que separa: isto conta a história ou é o ar em volta dela? Onde ele está, o tombo, a luz, a câmera, as mãos e as poses de história ficam na rolagem e dão o mesmo quadro indo e voltando. A cidade passando, a chuva e o corpo ao vento andam no relógio, com `dt` limitado, e param com reduzir movimento.
+- Uma gravação só pode sair da rolagem se não tiver história dentro. A da v7 tinha a pose de pé e o tombo; a da E3 são 24 s da mesma queda, e por isso pôde virar laço.
+- Um laço de física se fecha fundindo o fim com o começo (2 s) e cortando o trecho em que a simulação ainda assenta (3 s). A emenda se mede: o salto de velocidade nela não passa do maior salto que a gravação já tem no resto.
+- O ritmo é do olho do Braga: três valores lado a lado no `?debug`, e ele escolhe parando e rolando.
+
 ## As curvas num lugar só
 
 - As curvas do personagem vivem em `src/render/scenes/queda-coreografia.js`, em funções puras, sem three. A cena desenha com elas, `tools/medicao/fluidez.mjs` confere e grava `coreografia.json`, e o Blender lê esse arquivo (o vento da gravação 3D segue o giro dele).
@@ -50,7 +59,7 @@ No site, quem toca a animação é a rolagem. Isso muda as regras do tempo: o vi
 
 ## Clipes tocados pela rolagem
 
-- Um clipe gravado no Blender toca por `AnimationMixer.setTime`, numa faixa da rolagem (a gravação inteira dele vai de 0,10 a 0,90). Com reduzir movimento, fica o primeiro quadro.
+- Um clipe gravado no Blender toca por `AnimationMixer.setTime`, numa faixa da rolagem. Foi assim com a gravação dele até 2026-12-14 (de 0,10 a 0,90); desde então ela anda no relógio, e a rolagem fica para as poses de história. Com reduzir movimento, fica o primeiro quadro.
 - Atlas a 15 qps ficou robótico: misturar imagens não interpola pose ([[receita-da-fluidez]]).
 
 ## Reduzir movimento

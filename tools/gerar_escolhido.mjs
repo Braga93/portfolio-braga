@@ -11,10 +11,17 @@
 // e no punho. Nos extras da cena vai o ritmo da gravação, para a cena
 // (scenes/queda.js) levar a rolagem ao quadro certo.
 //
-// Uso: node tools/gerar_escolhido.mjs [entrada.glb] [saida.glb]
+// Uso: node tools/gerar_escolhido.mjs [entrada.glb] [saida.glb] [--inteira]
 // Sem argumentos: a gravação do site. Com entrada e saída: uma gravação de
 // teste, para comparar (a v7 bruta está em
 // material/queda/ultima-luz/q3/escolhido-bruto.glb).
+// A gravação sai em laço sem emenda, porque no site ela anda no relógio (o
+// corpo vivo: Plano da sessão 4, E3.1, 2026-12-14): saem os 3 s do começo, em
+// que o ar entra, e os 2 s do fim se fundem com os 2 s do começo do laço. A
+// medida da emenda (o salto de velocidade nela contra o resto da gravação) é
+// impressa, e o gerador falha se ela não passar.
+// --inteira: a gravação como veio do Blender, sem o laço (para tocar pela
+// rolagem, como até 2026-12-14).
 
 import { mkdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -25,8 +32,106 @@ import { dedup, prune, resample, meshopt, weld } from '@gltf-transform/functions
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const entrada = process.argv[2] ?? join(raiz, 'material/queda/e3-1-passagem/escolhido-bruto-arco.glb');
-const saida = process.argv[3] ? resolve(process.argv[3]) : join(raiz, 'public/queda/escolhido.glb');
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const emLaco = !process.argv.includes('--inteira');
+const entrada = args[0] ?? join(raiz, 'material/queda/e3-1-passagem/escolhido-bruto-arco.glb');
+const saida = args[1] ? resolve(args[1]) : join(raiz, 'public/queda/escolhido.glb');
+// O laço, em quadros da gravação (30 por segundo): o que sai do começo e o
+// quanto as pontas se fundem.
+const LACO = { corta: 90, funde: 60 };
+
+// O laço sem emenda. As trilhas que se mexem têm uma chave por quadro (o
+// exportador amostra a cena inteira); as constantes, duas. O laço tem
+// N = total - corta - funde quadros: o quadro u é o quadro corta + u da
+// gravação e, nos primeiros "funde" quadros, uma mistura dele com o quadro
+// corta + N + u (o fim da gravação), que começa inteira no fim e chega
+// inteira ao começo, sem quina (o peso sai e chega com velocidade zero).
+// Assim o último quadro do laço é igual ao primeiro, e a velocidade também:
+// quem chega ao fim continua, no começo, o movimento que vinha fazendo.
+// Rotações por slerp no mesmo hemisfério; o resto, por mistura linear.
+function fazerLaco(documento, quadrosPorSegundo, total, { corta, funde }) {
+  const n = total - corta - funde;
+  const tempos = new Float32Array(n + 1);
+  for (let u = 0; u <= n; u += 1) tempos[u] = u / quadrosPorSegundo;
+  const entradaDoLaco = documento.createAccessor('laco-tempo').setType('SCALAR').setArray(tempos);
+  const entradaConstante = documento.createAccessor('laco-pontas').setType('SCALAR').setArray(new Float32Array([0, n / quadrosPorSegundo]));
+  const suave = (x) => x * x * x * (x * (6 * x - 15) + 10);
+  const medida = { quadros: n, pior: 0, onde: '', maiorNoResto: 0, naEmenda: 0 };
+  for (const anim of documento.getRoot().listAnimations()) {
+    for (const canal of anim.listChannels()) {
+      const amostrador = canal.getSampler();
+      const chaves = amostrador.getInput().getCount();
+      const saidaDoCanal = amostrador.getOutput();
+      const valores = saidaDoCanal.getArray();
+      if (chaves === 2) {
+        amostrador.setInput(entradaConstante);
+        continue;
+      }
+      if (chaves !== total + 1) throw new Error(`trilha com ${chaves} chaves: esperava ${total + 1}`);
+      const largura = valores.length / chaves;
+      const rotacao = canal.getTargetPath() === 'rotation';
+      const novo = new Float32Array((n + 1) * largura);
+      for (let u = 0; u <= n; u += 1) {
+        const a = (corta + u) * largura;
+        if (u >= funde) {
+          for (let k = 0; k < largura; k += 1) novo[u * largura + k] = valores[a + k];
+          continue;
+        }
+        const b = (corta + n + u) * largura;
+        const w = suave(u / funde);
+        if (rotacao) slerp(valores, b, valores, a, w, novo, u * largura);
+        else for (let k = 0; k < largura; k += 1) novo[u * largura + k] = valores[b + k] * (1 - w) + valores[a + k] * w;
+      }
+      amostrador.setInput(entradaDoLaco);
+      amostrador.setOutput(documento.createAccessor().setType(saidaDoCanal.getType()).setArray(novo));
+      if (rotacao) medirEmenda(novo, n, quadrosPorSegundo, canal.getTargetNode()?.getName() ?? '?', medida);
+    }
+  }
+  return medida;
+}
+
+// Slerp de a para b (quaternions x, y, z, w dentro dos vetores), no mesmo
+// hemisfério, escrito em "para".
+function slerp(va, a, vb, b, t, para, p) {
+  let ponto = va[a] * vb[b] + va[a + 1] * vb[b + 1] + va[a + 2] * vb[b + 2] + va[a + 3] * vb[b + 3];
+  const sinal = ponto < 0 ? -1 : 1;
+  ponto = Math.min(Math.abs(ponto), 1);
+  const angulo = Math.acos(ponto);
+  const seno = Math.sin(angulo);
+  const pa = seno < 1e-6 ? 1 - t : Math.sin((1 - t) * angulo) / seno;
+  const pb = (seno < 1e-6 ? t : Math.sin(t * angulo) / seno) * sinal;
+  let soma = 0;
+  for (let k = 0; k < 4; k += 1) {
+    para[p + k] = va[a + k] * pa + vb[b + k] * pb;
+    soma += para[p + k] * para[p + k];
+  }
+  const norma = Math.sqrt(soma) || 1;
+  for (let k = 0; k < 4; k += 1) para[p + k] /= norma;
+}
+
+// A emenda de uma trilha de rotação: a velocidade angular entre chaves
+// vizinhas (graus por segundo) e o quanto ela muda de um passo para o outro.
+// Na emenda (do último passo do laço para o primeiro), essa mudança não pode
+// passar da maior mudança que a gravação já tem no resto (a regra 4 da mesa de
+// fluidez: um laço não tem salto de velocidade na emenda).
+function medirEmenda(q, n, quadrosPorSegundo, nome, medida) {
+  const velocidade = (i) => {
+    const a = i * 4;
+    const b = (i + 1) * 4;
+    const ponto = Math.min(Math.abs(q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3]), 1);
+    return ((2 * Math.acos(ponto) * 180) / Math.PI) * quadrosPorSegundo;
+  };
+  let maior = 0;
+  for (let i = 0; i < n - 1; i += 1) maior = Math.max(maior, Math.abs(velocidade(i + 1) - velocidade(i)));
+  const naEmenda = Math.abs(velocidade(0) - velocidade(n - 1));
+  const razao = naEmenda / Math.max(maior, 1e-6);
+  if (razao > medida.pior) {
+    medida.pior = razao;
+    medida.onde = nome;
+    medida.maiorNoResto = maior;
+    medida.naEmenda = naEmenda;
+  }
+}
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
@@ -59,8 +164,13 @@ if (soltos.length) console.log('pendurados de volta no rig:', soltos.map((n) => 
 
 const fps = 30;
 const animacao = doc.getRoot().listAnimations()[0];
-const fim = Math.max(...animacao.listSamplers().map((s) => s.getInput().getMax([])[0]));
-doc.getRoot().getDefaultScene().setExtras({ escolhido: { fps, segundos: Number(fim.toFixed(3)) } });
+let fim = Math.max(...animacao.listSamplers().map((s) => s.getInput().getMax([])[0]));
+let emenda = null;
+if (emLaco) {
+  emenda = fazerLaco(doc, fps, Math.round(fim * fps), LACO);
+  fim = emenda.quadros / fps;
+}
+doc.getRoot().getDefaultScene().setExtras({ escolhido: { fps, segundos: Number(fim.toFixed(3)), ...(emLaco ? { laco: true } : {}) } });
 
 await doc.transform(weld(), dedup(), resample({ tolerance: 1e-4 }), prune(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 
@@ -83,3 +193,11 @@ console.log(
   canais.join(', '),
   `${fim.toFixed(2)} s`,
 );
+if (emenda) {
+  console.log(
+    `laço de ${emenda.quadros} quadros (${fim.toFixed(2)} s). A emenda: a pior trilha é ${emenda.onde}, com um salto de velocidade de ` +
+      `${emenda.naEmenda.toFixed(2)} °/s na emenda contra ${emenda.maiorNoResto.toFixed(2)} °/s de maior salto no resto ` +
+      `(${(emenda.pior * 100).toFixed(0)}%): ${emenda.pior <= 1 ? 'PASSA' : 'FALHA'}`,
+  );
+  if (emenda.pior > 1) process.exitCode = 1;
+}

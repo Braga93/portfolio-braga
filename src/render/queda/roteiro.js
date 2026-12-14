@@ -343,8 +343,8 @@ export function sombraEm(p, semMovimento = false) {
 //   ("tremor": graus de giro e de olhar no máximo; "tremorPeriodo", segundos).
 // - O corpo dele nunca fica parado: balança no ar ("balanco": x, y em unidades
 //   da frente e graus de giro, de volta e de arco; cresce "balancoComVento"
-//   vezes na velocidade máxima) e a gravação respira em volta do ponto da
-//   rolagem ("folego", segundos de gravação).
+//   vezes na velocidade máxima) e a gravação dele anda sozinha, em laço
+//   ("corpo", abaixo).
 // Com reduzir movimento, nada disso: a queda volta a ser só a da rolagem.
 export const QUEDA_VIVA = {
   repouso: 2.2,
@@ -370,5 +370,24 @@ export const QUEDA_VIVA = {
   balanco: { x: 0.1, y: 0.14, giro: 2.5, volta: 4, arco: 3 },
   balancoPeriodo: 2.3,
   balancoComVento: 1.8,
-  folego: 0.12,
+  // O corpo no relógio (Braga, 2026-12-14: "sim, vá de A" e, rolando, "o de
+  // 0,3"): a gravação dele, em laço, anda sozinha, como a cidade e a chuva. Ela
+  // não tem história dentro (são 19 s da mesma queda), então não precisa da
+  // rolagem; o que é história (onde ele está, o tombo, a luz, as mãos) segue
+  // nela. "parado": o ritmo com a rolagem parada, em vezes o tempo real;
+  // "ganho": quanto a rolagem acelera (por seção por segundo: a uma tela por
+  // segundo, 0,75 a mais); "maximo" e "minimo": os tetos (negativo: rolando
+  // para cima, o corpo anda para trás); "naLenta": o quanto as câmeras lentas
+  // do roteiro seguram o corpo (0,5: no fundo delas, onde o mundo anda a um
+  // quarto, o corpo anda a 0,625 do ritmo), dentro dos limites de "lenta".
+  // (Até 2026-12-14 o instante da gravação era a posição da rolagem, e parado
+  // ele só oscilava 0,12 s. Comparados no ?debug: 0,2, 0,3 e 0,45.)
+  corpo: {
+    parado: 0.3,
+    ganho: 7.5,
+    maximo: 1.7,
+    minimo: -1.2,
+    naLenta: 0.5,
+    lenta: [0.5, 1.3],
+  },
 };

@@ -77,7 +77,6 @@ import {
 import {
   alturaDele,
   cabecaNaTela,
-  GRAVACAO,
   SUBIDA_DA_CABECA,
   suave,
   trecho,
@@ -134,8 +133,9 @@ const FUNDO_FIGURAS = -LUGAR_ESCOLHIDO[2] * ESCALA_FIGURAS;
 const METROS_POR_UNIDADE = 2;
 // A pose dele fora dos clarões, no atlas. Com o 3D, só sem o GLB.
 const POSE_DELE = 'desfalecido-a';
-// A gravação 3D inteira toca em GRAVACAO (queda-coreografia.js). Com reduzir
-// movimento, fica o primeiro quadro (a pose da F1).
+// A gravação 3D dele é um laço que anda no relógio, no ritmo da queda
+// (QUEDA_VIVA.corpo, no roteiro). Com reduzir movimento, fica o primeiro
+// quadro do laço.
 // O giro dele na tela (cabecaNaTela, queda-coreografia.js): entra em pé e
 // tomba de costas. Daí em diante fica preso à cidade e não gira mais: a
 // câmera rola 90° e ele termina em pé, de costas para onde cai (Braga,
@@ -705,6 +705,8 @@ export function criarQueda({ recursos = {} } = {}) {
     giro: 0, // o tremor do quadro (radianos)
     olharX: 0,
     olharY: 0,
+    ritmoDoCorpo: 0, // o corpo no relógio: quantas vezes o tempo real
+    gravacao: 0, // e onde a gravação em laço está (segundos, sem dar a volta)
   };
   const entre = (v, a, b) => Math.min(Math.max(v, a), b);
   // Um quadro da queda. Devolve quanto a cidade caiu a mais (para a esteira de
@@ -724,6 +726,7 @@ export function criarQueda({ recursos = {} } = {}) {
       viva.giro = 0;
       viva.olharX = 0;
       viva.olharY = 0;
+      viva.ritmoDoCorpo = 0;
       return null;
     }
     const bruta = viva.progresso === null || dt <= 0 ? 0 : (progresso - viva.progresso) / dt;
@@ -735,6 +738,13 @@ export function criarQueda({ recursos = {} } = {}) {
     viva.velocidade = amortecer(viva.velocidade, meta, Math.abs(meta) > Math.abs(viva.velocidade) ? q.acelera : q.freia, dt);
     viva.caiu += viva.velocidade * dt;
     viva.forca = entre((Math.abs(viva.velocidade) - q.repouso) / (q.maximo - q.repouso), 0, 1);
+    // O corpo no relógio: anda devagar com a rolagem parada, a rolagem
+    // acelera (para cima, anda para trás) e as câmeras lentas o seguram.
+    const c = q.corpo;
+    const lenta = entre(1 - c.naLenta * (1 - ritmoDoMundo), c.lenta[0], c.lenta[1]);
+    const ritmoMeta = entre(c.parado * lenta + c.ganho * viva.rolagem, c.minimo, c.maximo);
+    viva.ritmoDoCorpo = amortecer(viva.ritmoDoCorpo, ritmoMeta, Math.abs(ritmoMeta) > Math.abs(viva.ritmoDoCorpo) ? q.acelera : q.freia, dt);
+    viva.gravacao += viva.ritmoDoCorpo * dt;
     // O que a câmera sente: ele afunda no quadro e volta com sobra (a mola), a
     // lente abre, e o quadro treme de leve, só quando a queda é rápida.
     viva.afunda.passo(q.afunda * viva.forca, dt);
@@ -861,7 +871,8 @@ export function criarQueda({ recursos = {} } = {}) {
   // que esse número já alcançou e a força do clarão marcado agora (com 0 não
   // há silhueta na tela).
   // (e "queda": a velocidade da queda no relógio, em unidades por segundo.)
-  const medidas = { golpes: 0, maximo: 0, forca: 0, queda: 0 };
+  // (e "corpo": o ritmo do corpo no relógio, em vezes o tempo real.)
+  const medidas = { golpes: 0, maximo: 0, forca: 0, queda: 0, corpo: 0 };
 
   // O relógio dos clarões anda com o dt limitado: não salta quando a aba volta
   // de escondida nem anda para trás numa captura com instante fixo.
@@ -1053,6 +1064,7 @@ export function criarQueda({ recursos = {} } = {}) {
     const caiu = avancarQueda(segundos, progresso, reduzir, naBlocagem ? curvas.ritmo : 1);
     const quedaViva = viva.ligada ? QUEDA_VIVA : null;
     medidas.queda = viva.velocidade;
+    medidas.corpo = viva.ritmoDoCorpo;
     const {
       noite = 0,
       giro = 0,
@@ -1090,12 +1102,12 @@ export function criarQueda({ recursos = {} } = {}) {
     const estouro = Math.sin(Math.PI * trecho(progresso, LUZ_ACENDE[1] - 0.03, LUZ_ACENDE[1] + 0.07));
     figura.position.set(lx, ly, lz);
     // Na queda no relógio ele nunca fica parado: balança no ar (mais com o
-    // vento da velocidade), afunda no quadro quando a queda acelera, e o corpo
-    // e a gravação oscilam de leve. Ruído suave, nunca uma senoide só.
+    // vento da velocidade) e afunda no quadro quando a queda acelera. Ruído
+    // suave, nunca uma senoide só. (Os membros e o sobretudo andam com a
+    // gravação, no relógio.)
     let balancoGiro = 0;
     let balancoVolta = 0;
     let balancoArco = 0;
-    let folego = 0;
     if (quedaViva) {
       const b = quedaViva.balanco;
       const vento = 1 + (quedaViva.balancoComVento - 1) * viva.forca;
@@ -1105,7 +1117,6 @@ export function criarQueda({ recursos = {} } = {}) {
       balancoGiro = THREE.MathUtils.degToRad(b.giro) * vento * ruidoFractal(tb * 0.79, 17, 2);
       balancoVolta = THREE.MathUtils.degToRad(b.volta) * vento * ruidoFractal(tb * 0.62, 19, 2);
       balancoArco = THREE.MathUtils.degToRad(b.arco) * vento * ruidoFractal(tb * 0.71, 23, 2);
-      folego = quedaViva.folego * ruidoFractal(tb * 1.1, 29, 2);
     }
     // Ele entra rente à câmera e se afasta (PASSAGEM).
     figura.scale.setScalar((Number(opcoes.tamanho) || 1) * (naBlocagem ? curvas.passagem : 1));
@@ -1149,16 +1160,10 @@ export function criarQueda({ recursos = {} } = {}) {
     const aceso = sobra > 0.001;
     if (escolhido3d) {
       escolhido3d.grupo.visible = em3d && aceso;
-      const naGravacao = escolhido3d.segundos * trecho(noTempo, GRAVACAO[0], GRAVACAO[1]);
-      // (Na queda no relógio a gravação oscila "folego" em volta do ponto da
-      // rolagem, sem sair dela: o corpo se mexe mesmo com a rolagem parada.)
-      escolhido3d.irPara(
-        reduzir
-          ? 0
-          : quedaViva
-            ? entre(naGravacao, quedaViva.folego, escolhido3d.segundos - quedaViva.folego) + folego
-            : naGravacao,
-      );
+      // O corpo no relógio: onde o laço da gravação está (avancarQueda), dando
+      // a volta nos dois sentidos. Com reduzir movimento, o primeiro quadro.
+      const volta = escolhido3d.segundos;
+      escolhido3d.irPara(quedaViva ? ((viva.gravacao % volta) + volta) % volta : 0);
       // O tombo dele (cabecaNaTela, sem o giro de 270° de antes). O grupo da
       // frente já gira "giro" com a rua: o dele desconta isso, para a cabeça
       // apontar onde a tela pede. Preso à cidade, ele soma o giro da câmera

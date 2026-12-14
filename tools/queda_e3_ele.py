@@ -23,6 +23,7 @@
 # Uso, sem interface (não abre janela):
 #   D:/blender/blender.exe -b --python tools/queda_e3_ele.py -- gravar [variante]
 #   D:/blender/blender.exe -b material/blender/ultima-luz-e3.blend --python tools/queda_e3_ele.py -- quadros 200,397
+#   D:/blender/blender.exe -b material/blender/ultima-luz-e3-arco.blend --python tools/queda_e3_ele.py -- sombras 192,196,200
 
 import json
 import math
@@ -219,6 +220,59 @@ def quadros(lista, lado=900, prefixo="pose", variante="costas"):
     return saidas
 
 
+def sombras(lista, lado=900, prefixo="sombra"):
+    """A silhueta dele (branco chapado no preto) nos quadros pedidos, com a
+    câmera parada no primeiro deles: para sobrepor os quadros e ver o quanto
+    o corpo anda de um para o outro."""
+    cena = bpy.context.scene
+    ele = bpy.data.objects["RIG_esc-pele"]
+    cena.rigidbody_world.enabled = False
+    for o in bpy.data.objects:
+        if o.name.startswith("rd-") or o.name.startswith("q3-"):
+            o.hide_render = True
+    r = cena.render
+    r.engine = "BLENDER_WORKBENCH"
+    r.resolution_x, r.resolution_y = int(lado * 16 / 9), lado
+    r.resolution_percentage = 100
+    if hasattr(r.image_settings, "media_type"):
+        r.image_settings.media_type = "IMAGE"
+    r.image_settings.file_format = "PNG"
+    sh = cena.display.shading
+    sh.light = "FLAT"
+    sh.color_type = "SINGLE"
+    sh.single_color = (1.0, 1.0, 1.0)
+    sh.show_shadows = False
+    sh.show_cavity = False
+    sh.background_type = "VIEWPORT"
+    sh.background_color = (0.0, 0.0, 0.0)
+    cena.world = cena.world or bpy.data.worlds.new("e3")
+    cena.frame_set(lista[0])
+    w = ele.matrix_world
+    pontas = []
+    for osso in ("head", "torso", "hand_fk.L", "hand_fk.R", "foot_fk.L", "foot_fk.R"):
+        pb = ele.pose.bones[osso]
+        pontas += [w @ pb.head, w @ pb.tail]
+    mn = Vector([min(q[i] for q in pontas) for i in range(3)])
+    mx = Vector([max(q[i] for q in pontas) for i in range(3)])
+    centro = (mn + mx) / 2
+    dist = ((mx - mn).length * 0.5 * 1.25) / math.tan(math.radians(14))
+    cameras = {}
+    for vista in ("perfil", "de-baixo"):
+        a = math.radians(VISTAS[vista])
+        de = centro + Vector((0.0, math.cos(a), -math.sin(a))) * dist
+        cima = Vector((0.0, math.sin(a), math.cos(a)))
+        cameras[vista] = Q["_camera"](f"e3-sombra-{vista}", de, centro, 28.0, cima=cima)
+    saidas = []
+    for f in lista:
+        cena.frame_set(f)
+        for vista, cam in cameras.items():
+            cena.camera = cam
+            r.filepath = os.path.join(PASTA, f"{prefixo}-{f:04d}-{vista}.png")
+            bpy.ops.render.render(write_still=True)
+            saidas.append(r.filepath)
+    return saidas
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if args and args[0] == "gravar":
@@ -227,3 +281,6 @@ if __name__ == "__main__":
         lista = [int(x) for x in args[1].split(",")]
         prefixo = args[2] if len(args) > 2 else "pose"
         print("[e3] quadros", json.dumps(quadros(lista, prefixo=prefixo)), flush=True)
+    elif args and args[0] == "sombras":
+        lista = [int(x) for x in args[1].split(",")]
+        print("[e3] sombras", json.dumps(sombras(lista)), flush=True)

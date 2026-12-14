@@ -312,12 +312,12 @@ export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {},
   // esse número já alcançou desde a carga (o limite é 3) e a força do clarão
   // marcado agora (com 0 não há silhueta na tela).
   const q = cena.includes('queda') ? medidas.queda : null;
-  // E a velocidade da queda no relógio (a opção "a cidade passa"), em unidades
-  // da cena por segundo: um bloco tem 1,4.
+  // E a velocidade da queda no relógio, em unidades da cena por segundo (um
+  // bloco tem 1,4), com o ritmo do corpo dele, em vezes o tempo real.
   const golpes = q
     ? [
         `clarões    ${q.golpes} golpes/s   máximo ${q.maximo}   força ${n(q.forca, 2)}`,
-        `queda      ${n(q.queda, 1)} un/s`,
+        `queda      ${n(q.queda, 1)} un/s   corpo ${n(q.corpo ?? 0, 2)}×`,
       ]
     : [];
 
