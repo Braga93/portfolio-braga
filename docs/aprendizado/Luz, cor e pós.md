@@ -47,6 +47,11 @@ Nas pranchas dos quadros-chave (2026-12-12), o que fez a cena pesar foi a cidade
 - O número da prancha é guia, não alvo: o tom do site fica um pouco acima dela de propósito, e a imagem decide.
 - Uma curva nova que só vale de um ponto em diante ganha uma chave nesse ponto com o valor que a antiga tinha lá: antes dele, nada muda, e isso se confere pela conta e por uma captura.
 
+## Luz por cima de uma silhueta (E3.2, 2026-12-14)
+
+- As silhuetas não pintam cor: gravam no alfa o quanto deixam passar, e o preto delas é feito no pós (o recorte). Qualquer coisa desenhada na cena depois delas, por cima, regrava o alfa: em vez de luz sobre a mão, aparece um buraco na mão, com o fundo atrás.
+- Luz que tem de ficar por cima do preto (um halo dentro da palma) se soma no pós, depois do recorte. O corpo dele fica por cima porque é opaco e entra na ordem das silhuetas; um brilho somado, não.
+
 ## Montagem sobre a captura
 
 Para julgar uma ideia antes do site, a montagem sobre a captura serve, com cuidado:
