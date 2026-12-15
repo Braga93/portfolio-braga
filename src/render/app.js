@@ -6,6 +6,7 @@ import { texture, sRGBTransferOETF } from 'three/tsl';
 import { criarGerenciador } from './scenes/gerenciador.js';
 import { carregarRecursos } from './carga.js';
 import { RECURSOS } from './recursos.js';
+import { criarNivel } from './nivel.js';
 
 // Parte da barra do preloader para os arquivos; o resto é a compilação dos
 // shaders, que também faz esperar.
@@ -25,6 +26,8 @@ let debug = false;
 // Guardado mesmo antes de o renderer existir, para não perder uma troca de visibilidade.
 let visivel = true;
 let pronto = false;
+// A qualidade do desenho, que desce num aparelho lento (nivel.js).
+const nivel = criarNivel();
 
 // Último estado recebido da página (scroll, ponteiro, preferências).
 let estado = null;
@@ -164,13 +167,15 @@ async function rodarBanco({ pontos: pontosPedidos, trilha = null, capturas, larg
 }
 
 function aplicarTamanho() {
-  const { largura, altura, pixelRatio } = tamanho;
+  const { largura, altura } = tamanho;
   temTamanho = largura > 0 && altura > 0;
   if (!temTamanho) return;
+  const { tela, cena } = nivel.limites;
+  const pixelRatio = Math.min(tamanho.pixelRatio, tela);
 
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(largura, altura, false);
-  gerenciador.redimensionar(largura, altura, pixelRatio);
+  gerenciador.redimensionar(largura, altura, pixelRatio, { densidadeDaCena: cena });
 }
 
 function enviarDebug(tempoMs) {
@@ -187,6 +192,7 @@ function enviarDebug(tempoMs) {
     cores: gerenciador.cores,
     opcoes: gerenciador.opcoes,
     medidas: gerenciador.medidas,
+    nivel: nivel.atual,
     fps: (quadrosDesdeDebug * 1000) / passou,
   });
   quadrosDesdeDebug = 0;
@@ -208,6 +214,9 @@ function desenhar(tempoMs) {
   const segundos = tempoMs / 1000 + avanco;
   ultimosSegundos = segundos;
   gerenciador.desenhar(renderer, segundos, estado);
+  // Com ?debug não mede: o painel roda devagar escondido, e as capturas param o
+  // laço. O nível fica no que ?nivel pedir.
+  if (!debug && nivel.medir(tempoMs / 1000)) aplicarTamanho();
 
   if (pedidoCaptura !== null) {
     const pedido = pedidoCaptura;
@@ -228,6 +237,7 @@ async function iniciar({
   forcarWebGL,
   lento,
   semCache,
+  nivel: nivelPedido,
   secoes,
   cores,
   estado: estadoInicial,
@@ -238,6 +248,7 @@ async function iniciar({
   estado = estadoInicial;
   visivel = v;
   tamanho ??= tamanhoInicial;
+  if (nivelPedido !== null && nivelPedido !== undefined) nivel.prender(nivelPedido);
 
   // forcarWebGL (?webgl na URL): testa a reserva mesmo onde há WebGPU.
   renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: Boolean(forcarWebGL) });

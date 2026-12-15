@@ -13,7 +13,7 @@ import { PROJETOS } from '../data/projetos.js';
 <Base pagina="inicio">
   <h1 class="visualmente-oculto">Portfólio Braga</h1>
   {
-    SECOES.map(({ nome, altura, transicao, titulo, blocos = [], intro, comProjetos }, indice) => (
+    SECOES.map(({ nome, altura, transicao, titulo, blocos = [], intro, comProjetos, descricao }, indice) => (
       <section
         class="secao"
         id={nome}
@@ -85,6 +85,10 @@ import { PROJETOS } from '../data/projetos.js';
             ))}
           </div>
         )}
+        {
+          // O que a cena mostra, para leitor de tela (data/secoes.js).
+          descricao && <p class="visualmente-oculto">{descricao}</p>
+        }
         {CREDITO_NO_FIM && indice === SECOES.length - 1 && (
           // O crédito ao Dominik Fojcik no fim do site: a condição dele para a
           // cópia (material/medicao/b6-original-dados.md). Fica no pé da última

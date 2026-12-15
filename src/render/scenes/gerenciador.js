@@ -250,8 +250,9 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}) {
       celular = ehCelular(largura, altura);
       // As texturas cobrem a área com margem; crescem na mesma medida para o
       // centro da tela continuar nítido. A densidade fica em até 1,5 para não
-      // pesar (a lente e o filtro de TV já suavizam a imagem).
-      const densidade = Math.min(pixelRatio, 1.5);
+      // pesar (a lente e o filtro de TV já suavizam a imagem), e menos num
+      // aparelho lento (nivel.js).
+      const densidade = Math.min(pixelRatio, opcoes.densidadeDaCena ?? 1.5);
       const w = Math.round(largura * densidade * MARGEM.x);
       const h = ajustarMargem(Math.round(altura * densidade), aspecto, celular);
       ajustarJanelas();

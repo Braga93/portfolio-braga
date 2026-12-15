@@ -123,6 +123,8 @@ function criarWorker(canvas) {
       // ?semcache baixa tudo de novo da rede.
       lento: Number(parametros.get('lento')) || 0,
       semCache: parametros.has('semcache'),
+      // ?nivel=0, 1 ou 2 prende a qualidade do desenho (render/nivel.js).
+      nivel: parametros.has('nivel') ? Number(parametros.get('nivel')) || 0 : null,
       secoes: nomesSecoes(),
       // As paletas escolhidas no painel ?debug (roteiro de cor em teste).
       cores: coresGuardadas(),

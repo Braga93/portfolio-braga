@@ -17,6 +17,10 @@ Acrescente também `?webgl` (`/?debug&webgl`) para forçar o renderizador de res
 
 Para testar o preloader: `?lento=200` limita a carga dos arquivos a 200 KB/s (por arquivo) e `?semcache` baixa tudo de novo da rede, por exemplo `/?lento=200&semcache`.
 
+Num aparelho lento (menos de 40 quadros por segundo por alguns segundos), o site baixa sozinho a densidade do desenho, em dois degraus (`src/render/nivel.js`). `?nivel=0`, `1` ou `2` prende um degrau, para ver ou medir. Com `?debug` a descida sozinha fica desligada.
+
+No `npm run dev`, `?bancada` abre a bancada de tempo da queda (Theatre.js, só no desenvolvimento).
+
 ## Pastas
 
 ```
@@ -53,6 +57,13 @@ src/                  o site
     carga.js          baixa os arquivos das cenas contando os bytes e os passa aos leitores
                       (glTF com Draco ou Meshopt, KTX2, imagens e JSON)
     recursos.js       lista dos arquivos que as cenas usam (os quadros e os dados do retrato)
+    nivel.js          a qualidade do desenho: baixa a densidade de pixels num aparelho lento
+    cidade/cidade.js  a cidade da queda: os prédios em laço, o giro da rua, a noite, as janelas, a
+                      luz do escolhido nas fachadas e a sombra da mão na parede
+    queda/roteiro.js  o roteiro da queda, em funções puras do progresso: a câmera, as câmeras
+                      lentas, as figuras, os clarões, a sombra, o apagar e a brasa; e os números
+                      do que anda no relógio (a cidade passando, a chuva, o corpo dele)
+    animacao/         utilitários de movimento: eases, amortecimento, ruído, quaternion
     retrato/analise.js silhueta de cada quadro do retrato, e o mapa da aura (a grade que se
                       subdivide perto da silhueta)
     retrato/buraco.js a desintegração pelo mouse: o cursor deixa um rastro que apaga logo
@@ -66,6 +77,8 @@ src/                  o site
                       a tela na altura do cursor (scenes/hero.js) e some em ~0,7 s
     scenes/           uma cena por arquivo
       gerenciador.js  liga cada seção da página à sua cena pelo nome e desenha as transições
+      queda.js        a queda: põe na tela o que o roteiro pede (ele, as mãos, os clarões, o tom)
+      queda-coreografia.js  o corpo dele na tela: de onde cai, o tombo e o giro
       trilho.js       trilho da câmera (posição, alvo, giro e zoom), percorrido pelo progresso da seção
       particulas.js   partículas no ar (a chuva da queda, a poeira do corredor), calculadas na placa de vídeo
     pos/              pós-processamento
@@ -85,6 +98,11 @@ public/
                       transparência) e retrato.json (roteiro do loop e medidas da cabeça)
   corredor/braco.glb  o braço robótico do corredor (o do original, Jayson Stauffer, CC BY 4.0, com a
                       ferramenta), montado por tools/braco_original.py e gerado por tools/gerar_braco.mjs
+  queda/              a queda: escolhido.glb (a queda dele por física, gravada no Blender, em laço),
+                      escolhido-agarrado.glb (só o movimento dele ao ser agarrado), escolhido.webp
+                      (a reserva dele em imagem), sino.webp e sino-b.webp (as mãos), massa.webp (a
+                      massa do primeiro clarão), claroes.webp (a mão do clarão do agarrar),
+                      sombra.webp (a mão da sombra) e quadros.json (onde fica cada máscara)
   projetos/           a imagem de cada painel dos projetos (src/data/projetos.js), 1600 × 1012
                       (proporção do painel, 1,58:1); as de agora são provisórias e neutras
   decodificadores/    Draco e Basis copiados do three.js a cada dev/build (fora do Git)
@@ -104,6 +122,10 @@ tools/
   gerar_retrato.py    converte o vídeo da cabeça nos quadros e dados do retrato (e no
                       retrato-dados.js do protótipo)
                       uso: python tools/gerar_retrato.py material/videos/cabeca-180.mov public/retrato
+  queda_e3_ele.py     a queda dele no Blender (física), sem abrir janela; gerar_escolhido.mjs a
+                      comprime para o site (o laço, ou um trecho com --trecho e --so-movimento)
+  queda_e3_massa.py   a massa do primeiro clarão, no Blender, sem abrir janela
+  queda_tom_mascaras.py  as máscaras das mãos, da massa e da sombra em public/queda/
   servidor_medicao.py servidor local da medição (porta 8766): serve vídeos com Range e grava
                       resultados em material/medicao/   uso: python tools/servidor_medicao.py
   medicao/            mede painéis quadro a quadro (bordas, giros, cantos) em vídeos de referência
@@ -118,6 +140,9 @@ tools/
                       repete uma trilha do cursor no hero, com o relógio andando 1/60 s por ponto,
                       e grava os quadros pedidos. A trilha do cursor do original e as medidas
                       estão em material/medicao/ini-cursor.json e ini-resumo.md.
+                      Da queda: fluidez.mjs confere as curvas do roteiro e do corpo, emenda-do-laco.mjs
+                      a emenda da gravação dele, qps-queda.mjs mede os quadros por segundo e
+                      gravar-queda.mjs grava a tela (os dois só com a máquina parada).
                       ajustar.py ajusta o modelo dos projetos aos números medidos (só passagens de
                       projetos escuros: conteúdo claro some no fundo e desloca a medida).
                       A cena dos projetos muda com a proporção da janela (AJUSTE_PROPORCAO em

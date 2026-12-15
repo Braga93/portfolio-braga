@@ -298,7 +298,7 @@ export function criarPainelDebug({
   }
 }
 
-export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {}, opcoes = {}, medidas = {} }) {
+export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {}, opcoes = {}, medidas = {}, nivel = 0 }) {
   if (!painel) return;
   revisaoQ1?.atualizar(estado);
 
@@ -323,6 +323,7 @@ export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {},
 
   texto.textContent = [
     `render     ${backend}   ${n(fps, 0)} fps`,
+    `nível      ${nivel}`,
     `na tela    ${cena}`,
     `reduzir    ${estado.reduzirMovimento ? 'sim' : 'não'}`,
     ...golpes,
