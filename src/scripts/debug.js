@@ -323,9 +323,10 @@ export function mostrarDebug({ estado, fps, backend, cena, pos = {}, cores = {},
 
   texto.textContent = [
     `render     ${backend}   ${n(fps, 0)} fps`,
-    `nível      ${nivel}`,
     `na tela    ${cena}`,
     `reduzir    ${estado.reduzirMovimento ? 'sim' : 'não'}`,
+    // (Depois de "na tela": os medidores leem as duas primeiras linhas.)
+    `nível      ${nivel}`,
     ...golpes,
     '',
     'SCROLL (no worker)',

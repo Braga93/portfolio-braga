@@ -49,6 +49,7 @@ const CENA = CORREDOR ? 'corredor' : 'queda';
 const SECAO = CORREDOR ? 2 : 3;
 // Para um teste curto, entre duas mudanças de código: PONTOS=0.5,0.8 lê só
 // esses pontos e MODOS=webgpu lê só esse modo. Não vale como linha de base.
+// NIVEL=1 ou 2 mede com a qualidade presa nesse nível (src/render/nivel.js).
 const PONTOS = process.env.PONTOS
   ? process.env.PONTOS.split(',').map(Number)
   : CORREDOR
@@ -165,7 +166,7 @@ async function lerVariantes({ avaliar }, modo) {
 
 async function medir(navegador, modo) {
   const { enviar, avaliar } = navegador;
-  await enviar('Page.navigate', { url: `${SITE}?debug${modo === 'webgl' ? '&webgl' : ''}` });
+  await enviar('Page.navigate', { url: `${SITE}?debug${modo === 'webgl' ? '&webgl' : ''}${process.env.NIVEL ? `&nivel=${process.env.NIVEL}` : ''}` });
   let pronto = false;
   for (let i = 0; i < 40 && !pronto; i += 1) {
     await espera(1000);
