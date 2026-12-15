@@ -199,15 +199,22 @@ const TOM = {
   // APAGAR) multiplicam tudo isto.
   // A luz dele na cidade vai a zero em 0,85: longe dele, só a chuva e as
   // janelas.
+  // Antes disso, o cerco (E3.3; o Braga o escolheu em 2026-12-14): de 0,58 a
+  // 0,65 a luz dele encolhe e fica assim até 0,80. Ela alcança um terço da
+  // cidade, e a pintada fica mais forte e mais junta dele: os corpos caem no
+  // escuro e só as mãos entram no claro, como na prancha de 0,65.
   luz: [
-    [0.42, 2],
-    [0.65, 2],
+    [0.58, 2],
+    [0.65, 0.8],
     [0.8, 0.875],
     [0.82, 0.2],
     [0.85, 0],
   ],
   raio: 1.0,
-  alcance: 6,
+  alcance: [
+    [0.58, 6],
+    [0.65, 2],
+  ],
   // A luz pintada: a força ([progresso, valor]) e o raio em alturas de tela. Cai
   // com a distância a ele na tela, e é ela que põe claro atrás das mãos pretas,
   // como nas pranchas. No apagar ela cai, mas não some, e o raio abre: mão
@@ -216,8 +223,9 @@ const TOM = {
   // batia com a prancha, 0,10 · 0,06 · 0,03, e as mãos sumiam de 0,875 em
   // diante.)
   pintada: [
-    [0.42, 1.5],
-    [0.65, 1.5],
+    [0.58, 1.5],
+    [0.65, 2.2],
+    [0.74, 1.5],
     [0.8, 0.6],
     [0.82, 0.2],
     [0.85, 0.12],
@@ -225,6 +233,10 @@ const TOM = {
     [0.888, 0.07],
   ],
   raioNaTela: [
+    [0.58, 0.14],
+    [0.65, 0.1],
+    [0.74, 0.11],
+    [0.8, 0.14],
     [0.82, 0.14],
     [0.85, 0.2],
   ],
@@ -876,7 +888,7 @@ export function criarQueda({ recursos = {} } = {}) {
     janelas: 1,
     forca: 0,
     raio: TOM.raio,
-    alcance: TOM.alcance,
+    alcance: TOM.alcance[0][1],
     posicao: ondeNaVista,
     cor: corEscolhido,
     naTela: luzNaTela,
@@ -1231,7 +1243,7 @@ export function criarQueda({ recursos = {} } = {}) {
     tomDaCidade.janelas = ajuste?.janelas ?? TOM.janelas + (1 - TOM.janelas) * tomDaCidade.resto;
     tomDaCidade.forca = (ajuste?.forca ?? curva(TOM.luz, progresso)) * acesa;
     tomDaCidade.raio = ajuste?.raio ?? TOM.raio;
-    tomDaCidade.alcance = ajuste?.alcance ?? TOM.alcance;
+    tomDaCidade.alcance = ajuste?.alcance ?? curva(TOM.alcance, progresso);
     tomDaCidade.pintada = (ajuste?.pintada ?? curva(TOM.pintada, progresso)) * acesa;
     tomDaCidade.raioNaTela = ajuste?.raioNaTela ?? curva(TOM.raioNaTela, progresso);
     tomDaCidade.aspecto = camera.aspect;
