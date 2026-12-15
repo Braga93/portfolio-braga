@@ -56,4 +56,6 @@ A lista curta, para ler antes de tentar de novo. Cada linha aponta a nota com o 
 - Raios fortes demais: um cone que engole o corpo ([[Luz, cor e pós]]).
 - Contar com a ordem de desenho entre um corpo opaco e uma silhueta transparente: o opaco vem sempre antes, e a silhueta o apaga ([[Luz, cor e pós]]).
 - Duas máscaras num arquivo com perda: uma vaza na outra, e o clarão mostra ([[Luz, cor e pós]]).
+- Torres compridas e abertas em volta de uma boca: viram dedos de uma mão gigante ([[Tentativas]]).
+- Trocar uma conta para ficar mais leve e medir antes de olhar: em 2026-12-15 a luz dele sumiu do Devorador e os números tinham melhorado ([[Luz, cor e pós]]).
 - Imagem gerada com rosto publicada: os rostos derivam para personagens de filme ([[Encenação e composição]]).

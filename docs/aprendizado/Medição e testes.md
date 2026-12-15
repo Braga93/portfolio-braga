@@ -53,6 +53,12 @@ Fixado em 2026-12-12, antes dos quadros-chave das mãos, para que a régua não 
 - **A captura que não é o site.** Em 2026-12-14 as capturas do assistente mostravam dois riscos de luz horizontais em volta dele, e o assistente chegou a listá-los como peça a consertar. Não existiam no site: a captura em tamanho pedido redimensionava os alvos das cenas e não o renderer, e o brilho (o bloom do three) mede os alvos dele pelo renderer. Com o painel estreito e a captura em 16:9, o halo saía esticado para os lados. Como se achou: desligar uma coisa de cada vez (sem os raios, continuava; sem o brilho, sumia) e conferir com a janela na forma da captura. Antes de tratar como defeito do site algo que só aparece em captura, ver na janela de verdade, na forma em que o visitante vê.
 - **A página que rola sozinha no meio das capturas.** O painel do navegador é do Braga também: numa rodada de 2026-12-14 a página foi rolada entre um pedido e a captura, e quatro quadros saíram de outros pontos da queda. Cada captura agora confere a seção e o progresso antes e depois (`estado.scroll.secao` e `progressoSecao`) e repete se não bater. E um relâmpago de fundo pode cair no quadro: captura de tom que sai clara demais se olha antes de medir.
 
+- **O brilho atrasado do banco.** Em 2026-12-15 uma manchinha aparecia ao lado da brasa, e o apagão mostrava um halo que o site não tinha. No banco de captura o contador de quadros do three não andava, e o bloom ficava o da última captura. `rodarBanco` passou a avançá-lo.
+
+## O custo sem o medidor
+
+Com o PC em uso o medidor de qps não abre. O banco serve de medida relativa: desenhar os mesmos 120 a 200 quadros, em 1920 × 1080, com e sem a peça, alternando, e comparar o tempo por quadro (`__medicao.banco` com a rolagem parada num ponto; as opções `ajusteDevorador` e `ajusteBuraco` desligam o Devorador). Diz se a peça pesa, não quantos qps o visitante tem.
+
 ## Regras
 
 - Olhar a imagem e escrever o que se vê antes de medir.

@@ -16,7 +16,7 @@ import { OPCOES_CORES, PALETAS } from '../data/cores.js';
 const OPCOES_CENAS = [
   {
     // Prende o clarão da queda no pico, para a captura sair igual em toda
-    // rodada. (Sem efeito enquanto não há clarão marcado: CLAROES, no roteiro.)
+    // rodada: o mais perto de onde a rolagem está (CLAROES, no roteiro).
     cena: 'queda',
     chave: 'clarao',
     rotulo: 'clarão',

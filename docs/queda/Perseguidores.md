@@ -11,7 +11,7 @@ criado: 2026-12-15
 # Perseguidores
 
 > [!info] Estado
-> **Aprovado pelo Braga em 2026-12-15** ("sim, comece pela P0"), com as cinco recomendações (G1 a G5). A ideia de base: **o Desabamento junto com o Erro.** **P0 · A queda limpa: PASSOU em 2026-12-15** ("sim, siga para a P1"; `testes/queda/perseguidores-p0-limpa.jpg`). Da P1 em diante o assistente segue sozinho, com o Braga longe do PC ("pode prosseguir com o plano sem minha permissão"): em cada portão vale a recomendação do assistente, e o julgamento do Braga fica para o fim. **P1 · O desenho: feita** (`testes/queda/perseguidores-p1-desenho.jpg`). Etapa em curso: **P2 · A blocagem.**
+> **Aprovado pelo Braga em 2026-12-15** ("sim, comece pela P0"), com as cinco recomendações (G1 a G5). A ideia de base: **o Desabamento junto com o Erro.** **P0 · A queda limpa: PASSOU em 2026-12-15** ("sim, siga para a P1"; `testes/queda/perseguidores-p0-limpa.jpg`). Da P1 em diante o assistente segue sozinho, com o Braga longe do PC ("pode prosseguir com o plano sem minha permissão"): em cada portão vale a recomendação do assistente, e o julgamento do Braga fica para o fim. **P1 a P7: feitas em 2026-12-15**, com o Devorador inteiro no site (`testes/queda/perseguidores-devorador.jpg`). **Falta:** o Braga rolar a queda e dizer se está pronta, e a leitura oficial dos qps com a máquina parada. Só então a tag.
 > Este é o plano só dos perseguidores. Vale sobre as partes deles no [[Plano da sessão 4]]; para o resto da queda, o outro continua valendo.
 
 **Congelado (só se mexe por exceção, com o sim do Braga):** a câmera, o escolhido e o cenário. Estão aprovados.
@@ -161,6 +161,38 @@ A prancha: `testes/queda/perseguidores-p1-desenho.jpg`.
 
 - **Entrega:** celular em pé, ultralarga, reduzir movimento, `?webgl`, níveis de qualidade, qps e peso.
 - **Passa se:** tudo conferido de 0 a 1 e o Braga rolar a queda inteira e disser que está pronta. Só então a tag.
+
+### Andamento da P2 à P7 (2026-12-15; julgadas pelo assistente, esperam o olho do Braga)
+
+A prancha: `testes/queda/perseguidores-devorador.jpg`. O vídeo, só neste computador: `material/queda/devorador/queda-devorador.mp4`.
+
+**O que mudou em relação ao plano, e por quê:**
+
+| No plano | Ficou | Motivo |
+| --- | --- | --- |
+| Duas mordidas de 0,72 a 0,79 | Uma, em 0,742 | São 0,7 tela de rolagem: duas viravam um tique. Era a primeira a cortar, pela saída da P2 |
+| A sombra dele cruzando a parede em 0,42 a 0,52 | Não tem | O buraco já conta que algo falta; os dois juntos poluíam. A luz na parede continua |
+| A chuva sugada pela boca | Só o entulho | A chuva é do cenário, que está congelado |
+| A onda de engolir do rabo à boca | Da boca para trás | Engolir anda nesse sentido |
+| O clarão de dentro da boca em 0,71 | 0,69 | Caía em cima da mordida |
+| Apagão: dois instantes de preto | Preto, com só ele aceso | Ele sozinho no escuro pesa mais que a tela vazia |
+| Peças postas na placa de vídeo | No worker, por quadro | É o que a cidade já faz com 1.728 blocos; são 470 peças |
+
+**Os números que o Braga pode mexer** estão em `src/render/queda/roteiro.js` (`DEVORADOR`, `BURACO`, `MASSA`, `CLAROES`, `MORDIDAS`), em `src/render/queda/devorador.js` (`FOME`: engolir, nadar, mastigar, seguir) e em `src/scripts/erro-pagina.js` (quando cada palavra é comida).
+
+| Conferência | Resultado |
+| --- | --- |
+| A câmera, ele e o cenário, contra a queda limpa, em nove pontos, com reduzir movimento | PASSOU: até 0,40 nada mudou; depois, só o Devorador, o buraco e a luz em volta |
+| Solavancos, quadro a quadro, rolando de 0,16 a 1 | PASSOU: só os golpes dos clarões saltam |
+| Fluidez das curvas | PASSOU; na mordida (0,69 a 0,825) a parada brusca é a batida, de propósito |
+| No máximo 3 golpes de luz por segundo, rolando depressa e indo e voltando | PASSOU (3, no limite) |
+| Celular em pé, ultralarga, `?webgl`, nível 2 e reduzir movimento | PASSOU |
+| As letras: voltam com o mouse, o teclado e o menu; o MENU nunca é comido; o leitor de tela lê o texto de sempre; a ida e a volta aos créditos | PASSOU |
+| Primeira passada sem travar | PASSOU em WebGPU; em `?webgl`, nada preso a um ponto, mas a máquina estava em uso |
+| Build, sem `@theatre` | PASSOU |
+| Peso | PASSOU: `devorador.glb` tem 55 KB; `public/queda`, 477 KB |
+| Qps pelo medidor | **NÃO TESTADO:** o PC estava em uso. Medida relativa, no banco, com e sem ele: perto de 0% em 0,50 e 0,60, 6% em 0,72, 13% em 0,80 e mais leve de 0,86 em diante. A folga sobre o piso é de 7% em 0,50 e 17% em 0,80 |
+| Um celular de verdade | NÃO TESTADO |
 
 ## Limites
 

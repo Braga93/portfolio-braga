@@ -52,6 +52,7 @@ src/                  o site
     preloader.js      barra do preloader (progresso vindo do worker) e o fade de 0,3 s
     menu.js           abre e fecha o menu, leva às seções e marca o item ativo
     embaralhar.js     o texto embaralhado: as letras trocam até formar a palavra ao entrar na tela
+    erro-pagina.js    as letras do topo que o Devorador come na queda, e a frase do fim feita com elas
     tema.js           põe no <html> o nome da seção na tela; o CSS troca as cores dos textos por ela
   render/             código que roda no worker: renderer, cena e laço de desenho
     carga.js          baixa os arquivos das cenas contando os bytes e os passa aos leitores
@@ -61,8 +62,9 @@ src/                  o site
     cidade/cidade.js  a cidade da queda: os prédios em laço, o giro da rua, a noite, as janelas, a
                       luz do escolhido nas fachadas
     queda/roteiro.js  o roteiro da queda, em funções puras do progresso: a câmera, as câmeras
-                      lentas, os clarões, o apagar e a brasa; e os números
+                      lentas, o Devorador e o buraco, os clarões, o apagar e a brasa; e os números
                       do que anda no relógio (a cidade passando, a chuva, o corpo dele)
+    queda/devorador.js  quem o persegue: um bicho de prédios em instâncias, ao longo de uma espinha
     animacao/         utilitários de movimento: eases, amortecimento, ruído, quaternion
     retrato/analise.js silhueta de cada quadro do retrato, e o mapa da aura (a grade que se
                       subdivide perto da silhueta)
@@ -77,7 +79,7 @@ src/                  o site
                       a tela na altura do cursor (scenes/hero.js) e some em ~0,7 s
     scenes/           uma cena por arquivo
       gerenciador.js  liga cada seção da página à sua cena pelo nome e desenha as transições
-      queda.js        a queda: põe na tela o que o roteiro pede (ele, os clarões, o tom)
+      queda.js        a queda: põe na tela o que o roteiro pede (ele, o Devorador, os clarões, o tom)
       queda-coreografia.js  o corpo dele na tela: de onde cai, o tombo e o giro
       trilho.js       trilho da câmera (posição, alvo, giro e zoom), percorrido pelo progresso da seção
       particulas.js   partículas no ar (a chuva da queda, a poeira do corredor), calculadas na placa de vídeo
@@ -87,6 +89,7 @@ src/                  o site
                       tem a faixa de interferência que atravessa a tela (só no hero e nos
                       projetos, scenes/gerenciador.js) e a ondulação, uma faixa que ondula
                       como água e desce pela tela enquanto os braços do corredor estão de pé
+      erro.js         o buraco que o Devorador come na imagem, em blocos, com o código no fundo
       lente.js        lente de TV antiga sobre a tela inteira (sempre o primeiro passo)
       rastro.js       textura do rastro do mouse: por onde o cursor passou, apagando com o tempo
     transicoes/       peças das passagens entre seções: na cena (hero e corredor como painéis dos projetos), chão
@@ -100,7 +103,8 @@ public/
                       ferramenta), montado por tools/braco_original.py e gerado por tools/gerar_braco.mjs
   queda/              a queda: escolhido.glb (a queda dele por física, gravada no Blender, em laço),
                       escolhido-agarrado.glb (só o movimento dele ao ser agarrado), escolhido.webp
-                      (a reserva dele em imagem) e quadros.json (onde fica cada quadro dela)
+                      (a reserva dele em imagem), quadros.json (onde fica cada quadro dela) e
+                      devorador.glb (os pedaços de prédio de quem o persegue, com a textura da cidade)
   projetos/           a imagem de cada painel dos projetos (src/data/projetos.js), 1600 × 1012
                       (proporção do painel, 1,58:1); as de agora são provisórias e neutras
   decodificadores/    Draco e Basis copiados do three.js a cada dev/build (fora do Git)
@@ -122,6 +126,7 @@ tools/
                       uso: python tools/gerar_retrato.py material/videos/cabeca-180.mov public/retrato
   queda_e3_ele.py     a queda dele no Blender (física), sem abrir janela; gerar_escolhido.mjs a
                       comprime para o site (o laço, ou um trecho com --trecho e --so-movimento)
+  devorador_pecas.py  as peças do Devorador em public/queda/devorador.glb, sem abrir janela
   servidor_medicao.py servidor local da medição (porta 8766): serve vídeos com Range e grava
                       resultados em material/medicao/   uso: python tools/servidor_medicao.py
   medicao/            mede painéis quadro a quadro (bordas, giros, cantos) em vídeos de referência

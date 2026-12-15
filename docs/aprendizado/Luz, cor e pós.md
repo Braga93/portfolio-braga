@@ -74,3 +74,11 @@ Para julgar uma ideia antes do site, a montagem sobre a captura serve, com cuida
 - A sombra de verdade (E3.3, 2026-12-14) precisou de três coisas para se ler: uma mão só, de dedos abertos (três mãos borradas são um vulto); parede acesa atrás dela (a luz dele abre enquanto ela passa); e um lugar longe do vão da rua, que já é escuro e engole a forma. Com a tela em pé, o lugar muda.
 - Para um corpo preto sumir no escuro e só a mão aparecer, o que conta é até onde a luz dele alcança, e não a força dela: menos alcance na cidade e a luz pintada mais junta dele (E3.3, 2026-12-14). Baixar só a força apagava também o claro atrás das mãos.
 - Captura para medir tom: conferir se não caiu num relâmpago de fundo (o vão da rua fica cinza). O vermelho médio da imagem denuncia: perto de 12, contra 6 a 8 sem relâmpago.
+
+## O que o Devorador ensinou (2026-12-15)
+
+- **Profundidade por pixel sai cara com muitas camadas.** Com `depthNode`, a placa perde o teste antecipado e pinta tudo o que está escondido. Se a profundidade só muda por um fator da distância, dá para trocar no vértice, e sai exata (`maisPerto`, em `src/render/queda/devorador.js`).
+- **Com `vertexNode`, o `positionView` do pixel é refeito a partir do vértice trocado.** A forma fica certa e a luz some. A posição verdadeira vai num dado à parte.
+- **Opaco com alfa próprio:** `transparent: false` com `NoBlending` grava o alfa que se pede, e o objeto entra antes da cidade, escondendo o que está atrás.
+- **Esconder um grupo com luzes refaz os shaders.** Esconder só a malha.
+- **`smoothstep` com as pontas trocadas e exponencial de número grande** dão número inválido: um disco preto na imagem.

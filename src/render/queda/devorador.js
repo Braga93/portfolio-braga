@@ -3,7 +3,7 @@
 // vem do alto, de onde ele caiu, e acaba numa boca em anel de torres. A boca
 // abre atrás dele e, no fim, fecha em volta dele, com a luz dele dentro.
 //
-// - As peças (public/queda/devorador.glb, tools/devorador_pecas.py) são oito
+// - As peças (public/queda/devorador.glb, tools/devorador_pecas.py) são nove
 //   pedaços de prédio com a textura da cidade. Cada tipo é uma malha em
 //   instâncias. São rígidas: um prédio não dobra, quem dobra é a espinha.
 // - A espinha é uma curva no espaço da câmera, no quadro da queda: +y é de onde
@@ -22,8 +22,8 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute,
-  cameraFar,
-  cameraNear,
+  cameraProjectionMatrix,
+  Fn,
   float,
   floor,
   hash,
@@ -36,10 +36,10 @@ import {
   texture,
   uniform,
   uv,
+  varyingProperty,
   vec2,
   vec3,
   vec4,
-  viewZToPerspectiveDepth,
 } from 'three/tsl';
 import { amortecer, Mola } from '../animacao/amortecer.js';
 import { ruido1d, sorteador } from '../animacao/ruido.js';
@@ -48,6 +48,25 @@ import { ruido1d, sorteador } from '../animacao/ruido.js';
 // distância, como o escolhido (scenes/queda.js): os dois ficam na frente dos
 // prédios da cidade, e um na frente do outro na ordem certa.
 const PERTO_DOS_PREDIOS = 0.25;
+// O mesmo que o escolhido faz por pixel, aqui no vértice: a posição na tela é a
+// de verdade e só a profundidade é a de quem está mais perto (ela anda com 1/z,
+// e a conta sai exata no meio do triângulo). Por pixel, a placa não sabia o que
+// estava escondido antes de pintar, e pintava todas as camadas de prédios: em
+// 0,80, 63% a mais de tempo por quadro (medido em 2026-12-15).
+// (A posição de verdade vai à parte para o pixel, em "vista": com a do vértice
+// trocada, o three refaz positionView a partir dela, e a luz dele sumia.)
+const vista = varyingProperty('vec3', 'vVistaDoDevorador');
+const maisPerto = Fn(() => {
+  const v = positionView.toVar();
+  vista.assign(v);
+  const naTela = cameraProjectionMatrix.mul(vec4(v, 1));
+  const z = cameraProjectionMatrix.mul(vec4(v.xy, v.z.mul(PERTO_DOS_PREDIOS), 1)).z.div(PERTO_DOS_PREDIOS);
+  return vec4(naTela.xy, z, naTela.w);
+});
+// Antes da cidade: quem ele esconde nem se pinta. Opaco e sem mistura, para o
+// alfa 0 chegar à cena (um material opaco comum grava sempre 1).
+const OPACO = { transparent: false, blending: THREE.NoBlending, side: THREE.DoubleSide };
+const ORDEM = -1;
 
 // Quanto corpo existe, em unidades, da boca para trás.
 const COMPRIMENTO = 9;
@@ -216,12 +235,12 @@ export function criarDevorador(modelo, cidade) {
   // O material das peças: a fachada da cidade, com a luz dele e as janelas. A
   // luz é dura (Lambert): a face que não olha para ele é preta.
   const original = malhaDaCidade.material;
-  const material = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.NoBlending, side: THREE.DoubleSide });
+  const material = new THREE.MeshBasicNodeMaterial(OPACO);
   material.fog = false;
-  material.depthNode = viewZToPerspectiveDepth(positionView.z.mul(PERTO_DOS_PREDIOS), cameraNear, cameraFar);
+  material.vertexNode = maisPerto();
   const dados = attribute('dados', 'vec4'); // q, sorte, dentro, quanto existe
   const luzEm = (dureza) => {
-    const ate = u.ele.sub(positionView);
+    const ate = u.ele.sub(vista);
     const d2 = ate.dot(ate).max(1e-4);
     const frente = normalView.dot(ate).mul(d2.inverseSqrt());
     const lambert = frente.add(dureza).div(1 + dureza).max(0);
@@ -252,7 +271,7 @@ export function criarDevorador(modelo, cidade) {
     };
     const onda = ondaEm(u.engole.x, u.engole.y).add(ondaEm(u.engole.z, u.engole.w));
     // Com a boca fechada, a luz dele sai pelas janelas de quem está perto.
-    const ate = u.ele.sub(positionView);
+    const ate = u.ele.sub(vista);
     const perto = float(1).div(ate.dot(ate).mul(0.8).add(1));
     const vaza = u.cor.mul(u.vaza.mul(perto.mul(perto)).mul(mix(float(0.25), float(1), hash(numero.add(77))))).mul(regiao.mul(vidro));
     const janela = u.corJanela.mul(regiao.mul(vidro).mul(acesa)).mul(u.janelas.add(onda)).add(vaza);
@@ -279,7 +298,7 @@ export function criarDevorador(modelo, cidade) {
     const malha = new THREE.InstancedMesh(g, material, lista.length);
     malha.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     malha.frustumCulled = false; // as instâncias andam: a caixa da malha não diz onde elas estão
-    malha.renderOrder = 21; // depois da cidade e da chuva, antes dele (22)
+    malha.renderOrder = ORDEM;
     grupo.add(malha);
     malhas.push(malha);
   });
@@ -298,14 +317,14 @@ export function criarDevorador(modelo, cidade) {
   const geometriaForro = new THREE.BufferGeometry();
   geometriaForro.setAttribute('position', posicoesForro);
   geometriaForro.setIndex(indices);
-  const materialForro = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.NoBlending, side: THREE.DoubleSide });
+  const materialForro = new THREE.MeshBasicNodeMaterial(OPACO);
   materialForro.fog = false;
-  materialForro.depthNode = material.depthNode;
+  materialForro.vertexNode = maisPerto();
   materialForro.colorNode = vec4(0, 0, 0, 0);
   materialForro.opacityNode = float(0);
   const forro = new THREE.Mesh(geometriaForro, materialForro);
   forro.frustumCulled = false;
-  forro.renderOrder = 21;
+  forro.renderOrder = ORDEM;
   grupo.add(forro);
 
   // A espinha, em amostras igualmente espaçadas: o ponto e os três eixos (f,

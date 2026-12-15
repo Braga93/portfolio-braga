@@ -10,10 +10,10 @@
 // câmera que mergulhava depois da passagem; a chuva em função da rolagem; a
 // queda sem o relógio) está em docs/Tentativas.md e na tag queda-e2 do Git.
 //
-// Sem perseguidor nenhum desde 2026-12-15 (a P0 de docs/queda/Perseguidores.md):
-// o Braga reprovou os homens de terno, as mãos, a sombra da mão e as máscaras
-// dos clarões. Estão na tag queda-pronta do Git. Quem persegue daqui em diante
-// é o Devorador, que entra por etapas; os nomes dos planos já são os dele.
+// Quem o persegue é o Devorador (docs/queda/Perseguidores.md), desde
+// 2026-12-15: as curvas dele são DEVORADOR, BURACO, MASSA e MORDIDAS. Os de
+// antes (os homens de terno, as mãos, a sombra da mão e as máscaras dos
+// clarões), que o Braga reprovou, estão na tag queda-pronta do Git.
 //
 // Progresso de 0 a 1 na seção. Os planos, para quem lê e para o painel:
 export const PLANOS = [

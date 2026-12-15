@@ -293,7 +293,8 @@ const PALMA_NA_SOMBRA = [0.48, 0.64];
 
 // "sombra": a textura de uma sombra na parede, ou nada: sem ela o material não
 // ganha conta nenhuma. Sem uso desde 2026-12-15, quando a sombra da mão saiu
-// com os perseguidores antigos; espera a do Devorador (docs/queda/Perseguidores.md).
+// com os perseguidores antigos (a do Devorador foi cortada na P2:
+// docs/queda/Perseguidores.md).
 export function criarCidade(modelo, { sombra = null } = {}) {
   const grupo = new THREE.Group();
   grupo.matrixAutoUpdate = false;
@@ -700,6 +701,12 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     nevoa: { perto: NEVOA.inicio * OLHO.escala, longe: NEVOA.fim * OLHO.escala },
     noite,
     ajustarTom,
+    // Esconde só os prédios (quando o Devorador já comeu a tela inteira,
+    // scenes/queda.js). O grupo todo, não: as luzes estão nele, e sem elas o
+    // three refaz os shaders da cena, uma travada de meio segundo.
+    mostrarPredios: (visivel) => {
+      copias.visible = visivel;
+    },
     ondeAbreOPortal,
     // Se a cidade tem o fim (o portal): a brasa da queda só vai até ele se ele
     // existe.

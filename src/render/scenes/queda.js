@@ -8,10 +8,11 @@
 // chuva caem junto com a câmera, na direção em que a cidade passa (o grupo
 // "frente" acompanha a câmera e o giro da rua onde ele está, que vem da cidade).
 //
-// Quem o persegue está fora desde 2026-12-15 e recomeça do zero: é o Devorador,
-// que entra por etapas (docs/queda/Perseguidores.md). Os de antes (os homens de
-// terno, as mãos, a sombra da mão e as máscaras dos clarões) estão na tag
-// queda-pronta do Git.
+// Quem o persegue é o Devorador (docs/queda/Perseguidores.md): um bicho feito
+// dos prédios que arranca (render/queda/devorador.js), que sai do buraco que
+// ele come na imagem (render/pos/erro.js) e come também as letras do topo da
+// página (scripts/erro-pagina.js). Os de antes (os homens de terno, as mãos, a
+// sombra da mão e as máscaras dos clarões) estão na tag queda-pronta do Git.
 //
 // A queda anda no relógio (QUEDA_VIVA, no roteiro): a cidade passa por ele
 // sem parar e a rolagem acelera. A história (onde ele está, a pose, a luz, a
@@ -28,6 +29,7 @@
 //   corpo mole com as abas do sobretudo, a lapela, o punho e os dedos. A
 //   rolagem escolhe o quadro, e o corpo rola junto com o giro da câmera.
 //   Aceso por dentro, com a borda mais forte (LUZ_3D);
+// - devorador.glb: os pedaços de prédio do Devorador (tools/devorador_pecas.py);
 // - escolhido.webp: os quadros dele num atlas (tools/queda_atlas.py). Só a
 //   forma: a cor é a luz dele. É ele quando o 3D está desligado (a opção
 //   "escolhido" do ?debug) ou não carregou;
@@ -40,7 +42,7 @@
 // apaga em pulsos e fica uma brasa (com o portal da cidade ligado, a brasa
 // vira o portal).
 //
-// Um clarão marcado (CLAROES, no roteiro; nenhum até o Devorador trazer os dele):
+// Um clarão marcado (CLAROES, no roteiro, que diz o que se vê em cada um):
 // 1. dispara quando a rolagem cruza o ponto, descendo ou subindo, e toca pelo
 //    relógio. Parado no ponto, não repete: é preciso sair e cruzar outra vez.
 //    Um salto que cruza mais de um ponto dispara só o último;
@@ -764,7 +766,7 @@ export function criarQueda({ recursos = {} } = {}) {
   // ajustarClarao): a força deste quadro e as duas cores da paleta.
   const clarao = { forca: 0, sombra: new THREE.Color(), pico: new THREE.Color() };
   // Se há silhueta na tela neste quadro: o pós liga o recorte delas
-  // (pos/cadeia.js, ajustarRecorte). Nenhuma, sem perseguidor.
+  // (pos/cadeia.js, ajustarRecorte). Nenhuma: o Devorador é opaco e tem corpo.
   const recorte = { ligado: false };
   // O buraco que o Devorador come na imagem (pos/erro.js).
   const buraco = { ligado: false };
@@ -1202,7 +1204,7 @@ export function criarQueda({ recursos = {} } = {}) {
       // desenham (senão sobrava um círculo delas em volta da brasa, onde o
       // buraco nunca come).
       comeuTudo = buraco.ligado && buraco.avanco < -(0.85 + camera.aspect / 2);
-      if (cidade) cidade.grupo.visible = !comeuTudo;
+      cidade?.mostrarPredios(!comeuTudo);
       chuva.malha.visible = !comeuTudo;
     }
 
