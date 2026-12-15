@@ -35,6 +35,8 @@ Para comparar, com cuidado (medidas de outros dias, não refeitas hoje):
 - **Contra a leitura de 2026-12-08** (186 · 161 · 159 · 162 e 151 · 134 · 131 · 133): hoje saiu cerca de 2% acima.
 - **Contra a [[Linha de base]] de 2026-12-02** (211 · 181 · 178 · 182 e 169 · 148 · 145 · 148): de 9% a 10% abaixo em WebGPU e de 7% a 8% em `?webgl`. É o custo somado do escolhido em 3D, da luz dele e dos raios, mais o que a máquina mudou de um dia para o outro; a versão antiga não foi medida hoje.
 
+**No fim da E4 (2026-12-15),** pelo mesmo medidor e com a máquina parada, mediana de três rodadas: 203 · 161 · 169 · 204 em WebGPU e 163 · 131 · 136 · 168 em `?webgl`. O pior ponto é 0,50, 2% e 4% abaixo desta linha de base ([[Plano da sessão 4]], andamento da E4).
+
 ## Capturas
 
 Feitas em 2026-12-13, em WebGPU, em 1920 × 1080, pelo painel de navegador do app: o site anda até cada ponto em passos de 0,01, espera 8 s a câmera assentar e captura com `instante: 100`. Dois modos por ponto:

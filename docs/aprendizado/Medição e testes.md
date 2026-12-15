@@ -21,6 +21,9 @@ O projeto não tem testes automatizados de código. O que se mede é imagem, mov
 - Medir também a opção desligada. Na E1 (2026-12-13), o tom novo custava 1% contra o tom antigo, mas os dois estavam 8% abaixo da linha de base: as contas novas rodavam mesmo desligadas. Só a comparação com a linha de base mostrou.
 - Achar o custo por eliminação: tirar uma peça por vez e medir, com o medidor em modo curto (`PONTOS` e `MODOS`, 12 s por ponto). Foi assim que a causa apareceu em quatro testes de um minuto e meio.
 - Na cidade da queda, o que pesa não é a conta por ponto da tela, é cada dado a mais levado do vértice para a fachada: a cidade tem milhões de triângulos pequenos. Com a posição no mundo, a cidade perdeu 9% dos qps em WebGPU; com posição e normal próprias, 14%; com a posição e a normal na vista da câmera, que o material já tinha, nada.
+- Os medidores leem o painel `?debug` pela posição: as duas primeiras linhas são o render e a cena na tela, e não se põe nada entre elas (E4, 2026-12-15).
+- Antes de uma medida longa, uma curta, de um ponto: meia hora de medidor quebrado só aparece no fim.
+- Uma queda de qualidade automática só se confia medida: numa tela de densidade 1, baixar o teto de 1,5 para 1 não muda nada, e só o medidor mostrou.
 - O painel de navegador do app roda devagar quando está escondido. Para capturar por ele, o painel fica à mostra; para qps, só o medidor.
 
 ## Fluidez
