@@ -291,8 +291,9 @@ function tingir(original, tom, saida = new THREE.Color()) {
 // Onde a palma fica na imagem da sombra (public/queda/sombra.webp), em uv.
 const PALMA_NA_SOMBRA = [0.48, 0.64];
 
-// "sombra": a textura da mão da sombra na parede (scenes/queda.js), ou nada:
-// sem ela o material não ganha conta nenhuma.
+// "sombra": a textura de uma sombra na parede, ou nada: sem ela o material não
+// ganha conta nenhuma. Sem uso desde 2026-12-15, quando a sombra da mão saiu
+// com os perseguidores antigos; espera a do Devorador (docs/queda/Perseguidores.md).
 export function criarCidade(modelo, { sombra = null } = {}) {
   const grupo = new THREE.Group();
   grupo.matrixAutoUpdate = false;

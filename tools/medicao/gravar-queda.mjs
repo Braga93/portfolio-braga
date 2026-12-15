@@ -16,7 +16,7 @@
 // mesmo passo. O julgamento de peso e de ritmo continua sendo do Braga, rolando.
 // O Chrome vem da variável CHROME ou do caminho padrão; o site, de SITE.
 // Com GRAVADOR=gdi, grava pelo GDI com libx264 (se a placa não tiver NVENC).
-// OPCOES leva as opções de teste da queda, em JSON: OPCOES={"maos":"desligadas"}.
+// OPCOES leva as opções de teste da queda, em JSON: OPCOES={"luz":"desligada"}.
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

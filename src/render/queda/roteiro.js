@@ -10,17 +10,22 @@
 // câmera que mergulhava depois da passagem; a chuva em função da rolagem; a
 // queda sem o relógio) está em docs/Tentativas.md e na tag queda-e2 do Git.
 //
+// Sem perseguidor nenhum desde 2026-12-15 (a P0 de docs/queda/Perseguidores.md):
+// o Braga reprovou os homens de terno, as mãos, a sombra da mão e as máscaras
+// dos clarões. Estão na tag queda-pronta do Git. Quem persegue daqui em diante
+// é o Devorador, que entra por etapas; os nomes dos planos já são os dele.
+//
 // Progresso de 0 a 1 na seção. Os planos, para quem lê e para o painel:
 export const PLANOS = [
   { nome: 'P1 · O vazio', de: 0, ate: 0.1 },
   { nome: 'P2 · A luz antes dele', de: 0.1, ate: 0.18 },
   { nome: 'P3 · A passagem', de: 0.18, ate: 0.3 },
   { nome: 'P4 · A deriva', de: 0.3, ate: 0.42 },
-  { nome: 'P5 · A sombra antes do dono', de: 0.42, ate: 0.52 },
-  { nome: 'P6 · O dono', de: 0.52, ate: 0.6 },
-  { nome: 'P7 · O cerco', de: 0.6, ate: 0.68 },
+  { nome: 'P5 · A falta', de: 0.42, ate: 0.52 },
+  { nome: 'P6 · O corpo', de: 0.52, ate: 0.6 },
+  { nome: 'P7 · A perseguição', de: 0.6, ate: 0.68 },
   { nome: 'P8 · O quase', de: 0.68, ate: 0.74 },
-  { nome: 'P9 · O aperto', de: 0.74, ate: 0.8 },
+  { nome: 'P9 · A mordida', de: 0.74, ate: 0.8 },
   { nome: 'P10 · O apagar', de: 0.8, ate: 0.9 },
   { nome: 'P11 · O silêncio', de: 0.9, ate: 0.93 },
   // Sem o portal (fora do site desde 2026-12-13), o silêncio segue até o fim.
@@ -178,88 +183,13 @@ const trecho = (p, de, ate) => limitar((p - de) / (ate - de));
 // ele caindo de costas: anda junto com o mundo do começo ao fim.)
 export const TOMBO_ADIANTADO = 0.24;
 
-// As figuras (eles): poses seguradas, sem animação de mãos. São as máscaras do
-// arranjo sino (public/queda/sino.webp e sino-b.webp), presas a ele.
-// - chega: de onde a onde a figura entra. "deriva" é de onde ela vem, em
-//   unidades do grupo dele, no quadro em que a máscara foi desenhada (x para a
-//   direita, y para cima): ela chega desacelerando, e some na entrada (fusão);
-// - sai: de onde a onde ela some. Sem clarão por perto, é uma fusão com a que
-//   chega; com clarão, a troca fica escondida no pico dele (as janelas de 0,71
-//   e de 0,80 são curtas e centradas no clarão);
-// - aperto: o tamanho da figura em volta dele, do começo ao fim da vida dela.
-//   Menos de 1 no fim: as mãos fecham sobre ele. No quase (071) ela não se
-//   mexe: a garra para a um vão dele.
-// (Com ele preso à cidade, desde 2026-12-14, elas chegam de onde ele caiu: de
-// cima da queda, que na tela é o alto e a esquerda. A deriva da primeira mão
-// vinha reto de cima, [0,5, 2,6]; agora vem pela direção da queda.)
-export const FIGURAS = [
-  // A primeira mão fica até a mão maior do cerco (065) parar por cima dela: só
-  // então sai, preta atrás de preto (E3.3; o Braga a escolheu em 2026-12-14). Ela
-  // saía de 0,60 a 0,645, e em 0,62 não havia mão nenhuma perto dele.
-  { mascara: '045', recurso: 'queda-sino', chega: [0.52, 0.595], sai: [0.66, 0.69], deriva: [-0.95, 2.45], aperto: [1, 1] },
-  { mascara: '065', recurso: 'queda-sino', chega: [0.6, 0.67], sai: [0.705, 0.715], deriva: [-2.4, 1.5], aperto: [1.04, 1] },
-  { mascara: '071', recurso: 'queda-sino-b', chega: [0.705, 0.715], sai: [0.795, 0.805], deriva: [0, 0], aperto: [1, 0.95] },
-  { mascara: '085', recurso: 'queda-sino', chega: [0.795, 0.805], sai: [0.9, 0.906], deriva: [0, 0], aperto: [1.04, 0.9] },
-];
-// Com reduzir movimento não há clarão para esconder a troca: ela vira uma
-// fusão desta largura (em progresso), para os dois lados do ponto.
-export const FUSAO_SEM_CLARAO = 0.02;
-
-// Quanto da figura está na tela (0 a 1), o quanto falta da chegada dela (1 fora,
-// 0 no lugar) e o tamanho dela, no progresso p. "semMovimento": sem a deriva, e
-// com as trocas curtas alargadas (FUSAO_SEM_CLARAO).
-const estadoDaFigura = { forca: 0, falta: 0, tamanho: 1 };
-export function figuraEm(figura, p, semMovimento = false) {
-  if (figura.soNoClarao) {
-    // Fora do clarão dela, não existe.
-    estadoDaFigura.forca = 0;
-    estadoDaFigura.falta = 0;
-    estadoDaFigura.tamanho = 1;
-    return estadoDaFigura;
-  }
-  let [c0, c1] = figura.chega;
-  let [s0, s1] = figura.sai;
-  if (semMovimento) {
-    if (c1 - c0 < 2 * FUSAO_SEM_CLARAO) [c0, c1] = [(c0 + c1) / 2 - FUSAO_SEM_CLARAO, (c0 + c1) / 2 + FUSAO_SEM_CLARAO];
-    if (s1 - s0 < 2 * FUSAO_SEM_CLARAO) [s0, s1] = [(s0 + s1) / 2 - FUSAO_SEM_CLARAO, (s0 + s1) / 2 + FUSAO_SEM_CLARAO];
-  }
-  const entrou = trecho(p, c0, c1);
-  // A fusão da entrada cabe no primeiro terço da chegada: o resto é só deriva.
-  const aparece = suave5(Math.min(entrou * 3, 1));
-  estadoDaFigura.forca = aparece * (1 - suave5(trecho(p, s0, s1)));
-  // Chega desacelerando (a freada é mais longa que a arrancada, que acontece
-  // fora da tela).
-  estadoDaFigura.falta = semMovimento ? 0 : (1 - entrou) ** 3;
-  estadoDaFigura.tamanho = figura.aperto[0] + (figura.aperto[1] - figura.aperto[0]) * suave5(trecho(p, c0, s1));
-  return estadoDaFigura;
-}
-
-// Os clarões marcados: o ponto da rolagem e o que cada um mostra.
-// - 0,33: a massa longe, do lado de onde eles vão vir: doze corpos inteiros
-//   caindo (MASSA), que só existem neste clarão (E3.3; o Braga a escolheu em
-//   2026-12-15). "tamanho" e "desvio" (em unidades do grupo dele, na tela: x
-//   para a direita, y para cima) põem a massa; "emPe", com a tela em pé, em que
-//   não há lugar à esquerda dele. (Até 2026-12-15 era a figura do cerco
-//   reduzida, em 0,30: os corpos cortados viravam faixas pretas até a borda, e
-//   ele ainda estava cortado pelo alto da tela.)
-// - 0,71: quem vem atrás. É a figura do quase (071), que no escuro quase não se
-//   vê e no clarão aparece inteira;
-// - 0,80: o agarrar, a imagem aprovada da F2c (claroes.webp).
-export const MASSA = { mascara: 'massa', recurso: 'queda-massa', deriva: [0, 0], soNoClarao: true };
-export const CLAROES = [
-  {
-    ponto: 0.33,
-    figura: 'massa',
-    tamanho: 1,
-    desvio: [0.05, 0.3],
-    emPe: { tamanho: 0.45, desvio: [0.9, -0.95] },
-  },
-  { ponto: 0.71, figura: '071' },
-  { ponto: 0.8, mascara: '080' },
-];
+// Os clarões marcados: { ponto }, o ponto da rolagem em que a imagem vira dois
+// tons por um instante (scenes/queda.js). Nenhum por enquanto: eles mostravam os
+// perseguidores antigos. Voltam com o Devorador, em 0,33 e 0,71.
+export const CLAROES = [];
 
 // O agarrar no corpo dele (E3.2; o Braga escolheu rolando, em 2026-12-14:
-// "pende, no relógio"). De "ponto" em diante as mãos o seguram: o clipe dele
+// "pende, no relógio"). De "ponto" em diante ele está preso: o clipe dele
 // pendendo (public/queda/escolhido-agarrado.glb: 5 s, do quadro em que o
 // seguram até os membros assentarem) entra por cima do laço da queda.
 // Ao cruzar o ponto, o clipe toca uma vez, no tempo real, como os clarões: o
@@ -339,37 +269,11 @@ export function brasaEm(p, comPortal = true) {
   return estadoDaBrasa;
 }
 
-// A sombra antes do dono (P5; o Braga a escolheu em 2026-12-14, E3.3: "a A, só
-// nas fachadas"): a sombra de uma mão aberta, maior que um prédio, vem pela
-// parede antes de a mão aparecer. Ela só tira a luz dele das fachadas
-// (cidade.js): ele e o brilho dele ficam inteiros. A luz é ele, então a sombra
-// aponta sempre para ele e cresce enquanto chega. "lado": para onde ela fica, a
-// partir dele, em graus na tela (0 para a direita, 90 para baixo); vem da
-// esquerda porque do alto ela caía no vão da rua, que já é escuro, e sumia.
-// "distancia": dele até a palma, e "tamanho": o lado da imagem da mão, os dois
-// em alturas de tela (com a tela em pé, o caminho é outro: SOMBRA_EM_PE).
-export const SOMBRA = {
-  de: 0.42,
-  ate: 0.56,
-  entra: 0.03,
-  sai: 0.04,
-  forca: 1,
-  // (O caminho leva 0,14 de rolagem, como os movimentos da câmera: com 0,11 a
-  // checagem de fluidez acusava parada abrupta.)
-  lado: [
-    [0.405, 176],
-    [0.545, 188],
-  ],
-  distancia: [
-    [0.405, 0.78],
-    [0.545, 0.36],
-  ],
-  tamanho: [
-    [0.405, 1.25],
-    [0.545, 1.7],
-  ],
-  // Sombra só se vê em parede acesa: a luz dele abre na cidade enquanto ela
-  // passa ("aberta", de 0 a 1), até o raio e a força daqui, e os raios baixam.
+// A luz dele abre na cidade de 0,37 a 0,60 ("aberta", de 0 a 1), até o raio e a
+// força daqui, e os raios baixam. Nasceu com a sombra na parede (E3.3, em
+// 2026-12-14: sombra só se vê em parede acesa) e fica sem ela: faz parte do
+// cenário que o Braga aprovou, e é onde a sombra do Devorador vai passar.
+export const LUZ_NA_PAREDE = {
   aberta: [
     [0.37, 0],
     [0.465, 1],
@@ -380,35 +284,6 @@ export const SOMBRA = {
   pintada: 1.5,
   raios: 0.5,
 };
-// Com a tela em pé não há parede à esquerda dele: a sombra desce do alto, pela
-// parede da direita (bem do alto, ela cairia no vão escuro da rua), menor.
-const SOMBRA_EM_PE = {
-  lado: [
-    [0.405, 292],
-    [0.545, 284],
-  ],
-  distancia: [
-    [0.405, 0.6],
-    [0.545, 0.25],
-  ],
-  tamanho: [
-    [0.405, 0.75],
-    [0.545, 1],
-  ],
-};
-const estadoDaSombra = { forca: 0, lado: 0, distancia: 1, tamanho: 1, aberta: 0 };
-export function sombraEm(p, formato = 16 / 9, semMovimento = false) {
-  const s = estadoDaSombra;
-  s.forca = SOMBRA.forca * suave5(trecho(p, SOMBRA.de, SOMBRA.de + SOMBRA.entra)) * (1 - suave5(trecho(p, SOMBRA.ate - SOMBRA.sai, SOMBRA.ate)));
-  // Sem movimento, ela fica parada no fim do caminho e só entra e sai.
-  const q = semMovimento ? SOMBRA.distancia[SOMBRA.distancia.length - 1][0] : p;
-  const caminho = formato < 1 ? SOMBRA_EM_PE : SOMBRA;
-  s.lado = chaves(caminho.lado, q);
-  s.distancia = chaves(caminho.distancia, q);
-  s.tamanho = chaves(caminho.tamanho, q);
-  s.aberta = chaves(SOMBRA.aberta, p);
-  return s;
-}
 
 // A queda no relógio (Braga, 2026-12-14: "repense a forma e tente uma nova
 // abordagem para estes efeitos"). As três rodadas de efeitos mexeram na câmera

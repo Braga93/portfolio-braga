@@ -14,12 +14,8 @@
 // mesmo gerador. O bloco da cidade da queda (B7): o prédio de Colin.Greenall
 // (CC BY 4.0, crédito na página de créditos), deitado como o do original por
 // tools/bloco_cidade.py. As imagens da queda
-// (B7, F3 do plano): os quadros do escolhido numa grade (tools/queda_atlas.py),
-// a máscara das silhuetas dos clarões, um canal por clarão
-// (tools/queda_clarao_montar.py; as silhuetas são renders do modelo dos
-// clones, o "Low Poly Male Character" de alicewithalex, CC BY 4.0, com crédito
-// na página de créditos), e o JSON que diz onde fica cada
-// quadro e cada máscara. O escolhido em 3D: a queda dele por física gravada
+// (B7, F3 do plano): os quadros do escolhido numa grade (tools/queda_atlas.py)
+// e o JSON que diz onde fica cada quadro. O escolhido em 3D: a queda dele por física gravada
 // no Blender (desde 2026-12-14 a da E3, em arco e com o ar das costas:
 // tools/queda_e3_ele.py, sobre a física de tools/ultima_luz_q3_queda.py),
 // posta em laço sem emenda e comprimida por tools/gerar_escolhido.mjs: no
@@ -46,16 +42,5 @@ export const RECURSOS = [
   // por tools/gerar_escolhido.mjs --trecho), que a cena mistura por cima do
   // laço de 0,80 em diante. É o mesmo rig do laço: só as trilhas são usadas.
   { nome: 'queda-escolhido-agarrado', url: noSite('/queda/escolhido-agarrado.glb'), tipo: 'gltf' },
-  { nome: 'queda-claroes', url: noSite('/queda/claroes.webp'), tipo: 'imagem' },
-  // A massa longe do primeiro clarão, de corpos inteiros (tools/queda_e3_massa.py).
-  { nome: 'queda-massa', url: noSite('/queda/massa.webp'), tipo: 'imagem' },
-  // A mão da sombra antes do dono, nas fachadas (tools/queda_tom_mascaras.py).
-  { nome: 'queda-sombra', url: noSite('/queda/sombra.webp'), tipo: 'imagem' },
-  // As figuras seguradas da queda (as mãos), no arranjo "sino", em que todos
-  // chegam de um lado só: 0,45, 0,65 e 0,85 numa imagem, 0,71 na
-  // outra, um canal por máscara (tools/queda_tom_mascaras.py; Plano da sessão
-  // 4, E1 e E2). As silhuetas são renders do modelo dos clones.
-  { nome: 'queda-sino', url: noSite('/queda/sino.webp'), tipo: 'imagem' },
-  { nome: 'queda-sino-b', url: noSite('/queda/sino-b.webp'), tipo: 'imagem' },
   { nome: 'queda-quadros', url: noSite('/queda/quadros.json'), tipo: 'json' },
 ];

@@ -46,7 +46,7 @@ import {
   GRAVACAO,
   SUBIDA_DA_CABECA,
 } from '../../src/render/scenes/queda-coreografia.js';
-import { ARCO, CAMERAS_LENTAS, chaves, LENTE, PASSAGEM, ritmo, sombraEm, tempo, TOMBO_ADIANTADO } from '../../src/render/queda/roteiro.js';
+import { ARCO, CAMERAS_LENTAS, chaves, LENTE, PASSAGEM, ritmo, tempo, TOMBO_ADIANTADO } from '../../src/render/queda/roteiro.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PASSO = 0.0005;
@@ -98,10 +98,6 @@ export function curvasDoRoteiro() {
     { nome: 'lente', unidade: '°', f: (p) => chaves(LENTE, p), de: 0, ate: 0.9, tela: 0, visivel: 20, pausa: true },
     { nome: 'arco', unidade: '°', f: (p) => chaves(ARCO, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
     { nome: 'tamanho dele na passagem', unidade: '×', f: (p) => chaves(PASSAGEM, p), de: 0, ate: 1, tela: 0.17, visivel: 1 },
-    // A sombra antes do dono, só enquanto ela está na parede. (A luz que abre
-    // com ela é claridade, não movimento: não entra nesta régua.)
-    { nome: 'distância da sombra', unidade: 'telas', f: (p) => sombraEm(p).distancia, de: 0.38, ate: 0.58, tela: 0.42, visivel: 0.5, pausa: true },
-    { nome: 'lado da sombra', unidade: '°', f: (p) => sombraEm(p).lado, de: 0.38, ate: 0.58, tela: 0.42, visivel: 20, pausa: true },
   ];
 }
 

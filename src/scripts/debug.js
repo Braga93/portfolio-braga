@@ -16,7 +16,7 @@ import { OPCOES_CORES, PALETAS } from '../data/cores.js';
 const OPCOES_CENAS = [
   {
     // Prende o clarão da queda no pico, para a captura sair igual em toda
-    // rodada (docs/queda/Plano da queda.md, "Orçamentos e testes").
+    // rodada. (Sem efeito enquanto não há clarão marcado: CLAROES, no roteiro.)
     cena: 'queda',
     chave: 'clarao',
     rotulo: 'clarão',
@@ -47,21 +47,7 @@ const OPCOES_CENAS = [
     ],
   },
   {
-    // As mãos (as figuras, a sombra, os clarões marcados, o apagar e a brasa):
-    // desligadas, fica só a queda dele, para julgá-la sozinha.
-    // (As opções que só comparavam com o que veio antes, o tom antigo, a
-    // blocagem desligada, os efeitos, o corpo, a queda sem o relógio e o
-    // arranjo "fiel", saíram na limpeza do portão da E2, em 2026-12-14.)
-    cena: 'queda',
-    chave: 'maos',
-    rotulo: 'mãos',
-    valores: [
-      ['ligadas', 'ligadas'],
-      ['desligadas', 'desligadas (só a queda)'],
-    ],
-  },
-  {
-    // O tamanho dele na tela (com as silhuetas do clarão): a escolha da Q3.
+    // O tamanho dele na tela: a escolha da Q3.
     cena: 'queda',
     chave: 'tamanho',
     rotulo: 'tamanho',

@@ -82,7 +82,7 @@ export const SECOES = [
     // dele). Rascunho do assistente (E4, 2026-12-15), só com o que a cena mostra: o
     // Braga ajusta as palavras.
     descricao:
-      'Cena: à noite, entre prédios e chuva, um homem cai de costas, desacordado. Ele é a única luz da cidade, verde. A sombra de uma mão cruza a parede; depois chegam as mãos, pretas, cada vez mais perto, até agarrá-lo. A luz dele pulsa três vezes e apaga. No escuro fica só uma brasa.',
+      'Cena: à noite, entre prédios e chuva, um homem cai de costas, desacordado. Ele é a única luz da cidade, verde. A luz dele pulsa três vezes e apaga. No escuro fica só uma brasa.',
     // "de" e "ate": o trecho do progresso da seção em que o bloco fica na
     // tela (scripts/textos.js); sem eles, a seção inteira. Desde 2026-12-13
     // (decisão D3 do Plano da sessão 4): a abertura sai quando o primeiro
