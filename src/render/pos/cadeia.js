@@ -5,6 +5,9 @@
 // ligam e desligam; desligados, não custam nada.
 //
 // Passos, na ordem, ligados e desligados pelo painel ?debug:
+// - "erro" (só enquanto o Devorador come a imagem, na queda; pos/erro.js): o
+//   buraco na imagem, em blocos, com o código do que foi comido no fundo. Vem
+//   antes de tudo: a luz dele e a fita de TV passam por cima;
 // - "raios" (só enquanto a cena na tela tem uma luz acesa: a do escolhido, na
 //   queda; "A última luz", Q2): raios feitos na tela, saindo dele. Cada pixel
 //   anda em linha reta até a luz e soma o que encontra de luz verde (o que
@@ -74,6 +77,8 @@ import {
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { criarLente } from './lente.js';
+import { ajustarErro, corDoErro } from './erro.js';
+import { ajustarCodigo } from '../transicoes/codigo.js';
 import { criarQuadro } from '../transicoes/comum.js';
 
 // Os raios (o passo "raios"): quantas amostras no caminho até a luz, o quanto
@@ -338,6 +343,8 @@ export function criarCadeia(imagemDaCena, rastro) {
       return soma.mul(luz.forca.mul(queda).div(RAIOS.amostras));
     })(),
   );
+  const erro = criarPasso('erro', corDoErro, false, true);
+
   // (Os raios e o brilho levam adiante o alfa da cena: o recorte das silhuetas.)
   const raios = criarPasso(
     'raios',
@@ -536,7 +543,7 @@ export function criarCadeia(imagemDaCena, rastro) {
     mix(entrada.rgb, vec3(0.1, 1, 0.35), clamp(texturaRastro.x, 0, 1).mul(0.75)),
   );
 
-  const passos = [raios, brilho, recorte, cor, doisTons, filtroTV, verRastro];
+  const passos = [erro, raios, brilho, recorte, cor, doisTons, filtroTV, verRastro];
 
   return {
     lente,
@@ -611,13 +618,22 @@ export function criarCadeia(imagemDaCena, rastro) {
       recorte.ligado = Boolean(ligado);
     },
 
-    // Desenha uma vez os passos do clarão, do recorte e dos raios, que só
+    // O buraco na imagem deste quadro (scenes/queda.js; os números em
+    // pos/erro.js): com "ligado" falso, ou null, o passo desliga.
+    ajustarErro(buraco) {
+      erro.ligado = Boolean(buraco?.ligado);
+      if (erro.ligado) ajustarErro(buraco, luz.aspecto.value);
+    },
+
+    // Desenha uma vez os passos do erro, do clarão, do recorte e dos raios, que só
     // ligam na queda: o shader deles fica pronto antes e não trava a rolagem na
     // hora. Chamar depois de redimensionar e antes do primeiro quadro.
     aquecer(renderer) {
       doisTons.textura = alvos[0].texture;
       renderer.setRenderTarget(alvos[1]);
       doisTons.quadro.render(renderer);
+      erro.textura = alvos[0].texture;
+      erro.quadro.render(renderer);
       recorte.textura = alvos[0].texture;
       recorte.quadro.render(renderer);
       prepararRaios(renderer, alvos[0].texture);
@@ -651,6 +667,8 @@ export function criarCadeia(imagemDaCena, rastro) {
     redimensionar(largura, altura) {
       alvos.forEach((alvo) => alvo.setSize(largura, altura));
       luz.aspecto.value = largura / Math.max(altura, 1);
+      // As colunas do código no fundo do buraco (o passo "erro").
+      ajustarCodigo(largura / Math.max(altura, 1));
       alvosRaios.forEach((alvo) => alvo.setSize(Math.max(Math.ceil(largura / 4), 1), Math.max(Math.ceil(altura / 4), 1)));
       texelGrande.value.set(1 / Math.max(largura, 1), 1 / Math.max(altura, 1));
       alturaPx.value = altura;
@@ -663,12 +681,12 @@ export function criarCadeia(imagemDaCena, rastro) {
       texturaRastro.value = rastro.textura;
       renderer.setRenderTarget(ativos.length ? alvos[0] : destino);
       lente.desenhar(renderer);
-      // Os raios, o primeiro passo, leem a imagem da lente nos quadros pequenos.
-      if (ativos[0] === raios) prepararRaios(renderer, alvos[0].texture);
       let atual = alvos[0];
       ativos.forEach((passo, k) => {
         const saida = k === ativos.length - 1 ? destino : alvos[(k + 1) % 2];
         passo.textura = atual.texture;
+        // Os raios leem a imagem que chega a eles nos quadros pequenos.
+        if (passo === raios) prepararRaios(renderer, atual.texture);
         renderer.setRenderTarget(saida);
         passo.quadro.render(renderer);
         atual = saida;

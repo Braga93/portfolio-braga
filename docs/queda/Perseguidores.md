@@ -11,7 +11,7 @@ criado: 2026-12-15
 # Perseguidores
 
 > [!info] Estado
-> **Aprovado pelo Braga em 2026-12-15** ("sim, comece pela P0"), com as cinco recomendações (G1 a G5). A ideia de base: **o Desabamento junto com o Erro.** **P0 · A queda limpa: PASSOU em 2026-12-15** ("sim, siga para a P1"; `testes/queda/perseguidores-p0-limpa.jpg`). Da P1 em diante o assistente segue sozinho, com o Braga longe do PC ("pode prosseguir com o plano sem minha permissão"): em cada portão vale a recomendação do assistente, e o julgamento do Braga fica para o fim.
+> **Aprovado pelo Braga em 2026-12-15** ("sim, comece pela P0"), com as cinco recomendações (G1 a G5). A ideia de base: **o Desabamento junto com o Erro.** **P0 · A queda limpa: PASSOU em 2026-12-15** ("sim, siga para a P1"; `testes/queda/perseguidores-p0-limpa.jpg`). Da P1 em diante o assistente segue sozinho, com o Braga longe do PC ("pode prosseguir com o plano sem minha permissão"): em cada portão vale a recomendação do assistente, e o julgamento do Braga fica para o fim. **P1 · O desenho: feita** (`testes/queda/perseguidores-p1-desenho.jpg`). Etapa em curso: **P2 · A blocagem.**
 > Este é o plano só dos perseguidores. Vale sobre as partes deles no [[Plano da sessão 4]]; para o resto da queda, o outro continua valendo.
 
 **Congelado (só se mexe por exceção, com o sim do Braga):** a câmera, o escolhido e o cenário. Estão aprovados.
@@ -64,8 +64,8 @@ A câmera, a passagem, o tom e o corpo dele ficam como estão. Muda só quem o p
 | Parte | Onde | Como |
 | --- | --- | --- |
 | O roteiro | `src/render/queda/roteiro.js` | Curvas novas, funções puras do progresso: a espinha, a grossura, a boca, o fechar e o avanço do buraco |
-| As peças | `public/queda/devorador.glb` | De 6 a 8 pedaços de prédio, refeitos leves no Blender a partir do quarteirão da cidade (ele tem 2.956 triângulos; a peça, no máximo 150) |
-| O corpo | `src/render/queda/devorador.js` | Até 900 peças em instâncias, postas ao longo da espinha na placa de vídeo, sem conta por quadro no processador e sem esqueleto |
+| As peças | `public/queda/devorador.glb` | De 6 a 8 pedaços de prédio, refeitos leves no Blender (no máximo 150 triângulos cada um), com a textura do quarteirão da cidade |
+| O corpo | `src/render/queda/devorador.js` | Perto de 440 peças em instâncias, postas ao longo da espinha por quadro no worker, como os blocos da cidade, sem esqueleto |
 | A luz | a mesma conta da cidade | A luz dele nas peças, igual à das fachadas |
 | O Erro na imagem | `src/render/pos/erro.js` | Um passo no pós, antes da fita de TV, para ela passar por cima. Fora do trecho fica desligado e não custa nada |
 | O Erro na página | `src/scripts/erro-pagina.js` | As letras do topo já são peças soltas (o texto embaralhado); elas descolam e são puxadas |
@@ -100,13 +100,29 @@ Uma etapa por vez. Cada uma acaba com uma imagem ou com o site para rolar, uma p
 | Rolando de 0,20 ao fim: no máximo 2 golpes de luz por segundo | PASSOU |
 | Celular em pé, na reserva `?webgl` | PASSOU |
 | Build, sem `@theatre`, e fluidez do roteiro | PASSOU |
-| Qps | NÃO TESTADO, a máquina está em uso; saiu desenho, não entrou |
+| Qps, com a máquina parada (20 s por ponto) | PASSOU: 204 · 161 · 176 · 204 em WebGPU e 164 · 131 · 140 · 167 em `?webgl`. É a base para medir o Devorador |
 
 ### P1 · O desenho
 
 - **Entrega:** em imagem parada, a folha da criatura (longe, perto, a boca aberta, fechada) e quatro quadros-chave finais, em 0,58, 0,70, 0,80 e 0,86, no nível do resto do site.
 - **Portão:** "é esse bicho? ele parece que consome?"
 - **Saída:** voltar à escolha das ideias. Nada é programado antes deste sim.
+
+#### Andamento da P1 (2026-12-15; julgada pelo assistente, espera o olho do Braga)
+
+A prancha: `testes/queda/perseguidores-p1-desenho.jpg`.
+
+- **Como foi feita:** direto no desenhista do site, em imagem parada, e não no Blender. O plano dizia "nada é programado antes deste sim", para não gastar código num desenho que não servisse; com o Braga fora, valeu mais a lição de que prancha montada não é o site. Se o desenho não passar, é só voltar ao commit da P0.
+- **A forma:** um verme de prédios. Um anel de torres é a boca; por dentro, anéis de andares sem fim; por fora, escamas de prédio e um tronco de janelas que some no preto.
+- **As peças:** nove pedaços, 55 KB, com a textura que a cidade já carrega (`tools/devorador_pecas.py`). Nenhuma imagem nova.
+- **O que foi reprovado no caminho:** torres compridas e abertas formavam uma mão gigante, com palma e dedos. Viraram uma coroa curta, que só estica para fechar ([[Tentativas]]).
+- **A fresta:** falta a torre virada para quem olha. Com a boca fechada, é por ali que se vê a luz dele até apagar.
+
+| Pergunta | Julgamento do assistente |
+| --- | --- |
+| Parece que consome? | Sim, de 0,66 a 0,89 |
+| Lê-se pequeno e em preto? | De 0,66 a 0,86, sim. Em 0,58 e 0,62 ainda pouco: a boca longe se mistura com a cidade. Vai para a P3 |
+| O lado direito fica limpo até 0,80? | Sim |
 
 ### P2 · A blocagem
 

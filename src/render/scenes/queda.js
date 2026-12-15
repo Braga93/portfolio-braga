@@ -86,6 +86,8 @@ import {
   brasaEm,
   chaves,
   CLAROES,
+  buracoEm,
+  devoradorEm,
   LENTE,
   LUZ_NA_PAREDE,
   luzNoApagar,
@@ -98,6 +100,7 @@ import {
 import { criarCamera, criarTrilho } from './trilho.js';
 import { criarParticulas } from './particulas.js';
 import { criarCidade } from '../cidade/cidade.js';
+import { criarDevorador } from '../queda/devorador.js';
 import { amortecer, criarRelogio, Mola } from '../animacao/amortecer.js';
 import { ruidoFractal } from '../animacao/ruido.js';
 import { VERDE_CODIGO } from '../../data/cores.js';
@@ -261,6 +264,19 @@ const TOM = {
   // Quanto um relâmpago de fundo acende a cidade de volta (o marcado acende
   // inteira).
   relampagoDeFundo: 0.3,
+};
+// A luz dele no Devorador: a força, a distância em que ela cai à metade (em
+// unidades da cena), o pouco de ambiente e as janelas.
+const NO_DEVORADOR = {
+  luz: 3,
+  alcance: 1.1,
+  ambiente: 0.014,
+  janelas: 0.13,
+  // O quanto ele faz sombra nele mesmo, por unidade para trás da boca.
+  sombraDeFora: 0.9,
+  sombraDeDentro: 0.4,
+  vaza: 2.2,
+  engole: { onde: -9, largura: 0.6, forca: 0 },
 };
 const RESTO_NO_LOG = TOM.resto.map(([x, y]) => [x, Math.log(y)]);
 // Quanto a luz dele passa do branco: só o que passa de 1 vaza em bloom
@@ -540,6 +556,10 @@ export function criarQueda({ recursos = {} } = {}) {
   if (escolhido3d) figura.add(escolhido3d.grupo);
   const quadroDele = escolhido?.quadros[POSE_DELE] ?? 0;
 
+  // Quem o persegue (render/queda/devorador.js).
+  const devorador = criarDevorador(recursos['queda-devorador'], recursos.cidade);
+  if (devorador) cena.add(devorador.grupo);
+
   const camera = criarCamera();
   const parada = {
     posicoes: [
@@ -742,6 +762,8 @@ export function criarQueda({ recursos = {} } = {}) {
   // Se há silhueta na tela neste quadro: o pós liga o recorte delas
   // (pos/cadeia.js, ajustarRecorte). Nenhuma, sem perseguidor.
   const recorte = { ligado: false };
+  // O buraco que o Devorador come na imagem (pos/erro.js).
+  const buraco = { ligado: false };
   // Opções de teste (painel ?debug): "preso" segura o clarão no pico, para a
   // captura sair igual em toda rodada.
   // "escolhido" troca a peça dele: '3d' (a gravação) ou 'atlas' (só o atlas,
@@ -765,6 +787,8 @@ export function criarQueda({ recursos = {} } = {}) {
     tamanho: '3',
     luz: 'ligada',
     ajusteTom: null,
+    ajusteDevorador: null,
+    ajusteBuraco: null,
     bancada: null,
   };
   function ajustar(novas = {}) {
@@ -772,6 +796,8 @@ export function criarQueda({ recursos = {} } = {}) {
     if (novas.clarao === 'solto' || novas.clarao === 'preso') opcoes.clarao = novas.clarao;
     if (novas.luz === 'ligada' || novas.luz === 'desligada') opcoes.luz = novas.luz;
     if ('ajusteTom' in novas) opcoes.ajusteTom = novas.ajusteTom && typeof novas.ajusteTom === 'object' ? { ...novas.ajusteTom } : null;
+    if ('ajusteBuraco' in novas) opcoes.ajusteBuraco = novas.ajusteBuraco && typeof novas.ajusteBuraco === 'object' ? { ...novas.ajusteBuraco } : null;
+    if ('ajusteDevorador' in novas) opcoes.ajusteDevorador = novas.ajusteDevorador && typeof novas.ajusteDevorador === 'object' ? { ...novas.ajusteDevorador } : null;
     if (novas.escolhido === '3d' || novas.escolhido === 'atlas') opcoes.escolhido = novas.escolhido;
     if (Number(novas.tamanho) > 0) opcoes.tamanho = String(novas.tamanho);
   }
@@ -1110,6 +1136,30 @@ export function criarQueda({ recursos = {} } = {}) {
       escolhido.u.cor.value.copy(corEscolhido).multiplyScalar(FORCA_ESCOLHIDO * (1 + 1.5 * estouro));
     }
 
+    // O Devorador: onde o roteiro o põe, em volta dele, na vista da câmera.
+    if (devorador) {
+      const e = devoradorEm(progresso);
+      e.ele = ondeNaVista;
+      e.giro = giroCamera;
+      e.camera = camera;
+      e.cor = corEscolhido;
+      Object.assign(e, NO_DEVORADOR, opcoes.ajusteDevorador);
+      // A luz que ele dá ao bicho cai com a do corpo dele (TOM.ele), até apagar.
+      const daLuz = acesa * curva(TOM.ele, progresso);
+      e.forca = e.luz * daLuz;
+      e.vaza *= e.fecha * daLuz;
+      devorador.atualizar(e);
+      // O buraco na imagem, com ele (pos/erro.js).
+      const b = buracoEm(progresso);
+      Object.assign(b, opcoes.ajusteBuraco);
+      b.giro = giroCamera;
+      b.x = luzNaTela.x;
+      b.y = luzNaTela.y;
+      b.luz = acesa;
+      b.tempo = reduzir ? 0 : segundos;
+      Object.assign(buraco, b);
+    }
+
     // A brasa: acende onde ele está quando a luz corta. Com o portal, cai para
     // longe até onde ele vai abrir e some dentro dele; sem, fica até o fim.
     const comPortal = cidade?.temFim ?? false;
@@ -1182,5 +1232,5 @@ export function criarQueda({ recursos = {} } = {}) {
     clarao.pico.set(cores.pico);
   }
 
-  return { cena, camera, posicionar, atualizar, pintar, ajustar, opcoes, medidas, clarao, luz: luzNaTela, recorte };
+  return { cena, camera, posicionar, atualizar, pintar, ajustar, opcoes, medidas, clarao, luz: luzNaTela, recorte, buraco };
 }

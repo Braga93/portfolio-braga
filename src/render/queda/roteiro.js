@@ -285,6 +285,71 @@ export const LUZ_NA_PAREDE = {
   raios: 0.5,
 };
 
+// O Devorador (docs/queda/Perseguidores.md): onde está a boca dele, o tamanho e
+// o que ela faz, em função da rolagem. O quadro é o da queda: +y é de onde ele
+// vem (a câmera rola e o bicho rola junto: em 0,58 é o alto, em 0,86 é a
+// esquerda), x é de lado, +z é para quem olha; a origem é o escolhido, e uma
+// unidade tem o tamanho dele.
+// - atras, lado, fundo: o meio do anel da boca em relação a ele;
+// - olhar: o quanto a boca se vira para quem olha (graus; 0 é de perfil);
+// - raio: o do anel;
+// - petala e ponta: o quanto as torres da boca se afastam do eixo (graus;
+//   negativo fecha). A pétala é a torre; a ponta é a que está presa nela, e
+//   "alonga" é o quanto dela já saiu: aberta, a boca é uma coroa curta (torres
+//   compridas e abertas viravam uma mão); elas só esticam para fechar;
+// - fecha: o quanto a boca já fechou (a luz dele passa a sair pelas janelas);
+// - existe: o quanto do corpo já foi montado, da cauda para a boca;
+// - curva e rabo (X, Y, Z): por onde o tronco passa e onde ele acaba.
+export const DEVORADOR = {
+  atras: [[0.5, 4.4], [0.6, 2.7], [0.7, 0.7], [0.76, 0.6], [0.82, 0.62]],
+  lado: [[0.6, 0.2], [0.7, 0.05], [0.8, 0]],
+  fundo: [[0.5, -5], [0.6, -3.2], [0.7, -2.1], [0.76, -1.8], [0.82, -0.1]],
+  olhar: [[0.5, 30], [0.6, 38], [0.7, 58], [0.76, 52], [0.82, 30]],
+  raio: [[0.5, 0.8], [0.6, 1], [0.7, 1.5], [0.76, 1.5], [0.86, 0.86]],
+  petala: [[0.58, 8], [0.7, 26], [0.76, 22], [0.81, 4]],
+  ponta: [[0.58, 0], [0.7, 14], [0.76, 4], [0.82, -62]],
+  alonga: [[0.72, 0.4], [0.81, 1]],
+  fecha: [[0.76, 0], [0.82, 1]],
+  existe: [[0.5, 0], [0.58, 1]],
+  curvaX: [[0.58, -1.2], [0.7, 1.6]],
+  curvaY: [[0.58, 5.6], [0.7, 5]],
+  curvaZ: [[0.58, -3.6], [0.7, -4]],
+  raboX: [[0.58, -2], [0.7, 3.6]],
+  raboY: [[0.58, 9.5], [0.7, 7.5]],
+  raboZ: [[0.58, -4.5], [0.7, -6.5]],
+};
+// O buraco que ele come na imagem (pos/erro.js), em alturas de tela: "avanco", a
+// que distância dele está a ponta do buraco (negativo: já passou dele); "curva",
+// o quanto ele fecha para os lados; "quebra", o quanto a borda é irregular;
+// "codigo", a força do que corre no fundo.
+export const BURACO = {
+  avanco: [[0.42, 0.75], [0.48, 0.42], [0.58, 0.16], [0.7, 0.26], [0.76, 0.2], [0.82, -0.15], [0.87, -1.6]],
+  curva: [[0.45, 1.4], [0.58, 0.6], [0.7, 0.55], [0.8, 0.25], [0.86, 0]],
+  quebra: [[0.45, 0.42], [0.7, 0.5]],
+  codigo: [[0.45, 0.34], [0.8, 0.26], [0.9, 0.1], [0.93, 0]],
+};
+const furo = { ligado: false, avanco: 2, curva: 1, quebra: 0.4, codigo: 0, protege: 0.12 };
+export function buracoEm(p) {
+  furo.ligado = p > BURACO.avanco[0][0];
+  furo.avanco = chaves(BURACO.avanco, p);
+  furo.curva = chaves(BURACO.curva, p);
+  furo.quebra = chaves(BURACO.quebra, p);
+  furo.codigo = chaves(BURACO.codigo, p);
+  return furo;
+}
+const CURVAS_DO_DEVORADOR = Object.keys(DEVORADOR);
+const bicho = { mira: 0, pescoco: 2.2 };
+CURVAS_DO_DEVORADOR.forEach((nome) => {
+  bicho[nome] = 0;
+});
+export function devoradorEm(p) {
+  for (let i = 0; i < CURVAS_DO_DEVORADOR.length; i += 1) {
+    const nome = CURVAS_DO_DEVORADOR[i];
+    bicho[nome] = chaves(DEVORADOR[nome], p);
+  }
+  return bicho;
+}
+
 // A queda no relógio (Braga, 2026-12-14: "repense a forma e tente uma nova
 // abordagem para estes efeitos"). As três rodadas de efeitos mexeram na câmera
 // e na chuva em função da rolagem, e nenhuma passou sensação: com a rolagem

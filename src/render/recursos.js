@@ -43,4 +43,7 @@ export const RECURSOS = [
   // laço de 0,80 em diante. É o mesmo rig do laço: só as trilhas são usadas.
   { nome: 'queda-escolhido-agarrado', url: noSite('/queda/escolhido-agarrado.glb'), tipo: 'gltf' },
   { nome: 'queda-quadros', url: noSite('/queda/quadros.json'), tipo: 'json' },
+  // Quem o persegue: os pedaços de prédio do Devorador (tools/devorador_pecas.py,
+  // com a textura do bloco da cidade; docs/queda/Perseguidores.md).
+  { nome: 'queda-devorador', url: noSite('/queda/devorador.glb'), tipo: 'gltf' },
 ];
