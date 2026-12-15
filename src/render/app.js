@@ -153,6 +153,10 @@ async function rodarBanco({ pontos: pontosPedidos, trilha = null, capturas, larg
         scroll.progressoSecoes = scroll.progressoSecoes.map((_, i) => (i < secao ? 1 : i === secao ? progresso : 0));
         scroll.transicoes = scroll.transicoes.map((_, i) => (i < secao ? 1 : 0));
       }
+      // O contador de quadros do three só anda no laço normal, que está parado
+      // aqui; sem ele o brilho (o bloom se refaz uma vez por quadro) ficava o da
+      // última captura, e sobrava um halo do que já tinha saído da tela.
+      renderer._nodes?.nodeFrame?.update();
       gerenciador.desenhar(renderer, segundos, { ...estado, scroll, ponteiro: { ...p }, reduzirMovimento: false, banco: true });
       const id = pedidos.get(k);
       if (id !== undefined) await lerQuadro(id, largura, altura);

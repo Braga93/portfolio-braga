@@ -183,10 +183,23 @@ const trecho = (p, de, ate) => limitar((p - de) / (ate - de));
 // ele caindo de costas: anda junto com o mundo do começo ao fim.)
 export const TOMBO_ADIANTADO = 0.24;
 
-// Os clarões marcados: { ponto }, o ponto da rolagem em que a imagem vira dois
-// tons por um instante (scenes/queda.js). Nenhum por enquanto: eles mostravam os
-// perseguidores antigos. Voltam com o Devorador, em 0,33 e 0,71.
-export const CLAROES = [];
+// Os clarões marcados: { ponto, tipo }, o ponto da rolagem em que eles tocam (no
+// relógio, dois golpes; scenes/queda.js) e o que se vê neles:
+// - "massa": a imagem em dois tons, e longe, no lugar do céu, o bicho inteiro,
+//   preto e enorme (MASSA). É a primeira vez que ele aparece, por um instante;
+// - "dentro": os dois tons com a boca aberta atrás dele: andares e mais andares;
+// - "apagao": em vez de claro, dois instantes de preto, com só ele aceso,
+//   quando a boca fecha.
+export const CLAROES = [
+  { ponto: 0.33, tipo: 'massa' },
+  { ponto: 0.69, tipo: 'dentro' },
+  { ponto: 0.812, tipo: 'apagao' },
+];
+// O Devorador no primeiro clarão: as medidas de DEVORADOR, paradas.
+export const MASSA = {
+  atras: 5, lado: -2, fundo: -15, olhar: 46, raio: 4.2, petala: 26, ponta: 12, alonga: 0.8, fecha: 0, existe: 1,
+  curvaX: 4, curvaY: 16, curvaZ: -19, raboX: 12, raboY: 26, raboZ: -24,
+};
 
 // O agarrar no corpo dele (E3.2; o Braga escolheu rolando, em 2026-12-14:
 // "pende, no relógio"). De "ponto" em diante ele está preso: o clipe dele
@@ -298,19 +311,29 @@ export const LUZ_NA_PAREDE = {
 //   "alonga" é o quanto dela já saiu: aberta, a boca é uma coroa curta (torres
 //   compridas e abertas viravam uma mão); elas só esticam para fechar;
 // - fecha: o quanto a boca já fechou (a luz dele passa a sair pelas janelas);
+// - luz e alcance: a força da luz dele no bicho e a distância em que ela cai à
+//   metade (de longe ele precisa de mais, para a boca se destacar do buraco);
 // - existe: o quanto do corpo já foi montado, da cauda para a boca;
+// - suga: o quanto do entulho ele puxa para a garganta;
 // - curva e rabo (X, Y, Z): por onde o tronco passa e onde ele acaba.
+// Os momentos: monta-se no buraco (0,50 a 0,60); vem para cima dele e abre
+// (0,70); recua, armando (0,715); morde e erra por pouco, fechando logo atrás
+// dele (0,742); abre de novo, maior (0,77); e passa por cima dele, fechando
+// (0,815). Depois só aperta.
 export const DEVORADOR = {
-  atras: [[0.5, 4.4], [0.6, 2.7], [0.7, 0.7], [0.76, 0.6], [0.82, 0.62]],
-  lado: [[0.6, 0.2], [0.7, 0.05], [0.8, 0]],
-  fundo: [[0.5, -5], [0.6, -3.2], [0.7, -2.1], [0.76, -1.8], [0.82, -0.1]],
-  olhar: [[0.5, 30], [0.6, 38], [0.7, 58], [0.76, 52], [0.82, 30]],
-  raio: [[0.5, 0.8], [0.6, 1], [0.7, 1.5], [0.76, 1.5], [0.86, 0.86]],
-  petala: [[0.58, 8], [0.7, 26], [0.76, 22], [0.81, 4]],
-  ponta: [[0.58, 0], [0.7, 14], [0.76, 4], [0.82, -62]],
-  alonga: [[0.72, 0.4], [0.81, 1]],
-  fecha: [[0.76, 0], [0.82, 1]],
-  existe: [[0.5, 0], [0.58, 1]],
+  atras: [[0.5, 4.8], [0.7, 0.75], [0.77, 0.75], [0.815, 0.6]],
+  lado: [[0.55, 0.2], [0.7, 0]],
+  fundo: [[0.5, -5.4], [0.695, -2.2], [0.717, -3.2], [0.742, -2.9], [0.77, -2.6], [0.815, -0.1]],
+  olhar: [[0.5, 28], [0.7, 58], [0.77, 54], [0.825, 30]],
+  raio: [[0.48, 0.9], [0.68, 1.5], [0.76, 1.6], [0.9, 0.84]],
+  petala: [[0.54, -6], [0.695, 24], [0.717, 32], [0.742, -2], [0.77, 32], [0.815, 4]],
+  ponta: [[0.54, -50], [0.695, 14], [0.717, 22], [0.742, -62], [0.77, 22], [0.82, -62]],
+  alonga: [[0.7, 0.4], [0.717, 0.4], [0.742, 0.9], [0.77, 0.45], [0.815, 1]],
+  fecha: [[0.78, 0], [0.82, 1]],
+  existe: [[0.5, 0], [0.56, 0.66], [0.645, 1]],
+  suga: [[0.61, 0], [0.67, 1], [0.78, 1], [0.805, 0]],
+  luz: [[0.6, 7], [0.7, 3]],
+  alcance: [[0.6, 1.5], [0.7, 1.1]],
   curvaX: [[0.58, -1.2], [0.7, 1.6]],
   curvaY: [[0.58, 5.6], [0.7, 5]],
   curvaZ: [[0.58, -3.6], [0.7, -4]],
@@ -318,12 +341,17 @@ export const DEVORADOR = {
   raboY: [[0.58, 9.5], [0.7, 7.5]],
   raboZ: [[0.58, -4.5], [0.7, -6.5]],
 };
+// Onde a boca bate (o baque e uma engolida a mais, no relógio): a mordida que
+// erra e a que acerta.
+export const MORDIDAS = [[0.738, 0.752], [0.812, 1]];
+// Depois do corte da luz (APAGAR) não sobra nada dele na tela: não se desenha.
+export const DEVORADOR_SOME = 0.903;
 // O buraco que ele come na imagem (pos/erro.js), em alturas de tela: "avanco", a
 // que distância dele está a ponta do buraco (negativo: já passou dele); "curva",
 // o quanto ele fecha para os lados; "quebra", o quanto a borda é irregular;
 // "codigo", a força do que corre no fundo.
 export const BURACO = {
-  avanco: [[0.42, 0.75], [0.48, 0.42], [0.58, 0.16], [0.7, 0.26], [0.76, 0.2], [0.82, -0.15], [0.87, -1.6]],
+  avanco: [[0.4, 0.85], [0.58, 0.17], [0.765, 0.22], [0.9, -3.2]],
   curva: [[0.45, 1.4], [0.58, 0.6], [0.7, 0.55], [0.8, 0.25], [0.86, 0]],
   quebra: [[0.45, 0.42], [0.7, 0.5]],
   codigo: [[0.45, 0.34], [0.8, 0.26], [0.9, 0.1], [0.93, 0]],
@@ -347,6 +375,9 @@ export function devoradorEm(p) {
     const nome = CURVAS_DO_DEVORADOR[i];
     bicho[nome] = chaves(DEVORADOR[nome], p);
   }
+  if (p > DEVORADOR_SOME) bicho.existe = 0;
+  bicho.mordeu = false;
+  for (let i = 0; i < MORDIDAS.length; i += 1) bicho.mordeu ||= p >= MORDIDAS[i][0] && p < MORDIDAS[i][1];
   return bicho;
 }
 

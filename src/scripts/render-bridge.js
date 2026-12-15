@@ -11,6 +11,7 @@ import { iniciarMenu, atualizarMenu } from './menu.js';
 import { iniciarEmbaralhar, liberarEmbaralhar } from './embaralhar.js';
 import { atualizarTema } from './tema.js';
 import { iniciarTextos, atualizarTextos } from './textos.js';
+import { iniciarErroDaPagina, atualizarErroDaPagina } from './erro-pagina.js';
 import { ligarSala } from './sala.js';
 
 const parametros = new URLSearchParams(window.location.search);
@@ -70,6 +71,7 @@ function iniciarLaco(worker) {
     atualizarMenu();
     atualizarTema();
     atualizarTextos();
+    atualizarErroDaPagina(dt);
     worker?.postMessage({ tipo: 'estado', estado });
 
     requestAnimationFrame(quadro);
@@ -159,6 +161,8 @@ export function iniciarRender() {
   document.addEventListener('astro:page-load', iniciarEmbaralhar);
   iniciarTextos();
   document.addEventListener('astro:page-load', iniciarTextos);
+  iniciarErroDaPagina();
+  document.addEventListener('astro:page-load', iniciarErroDaPagina);
   let worker = null;
   criarPainelDebug({
     nomesSecoes: nomesSecoes(),

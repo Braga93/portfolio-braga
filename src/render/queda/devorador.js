@@ -41,7 +41,8 @@ import {
   vec4,
   viewZToPerspectiveDepth,
 } from 'three/tsl';
-import { sorteador } from '../animacao/ruido.js';
+import { amortecer, Mola } from '../animacao/amortecer.js';
+import { ruido1d, sorteador } from '../animacao/ruido.js';
 
 // No teste de profundidade ele conta como se estivesse a esta fração da
 // distância, como o escolhido (scenes/queda.js): os dois ficam na frente dos
@@ -65,6 +66,26 @@ const PERFIL = [
 
 // Em que altura da torre da pétala a da ponta está presa (a torre tem 2,7).
 const PRENDE = 1.7;
+
+// A fome: o que ele faz sozinho, no relógio (com reduzir movimento, nada disto).
+// - engole: um inchaço que corre da boca para trás, com as escamas levantando e
+//   as janelas acendendo por onde passa. Um a cada "intervalo" segundos, e mais
+//   um a cada mordida;
+// - ondula: o tronco nada atrás da boca, mais quanto mais longe dela;
+// - mastiga: as torres da boca nunca param juntas (graus);
+// - segue: ele vai atrás do escolhido com atraso ("tau", segundos) e, quando a
+//   rolagem acelera a queda, fica para trás ("foge", em unidades) e o alcança
+//   com sobra (a mola).
+const FOME = {
+  engole: { intervalo: 2.7, velocidade: 3.3, largura: 0.62, incha: 0.17, escamas: 17, janelas: 0.34 },
+  ondula: { amplitude: 0.5, comprimento: 3.4, periodo: 2.9 },
+  mastiga: { graus: 5, periodo: 0.85 },
+  segue: { tau: 0.3, foge: 0.9, mola: { frequencia: 0.75, amortecimento: 0.5 } },
+  baque: { frequencia: 3.2, amortecimento: 0.32 },
+};
+// O que voa até o lugar dele quando o corpo se monta: de que distância vem (em
+// raios, para fora e para a frente) e quantas voltas dá.
+const VOO = { fora: 4.6, frente: 2.4, voltas: 0.9, trecho: 3.2 };
 
 const RAD = Math.PI / 180;
 const limitar = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
@@ -151,6 +172,19 @@ function montarCorpo(semente = 7) {
       por({ tipo: 'Andar', q, volta: ((i + (k % 2) * 0.5) / VAOS) * 360, raio: 0.86, tam, abre: -3, gira: 0, dentro: true });
     }
   }
+  // O que ele suga: pedaços que vêm de fora, passam por cima da borda e descem
+  // pela garganta, sem parar (no relógio). Rente à boca, nunca perto dele.
+  for (let i = 0; i < 30; i += 1) {
+    por({
+      tipo: escolher(['Caco', 'Bloco', 'Parede', 'Lajes', 'Torre']),
+      q: 0,
+      volta: entre(0, 360),
+      raio: 1,
+      tam: entre(0.1, 0.27),
+      abre: 0,
+      suga: entre(2.1, 3.4),
+    });
+  }
   return pecas;
 }
 
@@ -175,9 +209,8 @@ export function criarDevorador(modelo, cidade) {
     sombraDeFora: uniform(0.9),
     sombraDeDentro: uniform(0.4),
     vaza: uniform(0), // a luz dele saindo pelas janelas (a boca fechada)
-    corJanela: uniform(new THREE.Color(0.75, 1, 0.82)),
-    engole: uniform(new THREE.Vector4(-9, 0.6, 0, 0)), // a onda: onde, a largura, a força
-    tempo: uniform(0),
+    corJanela: uniform(new THREE.Color(0.42, 1, 0.55)),
+    engole: uniform(new THREE.Vector4(-9, 0, -9, 0)), // as duas últimas engolidas: onde e a força
   };
 
   // O material das peças: a fachada da cidade, com a luz dele e as janelas. A
@@ -213,8 +246,11 @@ export function criarDevorador(modelo, cidade) {
     const vidro = original.metalnessMap ? smoothstep(LIMIAR_JANELA[0], LIMIAR_JANELA[1], texture(original.metalnessMap, k).b) : float(1);
     const acesa = step(0.62, hash(numero)).mul(mix(float(0.3), float(1), hash(numero.add(31))));
     // A onda de engolir passa acendendo as janelas.
-    const longe = dados.x.sub(u.engole.x).div(u.engole.y);
-    const onda = longe.mul(longe).negate().exp().mul(u.engole.z);
+    const ondaEm = (onde, forca) => {
+      const longe = dados.x.sub(onde).div(FOME.engole.largura);
+      return longe.mul(longe).negate().exp().mul(forca);
+    };
+    const onda = ondaEm(u.engole.x, u.engole.y).add(ondaEm(u.engole.z, u.engole.w));
     // Com a boca fechada, a luz dele sai pelas janelas de quem está perto.
     const ate = u.ele.sub(positionView);
     const perto = float(1).div(ate.dot(ate).mul(0.8).add(1));
@@ -296,10 +332,76 @@ export function criarDevorador(modelo, cidade) {
       .addScaledVector(rabo, t * t * t);
   };
 
+  // A vida dele: o relógio, o quanto se mexe (0 com reduzir movimento), as duas
+  // últimas engolidas (quando cada uma começou), onde ele está em relação ao
+  // escolhido e o baque da mordida.
+  const vida = {
+    t: 0,
+    move: 0,
+    engolidas: [-99, -99],
+    proxima: 0,
+    onde: new THREE.Vector3(),
+    novo: true,
+    mordida: false,
+    atraso: new Mola(FOME.segue.mola),
+    baque: new Mola(FOME.baque),
+  };
+  function engolir() {
+    vida.engolidas[1] = vida.engolidas[0];
+    vida.engolidas[0] = vida.t;
+    vida.proxima = vida.t + FOME.engole.intervalo;
+  }
+  // Onde a engolida k está e a força dela, que se gasta para trás.
+  const ondeVai = (k) => (vida.t - vida.engolidas[k]) * FOME.engole.velocidade - 0.6;
+  const forcaDaEngolida = (k) => {
+    const x = ondeVai(k);
+    return x > COMPRIMENTO + 1 ? 0 : vida.move * limitar((x + 0.6) / 1.5) * (1 - 0.55 * limitar(x / COMPRIMENTO));
+  };
+  // O quanto o corpo está inchado em q (0 a 1).
+  function incha(q) {
+    let soma = 0;
+    for (let k = 0; k < 2; k += 1) {
+      const d = (q - ondeVai(k)) / FOME.engole.largura;
+      if (d > -3 && d < 3) soma += forcaDaEngolida(k) * Math.exp(-d * d);
+    }
+    return soma;
+  }
+
+  // Um quadro da vida. "e": segundos e dt (o relógio), reduzir, vento (a
+  // velocidade da queda, 0 a 1), mordeu (a boca está fechada numa mordida) e
+  // prende (0 a 1: já fechou em volta dele, e não pode mais ficar para trás).
+  function viver(e) {
+    const { dt } = e;
+    vida.t = e.segundos;
+    vida.move = e.reduzir ? 0 : 1;
+    if (e.reduzir || vida.novo) {
+      vida.onde.copy(e.ele);
+      vida.atraso.fixar(0);
+      vida.baque.fixar(0);
+      vida.mordida = e.mordeu;
+      vida.novo = false;
+      return;
+    }
+    const tau = FOME.segue.tau * (1 - e.prende) + 1e-3;
+    vida.onde.x = amortecer(vida.onde.x, e.ele.x, tau, dt);
+    vida.onde.y = amortecer(vida.onde.y, e.ele.y, tau, dt);
+    vida.onde.z = e.ele.z;
+    vida.atraso.passo(FOME.segue.foge * e.vento * (1 - e.prende), dt);
+    // O baque: a boca bate e o corpo inteiro sente.
+    if (e.mordeu && !vida.mordida) {
+      vida.baque.velocidade += 14;
+      engolir();
+    }
+    vida.mordida = e.mordeu;
+    vida.baque.passo(0, dt);
+    // (O relógio de fora pode voltar, numa captura com instante fixo.)
+    if (vida.t >= vida.proxima || vida.t < vida.engolidas[0]) engolir();
+  }
+
   function montarEspinha(e) {
     const a = e.olhar * RAD;
     const l = e.mira * RAD;
-    boca.set(e.lado, e.atras, e.fundo);
+    boca.set(e.lado, e.atras + vida.atraso.valor, e.fundo - 0.5 * vida.atraso.valor);
     frente.set(Math.sin(l) * Math.cos(a), -Math.cos(l) * Math.cos(a), Math.sin(a));
     c1.copy(boca).addScaledVector(frente, -e.pescoco);
     rabo.set(e.raboX, e.raboY, e.raboZ);
@@ -324,7 +426,16 @@ export function criarDevorador(modelo, cidade) {
     }
     // A curva acabou antes do corpo: segue em reta.
     for (; n < N; n += 1) for (let k = 0; k < 3; k += 1) esp.p[n * 3 + k] = 2 * esp.p[(n - 1) * 3 + k] - esp.p[(n - 2) * 3 + k];
-    if (e.ondular) e.ondular(esp.p, N, espaco);
+    // O tronco nada: ondas que correm da boca para trás, dos dois lados da espinha.
+    if (vida.move > 0) {
+      const { amplitude, comprimento, periodo } = FOME.ondula;
+      for (let i = 1; i < N; i += 1) {
+        const q = (i / AMOSTRAS) * COMPRIMENTO;
+        const a = amplitude * vida.move * limitar((q - 0.6) / 4) * e.raio;
+        esp.p[i * 3] += a * ruido1d(q / comprimento - vida.t / periodo, 61);
+        esp.p[i * 3 + 2] += a * 0.8 * ruido1d(q / comprimento - vida.t / periodo, 67);
+      }
+    }
     // Os eixos, levados de um ponto ao outro sem torcer.
     eixoN.set(1, 0, 0);
     for (let i = 0; i < N; i += 1) {
@@ -337,7 +448,7 @@ export function criarDevorador(modelo, cidade) {
       eixoN.toArray(esp.n, i * 3);
       eixoB.toArray(esp.b, i * 3);
       const q = (i / AMOSTRAS) * COMPRIMENTO;
-      esp.r[i] = reta(PERFIL, q) * (1 + (e.inchar ? e.inchar(q) : 0));
+      esp.r[i] = reta(PERFIL, q) * (1 + FOME.engole.incha * incha(q));
     }
   }
 
@@ -367,16 +478,45 @@ export function criarDevorador(modelo, cidade) {
   const giro = new THREE.Matrix4();
   const pontas = new Float32Array(pecas.length * 3); // onde prender a peça da ponta de cada pétala
 
+  // Uma peça sugada: vem de longe, em volta da boca, passa por cima da borda e
+  // desce pela garganta, encolhendo. "forca" 0: não aparece.
+  function sugar(peca, R, forca) {
+    const s = (((vida.t / peca.suga + peca.sorte * 7) % 1) + 1) % 1;
+    // Acelera na direção da boca.
+    const u1 = s * s * (0.6 + 0.4 * s);
+    const longe = u1 < 0.6 ? misturar(3, 1.22, u1 / 0.6) : misturar(1.22, 0.25, (u1 - 0.6) / 0.4);
+    const adiante = u1 < 0.6 ? misturar(0.4, 1.15, Math.sin((u1 / 0.6) * Math.PI * 0.5)) : misturar(1.15, -3.2, ((u1 - 0.6) / 0.4) ** 1.4);
+    const volta = (peca.volta + 70 * u1) * RAD;
+    amostrar(Math.max(-adiante, 0));
+    radial.copy(am.n).multiplyScalar(Math.cos(volta)).addScaledVector(am.b, Math.sin(volta)).normalize();
+    raiz.copy(am.p).addScaledVector(radial, longe * R).addScaledVector(am.f, Math.max(adiante, 0) * R);
+    const t = peca.tam * R * forca * limitar(s * 6) * limitar((1 - u1) * 5);
+    const a = vida.t * (1.4 + peca.sorte * 2) + peca.sorte * 40;
+    eixoY.copy(radial).multiplyScalar(Math.cos(a)).addScaledVector(am.f, Math.sin(a)).normalize();
+    eixoX.crossVectors(radial, am.f).normalize();
+    eixoZ.crossVectors(eixoX, eixoY);
+    matriz.makeBasis(eixoX.multiplyScalar(t), eixoY.multiplyScalar(t), eixoZ.multiplyScalar(t)).setPosition(raiz);
+    malhas[peca.malha].setMatrixAt(peca.lugar, matriz);
+  }
+
   // Um quadro. "e": o estado do roteiro (devoradorEm, em roteiro.js), mais:
   // ele (onde está o escolhido, na vista da câmera), giro (a câmera rolada, em
-  // radianos), camera, cor e forca da luz dele.
+  // radianos), camera, cor e forca da luz dele, e o que "viver" pede.
   function atualizar(e) {
     grupo.visible = e.existe > 0;
-    if (!grupo.visible) return;
+    if (!grupo.visible) {
+      vida.novo = true;
+      return;
+    }
+    viver(e);
     montarEspinha(e);
-    const R = e.raio;
+    const R = e.raio * (1 + 0.05 * vida.baque.valor);
     for (let i = 0; i < pecas.length; i += 1) {
       const peca = pecas[i];
+      if (peca.suga) {
+        sugar(peca, R, e.suga * vida.move);
+        continue;
+      }
       amostrar(peca.q);
       const volta = peca.volta * RAD;
       radial.copy(am.n).multiplyScalar(Math.cos(volta)).addScaledVector(am.b, Math.sin(volta)).normalize();
@@ -384,6 +524,13 @@ export function criarDevorador(modelo, cidade) {
       let abre = peca.abre;
       if (peca.boca === 2) abre += e.ponta;
       else if (peca.boca > 0) abre += e.petala * peca.boca;
+      if (vida.move > 0) {
+        // As torres da boca mastigam, cada uma no seu tempo, e abrem com o
+        // baque; as escamas levantam quando a engolida passa.
+        if (peca.boca > 0) {
+          abre += FOME.mastiga.graus * ruido1d(vida.t / FOME.mastiga.periodo + peca.sorte * 50, 71) * (1 - 0.6 * e.fecha) + 9 * vida.baque.valor;
+        } else if (!peca.dentro) abre += FOME.engole.escamas * incha(peca.q);
+      }
       const c = Math.cos(abre * RAD);
       const s = Math.sin(abre * RAD);
       eixoY.copy(am.f).multiplyScalar(c).addScaledVector(radial, s).normalize();
@@ -392,9 +539,14 @@ export function criarDevorador(modelo, cidade) {
       eixoX.crossVectors(eixoY, eixoZ).normalize();
       if (peca.elo >= 0) raiz.fromArray(pontas, peca.elo * 3);
       else raiz.copy(am.p).addScaledVector(radial, peca.raio * am.r * R);
-      // Quanto dele já existe: o corpo se monta da cauda para a boca.
-      const existe = limitar((e.existe * (COMPRIMENTO + 1.5) - (COMPRIMENTO - peca.q)) / 1.5);
-      const t = peca.tam * R * existe;
+      // O corpo se monta da cauda para a boca: cada peça é arrancada da cidade
+      // e voa até o lugar dela, rodando, e chega devagar.
+      const voo = limitar((e.existe * (COMPRIMENTO + VOO.trecho + 1) - (COMPRIMENTO - peca.q) - peca.sorte) / VOO.trecho);
+      const falta = (1 - voo) ** 3;
+      const t = peca.tam * R * limitar(voo * 5);
+      if (falta > 0 && peca.elo < 0) {
+        raiz.addScaledVector(radial, falta * VOO.fora * R * (0.6 + 0.8 * peca.sorte)).addScaledVector(am.f, falta * VOO.frente * R * (peca.sorte - 0.3));
+      }
       const alto = peca.boca === 2 ? t * e.alonga : t;
       matriz.makeBasis(eixoX.multiplyScalar(t), eixoY, eixoZ.multiplyScalar(t));
       if (peca.boca === 1) pontas.set([raiz.x + eixoY.x * t * PRENDE, raiz.y + eixoY.y * t * PRENDE, raiz.z + eixoY.z * t * PRENDE], i * 3);
@@ -402,6 +554,7 @@ export function criarDevorador(modelo, cidade) {
       matriz.elements[5] *= alto;
       matriz.elements[6] *= alto;
       matriz.setPosition(raiz);
+      if (falta > 0) matriz.multiply(giro.makeRotationZ(falta * VOO.voltas * 2 * Math.PI * (peca.sorte - 0.5) * 2));
       if (peca.gira !== 0) matriz.multiply(giro.makeRotationY(peca.gira * RAD));
       if (peca.tomba !== 0) matriz.multiply(giro.makeRotationZ(peca.tomba * RAD));
       malhas[peca.malha].setMatrixAt(peca.lugar, matriz);
@@ -413,7 +566,8 @@ export function criarDevorador(modelo, cidade) {
     for (let a = 0; a <= aneis; a += 1) {
       const q = 0.08 + (a / aneis) * (COMPRIMENTO - 0.1);
       amostrar(q);
-      const existe = limitar((e.existe * (COMPRIMENTO + 1.5) - (COMPRIMENTO - q)) / 1.5);
+      // O forro só aparece quando as peças dali já chegaram.
+      const existe = limitar((e.existe * (COMPRIMENTO + VOO.trecho + 1) - (COMPRIMENTO - q) - 0.6 * VOO.trecho - 0.5) / (0.4 * VOO.trecho));
       const raio = am.r * R * FORRO.raio * existe;
       for (let l = 0; l < lados; l += 1) {
         const g = (l / lados) * 2 * Math.PI;
@@ -424,7 +578,7 @@ export function criarDevorador(modelo, cidade) {
     posicoesForro.needsUpdate = true;
 
     // No lugar: em volta dele, no espaço da câmera, rolado com ela.
-    grupo.matrix.makeRotationZ(e.giro).setPosition(e.ele);
+    grupo.matrix.makeRotationZ(e.giro).setPosition(vida.onde);
     grupo.matrix.premultiply(e.camera.matrixWorld);
     grupo.matrixWorldNeedsUpdate = true;
     u.ele.value.copy(e.ele);
@@ -436,7 +590,8 @@ export function criarDevorador(modelo, cidade) {
     u.vaza.value = e.vaza;
     u.sombraDeFora.value = e.sombraDeFora;
     u.sombraDeDentro.value = e.sombraDeDentro;
-    u.engole.value.set(e.engole.onde, e.engole.largura, e.engole.forca, 0);
+    const { janelas } = FOME.engole;
+    u.engole.value.set(ondeVai(0), forcaDaEngolida(0) * janelas * e.sobra, ondeVai(1), forcaDaEngolida(1) * janelas * e.sobra);
   }
 
   return { grupo, atualizar, u, quantas: pecas.length };

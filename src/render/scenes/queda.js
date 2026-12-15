@@ -48,7 +48,8 @@
 // 3. no golpe a imagem vira dois tons (o passo "clarao" de pos/cadeia.js, que
 //    recebe a força daqui);
 // 4. nunca há mais de 3 golpes em 1 s, somando os marcados e os de fundo: um
-//    clarão marcado espera a vez (nunca some) e o de fundo cede a vez a ele;
+//    clarão marcado espera a vez (e só some se a rolagem já foi para longe do
+//    ponto dele) e o de fundo cede a vez a ele;
 // 5. com reduzir movimento não há clarão nenhum, nem marcado nem de fundo;
 // 6. se a cena fica mais de 1 s sem ser desenhada (a rolagem saiu da queda), o
 //    clarão que tocava ou esperava a vez é esquecido: nada toca na volta.
@@ -90,6 +91,7 @@ import {
   devoradorEm,
   LENTE,
   LUZ_NA_PAREDE,
+  MASSA,
   luzNoApagar,
   PASSAGEM,
   PASSAGEM_POR_FORMATO,
@@ -265,18 +267,17 @@ const TOM = {
   // inteira).
   relampagoDeFundo: 0.3,
 };
-// A luz dele no Devorador: a força, a distância em que ela cai à metade (em
-// unidades da cena), o pouco de ambiente e as janelas.
+// Quanto o Devorador se contrai em cada pulso do apagar (fração do raio).
+const APERTO_NO_PULSO = 0.16;
+// O Devorador: o pouco de ambiente e as janelas (a luz dele nele está no
+// roteiro, DEVORADOR).
 const NO_DEVORADOR = {
-  luz: 3,
-  alcance: 1.1,
   ambiente: 0.014,
   janelas: 0.13,
   // O quanto ele faz sombra nele mesmo, por unidade para trás da boca.
   sombraDeFora: 0.9,
   sombraDeDentro: 0.4,
   vaza: 2.2,
-  engole: { onde: -9, largura: 0.6, forca: 0 },
 };
 const RESTO_NO_LOG = TOM.resto.map(([x, y]) => [x, Math.log(y)]);
 // Quanto a luz dele passa do branco: só o que passa de 1 vaza em bloom
@@ -319,6 +320,9 @@ const ESPERA = 1 - GOLPES[1][0] + 0.05;
 // nada toca na volta. Em segundos; com 1 s, os golpes de antes já saíram da
 // conta do limite.
 const PAUSA = 1;
+// Até que distância do ponto dele (em rolagem) um clarão que esperou a vez ainda
+// toca.
+const LONGE_DO_PONTO = 0.05;
 // Um golpe: sobe e desce em "duracao" segundos a partir de "inicio".
 function golpe(t, inicio, duracao) {
   const x = (t - inicio) / duracao;
@@ -909,6 +913,12 @@ export function criarQueda({ recursos = {} } = {}) {
     // A vez: um relâmpago só começa a ESPERA do começo do anterior.
     if (linha.tocando >= 0 && agora - linha.inicio >= DURACAO) linha.tocando = -1;
     const livre = linha.tocando < 0 && agora >= linha.ultimo + ESPERA;
+    // Quem esperou demais e ficou longe do seu ponto não toca: cada clarão
+    // conta o que acontece ali.
+    while (linha.naFila > 0 && Math.abs(CLAROES[linha.fila[0]].ponto - progresso) > LONGE_DO_PONTO) {
+      linha.naFila -= 1;
+      for (let k = 0; k < linha.naFila; k += 1) linha.fila[k] = linha.fila[k + 1];
+    }
     if (prender) {
       // Preso no pico: conta como um golpe só, quando acende.
       linha.naFila = 0;
@@ -1014,6 +1024,11 @@ export function criarQueda({ recursos = {} } = {}) {
     const lz = LUGAR_ESCOLHIDO[2];
 
     tocarClaroes(segundos, progresso, reduzir);
+    // O que se vê no clarão que toca agora (CLAROES, no roteiro). O apagão não é
+    // dois tons: é a imagem inteira indo ao preto (pos/erro.js).
+    const noClarao = toque.forca > 0 ? CLAROES[toque.clarao].tipo : '';
+    const apagao = noClarao === 'apagao' ? toque.forca : 0;
+    if (apagao > 0) toque.forca = 0;
     clarao.forca = toque.forca;
     medidas.forca = toque.forca;
 
@@ -1137,17 +1152,41 @@ export function criarQueda({ recursos = {} } = {}) {
     }
 
     // O Devorador: onde o roteiro o põe, em volta dele, na vista da câmera.
+    let comeuTudo = false;
     if (devorador) {
       const e = devoradorEm(progresso);
+      if (noClarao === 'massa') Object.assign(e, MASSA);
       e.ele = ondeNaVista;
       e.giro = giroCamera;
       e.camera = camera;
+      e.segundos = segundos;
+      e.dt = viva.dt;
+      e.reduzir = reduzir;
+      e.vento = viva.forca;
+      e.sobra = sobra;
+      e.prende = e.fecha;
+      // Cada pulso da luz dele é um aperto do bicho: ele se contrai, e ela cai.
+      e.raio *= 1 - APERTO_NO_PULSO * e.fecha * (1 - sobra);
       e.cor = corEscolhido;
       Object.assign(e, NO_DEVORADOR, opcoes.ajusteDevorador);
       // A luz que ele dá ao bicho cai com a do corpo dele (TOM.ele), até apagar.
       const daLuz = acesa * curva(TOM.ele, progresso);
       e.forca = e.luz * daLuz;
       e.vaza *= e.fecha * daLuz;
+      // No corte da luz some tudo junto: as janelas e o pouco de ambiente.
+      e.janelas *= sobra;
+      e.ambiente *= sobra;
+      // Nos dois tons ele é preto, para a forma se ler; por dentro da boca, a luz
+      // vai mais fundo.
+      if (toque.forca > 0) {
+        e.janelas = 0;
+        e.ambiente = 0;
+        if (noClarao === 'massa') e.forca = 0;
+        else {
+          e.forca = e.luz * 3;
+          e.sombraDeDentro = 0.12;
+        }
+      }
       devorador.atualizar(e);
       // O buraco na imagem, com ele (pos/erro.js).
       const b = buracoEm(progresso);
@@ -1157,7 +1196,14 @@ export function criarQueda({ recursos = {} } = {}) {
       b.y = luzNaTela.y;
       b.luz = acesa;
       b.tempo = reduzir ? 0 : segundos;
+      b.apagao = apagao;
       Object.assign(buraco, b);
+      // Com o buraco na tela inteira, a cidade e a chuva não aparecem: não se
+      // desenham (senão sobrava um círculo delas em volta da brasa, onde o
+      // buraco nunca come).
+      comeuTudo = buraco.ligado && buraco.avanco < -(0.85 + camera.aspect / 2);
+      if (cidade) cidade.grupo.visible = !comeuTudo;
+      chuva.malha.visible = !comeuTudo;
     }
 
     // A brasa: acende onde ele está quando a luz corta. Com o portal, cai para
@@ -1216,7 +1262,7 @@ export function criarQueda({ recursos = {} } = {}) {
     // a cidade já preta, o vão da rua ao fundo ficava como uma mancha pálida ao
     // lado da brasa.
     const ceu = CEU_NO_ESCURO + (1 - CEU_NO_ESCURO) * sobra;
-    cena.background.copy(corFundo).multiplyScalar(ceu).lerp(corPico, estoura);
+    cena.background.copy(corFundo).multiplyScalar(comeuTudo ? 0 : ceu).lerp(corPico, estoura);
     cena.fog.color.copy(corNevoa).multiplyScalar(ceu).lerp(corPico, estoura);
     // A chuva escurece junto com a cidade, sem sumir.
     const restoDaChuva = TOM.chuva + (1 - TOM.chuva) * tomDaCidade.resto ** 0.25;

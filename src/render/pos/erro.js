@@ -40,6 +40,7 @@ export const ERRO = {
   codigo: uniform(0.5),
   luz: uniform(1),
   tempo: uniform(0),
+  apagao: uniform(0),
 };
 
 const sorteio = (c, semente) => hash(c.x.add(c.y.mul(521)).add(semente));
@@ -104,11 +105,16 @@ export function corDoErro(entrada, amostrar) {
 
   // O bicho fica por cima do buraco.
   const bicho = float(1).sub(entrada.a).saturate();
-  return vec4(max(mix(mix(fora, dentro, buraco), entrada.rgb, bicho), 0), 1);
+  // No apagão a imagem inteira vai ao preto e só sobra quem tem luz própria (o
+  // que passa do branco: ele).
+  const inteira = max(mix(mix(fora, dentro, buraco), entrada.rgb, bicho), 0).toVar();
+  const aceso = smoothstep(0.75, 1.5, inteira.g);
+  return vec4(inteira.mul(float(1).sub(u.apagao.mul(float(1).sub(aceso)))), 1);
 }
 
 // O estado deste quadro: { avanco, curva, quebra, protege, codigo, luz, giro
-// (a câmera rolada, radianos), x, y (ele, em uv), tempo }.
+// (a câmera rolada, radianos), x, y (ele, em uv), tempo, apagao (0 a 1: a
+// imagem no preto, menos ele) }.
 export function ajustarErro(e, aspecto) {
   ERRO.rumo.value.set(-Math.sin(e.giro), -Math.cos(e.giro));
   ERRO.ele.value.set(e.x, e.y);
@@ -120,4 +126,5 @@ export function ajustarErro(e, aspecto) {
   ERRO.codigo.value = e.codigo;
   ERRO.luz.value = e.luz;
   ERRO.tempo.value = e.tempo;
+  ERRO.apagao.value = e.apagao;
 }

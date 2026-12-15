@@ -696,6 +696,60 @@ html[data-pronto] :is(.cabecalho__nome, .cabecalho__contato, .botao-menu) {
   transition: opacity 0.5s;
 }
 
+/* As letras que o Devorador come na queda (scripts/erro-pagina.js): as cópias
+   voam nesta camada; o link fica no lugar, invisível e funcionando. No toque,
+   em que não há mouse para trazer as letras de volta, o link comido não
+   responde: um toque ali seria às cegas (o MENU leva aos mesmos lugares). */
+.letras-comidas {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fff;
+}
+
+.letras-comidas span {
+  position: absolute;
+  text-align: center;
+  will-change: transform;
+}
+
+[data-comido] [data-embaralhar],
+[data-comido]::after {
+  visibility: hidden;
+}
+
+@media (hover: none) {
+  [data-comido] {
+    pointer-events: none;
+  }
+}
+
+/* A frase do fim da queda: as letras que ele comeu, acesas e tortas, e o resto
+   apagado. */
+.frase-roubada__palavra {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.frase-roubada__palavra span {
+  display: inline-block;
+  opacity: 0.68;
+}
+
+.frase-roubada__palavra span[data-roubada] {
+  color: #fff;
+  margin-inline: 0.06em;
+  font-family: var(--fonte-titulo);
+  opacity: 0;
+}
+
+.frase-roubada[hidden],
+.embaralhado [data-embaralhar][hidden] {
+  display: none;
+}
+
 /* Menu (A7): botão MENU no canto e o menu sobreposto. O item ativo ganha a
    barra à esquerda. Design final na B9. */
 .botao-menu {
