@@ -83,15 +83,6 @@
         ],
         "px_por_metro": 55.5,
         "giro": 44.2
-      },
-      "sombra": {
-        "canal": 1,
-        "ele": [
-          555.0,
-          323.0
-        ],
-        "px_por_metro": 79.0,
-        "giro": 0.0
       }
     }
   }

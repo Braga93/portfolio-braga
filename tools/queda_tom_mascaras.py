@@ -8,9 +8,10 @@ Duas imagens, cada uma com até três máscaras (uma por canal):
   "sino" (0,45, 0,65 e 0,85; e 0,71), em que todos chegam de um lado só. Vêm
   dos renders de uma cor por clone de tools/ultima_luz_q4_quadros.py, em
   material/queda/ultima-luz/q4/quadros/ (a forma é o alfa).
-- em sino-b.webp, a máscara "sombra": a sombra antes do dono (o plano P5 da
-  blocagem, E2). É a mão do clarão aprovado de 0,80 (public/queda/claroes.webp),
-  borrada e menor, para passar como sombra na parede acesa.
+- sombra.webp: a mão da sombra antes do dono (E3.3), que tira a luz dele das
+  fachadas (src/render/cidade/cidade.js). Uma mão só, a amarela do render
+  q4-0850-sino, com o braço saindo pela borda de cima e os dedos para baixo. A
+  de antes era a mão do clarão de 0,80 borrada, com três mãos: virava mancha.
 (O arranjo "fiel", as três pranchas aprovadas da Q1 em tom.webp, saiu na limpeza
 do portão da E2, em 2026-12-14: o Braga escolheu o sino, a decisão D9. A imagem
 está em material/queda/guardados-2026-12-14/ e na tag queda-e2 do Git.)
@@ -20,9 +21,10 @@ Tudo em pixels da tela de 1920 x 1080, com as figuras já giradas.
 Uso: python tools/queda_tom_mascaras.py
 """
 import json
+import math
 from pathlib import Path
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 RAIZ = Path(__file__).resolve().parent.parent
 Q4 = RAIZ / 'material' / 'queda' / 'ultima-luz' / 'q4'
@@ -44,22 +46,45 @@ def do_sino(nome):
         return img.convert('RGBA').getchannel('A'), dados['ele'], dados['giro']
 
 
-# A sombra antes do dono: quantos pixels da máscara por metro (com 79, o quadro
-# inteiro do clarão ocupa pouco mais de metade da altura da tela, e a mão, um
-# terço) e o raio do borrão, em pixels da máscara reduzida.
-SOMBRA = {'px_por_metro': 79.0, 'borrao': 12}
+# A mão da sombra: onde ficam o ombro e a palma no render (dão o giro do braço),
+# quantos pixels do render cabem no lado do recorte, o lado da imagem, onde a
+# palma cai nela (o mesmo de PALMA_NA_SOMBRA, em cidade.js: 0,48 e 0,64 é o meio
+# da mão, um pouco acima deste ponto) e o raio do borrão.
+SOMBRA = {
+    'render': 'q4-0850-sino-cores.png',
+    'ombro': (610, 365),
+    'palma': (995, 535),
+    'recorte': 640,
+    'lado': 512,
+    'palma_em': (0.5, 0.66),
+    'borrao': 2.6,
+}
 
 
-def da_sombra():
-    """A mão do clarão de 0,80, borrada: a forma, onde ele fica nela e o giro (0: o plano é posto na tela pelo roteiro)."""
-    quadros = json.loads(QUADROS.read_text(encoding='utf-8'))['claroes']
-    x, y, largura, altura = quadros['quadro']
-    ele = quadros['mascaras']['080']['ele']
-    with Image.open(PUBLICO / quadros['arquivo']) as img:
-        forma = img.convert('RGB').getchannel('R').crop((x, y, x + largura, y + altura))
-    if forma.size != TELA:
-        raise SystemExit(f'sombra: esperava {TELA}, veio {forma.size}')
-    return forma, [ele[0] - x, ele[1] - y], 0.0
+def gravar_sombra():
+    with Image.open(Q4 / 'quadros' / SOMBRA['render']) as img:
+        r, g, b, a = img.convert('RGBA').split()
+    # A cor do clone amarelo, por faixa em cada canal.
+    sim = lambda canal, f: canal.point(lambda v: 255 if f(v) else 0)
+    forma = sim(r, lambda v: v > 200)
+    for outra in (sim(g, lambda v: v > 190), sim(b, lambda v: v < 150), sim(a, lambda v: v > 128)):
+        forma = ImageChops.darker(forma, outra)
+    forma = forma.filter(ImageFilter.MedianFilter(5))
+    (ox, oy), (px, py) = SOMBRA['ombro'], SOMBRA['palma']
+    # O eixo do braço vira o "para baixo" da imagem.
+    giro = math.atan2(py - oy, px - ox) - math.pi / 2
+    c, s = math.cos(giro), math.sin(giro)
+    k = SOMBRA['recorte'] / SOMBRA['lado']
+    mx, my = (f * SOMBRA['recorte'] for f in SOMBRA['palma_em'])
+    mao = forma.transform(
+        (SOMBRA['lado'],) * 2,
+        Image.AFFINE,
+        (c * k, -s * k, px - c * mx + s * my, s * k, c * k, py - s * mx - c * my),
+        resample=Image.BICUBIC,
+    ).filter(ImageFilter.GaussianBlur(SOMBRA['borrao']))
+    destino = PUBLICO / 'sombra.webp'
+    Image.merge('RGB', (mao,) * 3).save(destino, quality=86, method=6)
+    print(f'sombra.webp: {SOMBRA["lado"]} x {SOMBRA["lado"]}, {destino.stat().st_size / 1024:.1f} KB')
 
 
 # chave em quadros.json -> (arquivo, [(nome da máscara, fonte, se cobre o escolhido)])
@@ -69,7 +94,7 @@ CONJUNTOS = {
         'sino.webp',
         [('045', do_sino('q4-0450-sino3'), False), ('065', do_sino('q4-0650-sino'), False), ('085', do_sino('q4-0850-sino'), True)],
     ),
-    'sinoB': ('sino-b.webp', [('071', do_sino('q4-0710-sino'), False), ('sombra', da_sombra(), False)]),
+    'sinoB': ('sino-b.webp', [('071', do_sino('q4-0710-sino'), False)]),
 }
 
 
@@ -83,12 +108,10 @@ def main():
             if forma.size != TELA:
                 raise SystemExit(f'{chave} {nome}: esperava {TELA}, veio {forma.size}')
             canais[canal] = forma.resize(tamanho, Image.LANCZOS)
-            if nome == 'sombra':
-                canais[canal] = canais[canal].filter(ImageFilter.GaussianBlur(SOMBRA['borrao']))
             mascaras[nome] = {
                 'canal': canal,
                 'ele': [round(ele[0] * REDUCAO, 1), round(ele[1] * REDUCAO, 1)],
-                'px_por_metro': SOMBRA['px_por_metro'] if nome == 'sombra' else PX_POR_METRO * REDUCAO,
+                'px_por_metro': PX_POR_METRO * REDUCAO,
                 'giro': giro,
                 **({'na_frente': True} if na_frente else {}),
             }
@@ -96,6 +119,7 @@ def main():
         quadros[chave] = {'arquivo': arquivo, 'largura': tamanho[0], 'altura': tamanho[1], 'mascaras': mascaras}
         print(f'{arquivo}: {tamanho[0]} x {tamanho[1]}, {(PUBLICO / arquivo).stat().st_size / 1024:.0f} KB ({", ".join(mascaras)})')
     QUADROS.write_text(json.dumps(quadros, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    gravar_sombra()
 
 
 if __name__ == '__main__':

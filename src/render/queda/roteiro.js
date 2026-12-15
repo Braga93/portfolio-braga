@@ -316,39 +316,74 @@ export function brasaEm(p, comPortal = true) {
   return estadoDaBrasa;
 }
 
-// A sombra antes do dono (P5): a sombra de uma mão, maior que um andar, cruza
-// a parede acesa antes de a mão aparecer. Vem de cima e da esquerda, de onde a
-// mão vai entrar em 0,52, e passa por cima dele: a parede só está acesa em
-// volta dele, e é ali que a sombra se vê (por cima ou ao lado, ela cai no
-// escuro e some). As chaves são [progresso, x, y, giro em graus] da palma, na
-// tela, em unidades do grupo dele (ele é o 0, 0). "forca": quanto ela
-// escurece; entra e sai em fusão.
+// A sombra antes do dono (P5; o Braga a escolheu em 2026-12-14, E3.3: "a A, só
+// nas fachadas"): a sombra de uma mão aberta, maior que um prédio, vem pela
+// parede antes de a mão aparecer. Ela só tira a luz dele das fachadas
+// (cidade.js): ele e o brilho dele ficam inteiros. A luz é ele, então a sombra
+// aponta sempre para ele e cresce enquanto chega. "lado": para onde ela fica, a
+// partir dele, em graus na tela (0 para a direita, 90 para baixo); vem da
+// esquerda porque do alto ela caía no vão da rua, que já é escuro, e sumia.
+// "distancia": dele até a palma, e "tamanho": o lado da imagem da mão, os dois
+// em alturas de tela (com a tela em pé, o caminho é outro: SOMBRA_EM_PE).
 export const SOMBRA = {
   de: 0.42,
-  ate: 0.525,
-  fusao: 0.025,
-  forca: 0.9,
-  caminho: [
-    [0.42, -2.4, 2.4, -60],
-    [0.47, -0.4, 0.3, -46],
-    [0.525, 2.4, -1.5, -30],
+  ate: 0.56,
+  entra: 0.03,
+  sai: 0.04,
+  forca: 1,
+  // (O caminho leva 0,14 de rolagem, como os movimentos da câmera: com 0,11 a
+  // checagem de fluidez acusava parada abrupta.)
+  lado: [
+    [0.405, 176],
+    [0.545, 188],
+  ],
+  distancia: [
+    [0.405, 0.78],
+    [0.545, 0.36],
+  ],
+  tamanho: [
+    [0.405, 1.25],
+    [0.545, 1.7],
+  ],
+  // Sombra só se vê em parede acesa: a luz dele abre na cidade enquanto ela
+  // passa ("aberta", de 0 a 1), até o raio e a força daqui, e os raios baixam.
+  aberta: [
+    [0.37, 0],
+    [0.465, 1],
+    [0.505, 1],
+    [0.6, 0],
+  ],
+  raioNaTela: 0.42,
+  pintada: 1.5,
+  raios: 0.5,
+};
+// Com a tela em pé não há parede à esquerda dele: a sombra desce do alto, pela
+// parede da direita (bem do alto, ela cairia no vão escuro da rua), menor.
+const SOMBRA_EM_PE = {
+  lado: [
+    [0.405, 292],
+    [0.545, 284],
+  ],
+  distancia: [
+    [0.405, 0.6],
+    [0.545, 0.25],
+  ],
+  tamanho: [
+    [0.405, 0.75],
+    [0.545, 1],
   ],
 };
-const estadoDaSombra = { forca: 0, x: 0, y: 0, giro: 0 };
-export function sombraEm(p, semMovimento = false) {
+const estadoDaSombra = { forca: 0, lado: 0, distancia: 1, tamanho: 1, aberta: 0 };
+export function sombraEm(p, formato = 16 / 9, semMovimento = false) {
   const s = estadoDaSombra;
-  s.forca = SOMBRA.forca * suave5(trecho(p, SOMBRA.de, SOMBRA.de + SOMBRA.fusao)) * (1 - suave5(trecho(p, SOMBRA.ate - SOMBRA.fusao, SOMBRA.ate)));
-  // Sem movimento, ela fica parada no meio do caminho e só entra e sai.
-  const q = semMovimento ? SOMBRA.caminho[1][0] : limitar((p - SOMBRA.de) / (SOMBRA.ate - SOMBRA.de)) * (SOMBRA.ate - SOMBRA.de) + SOMBRA.de;
-  const c = SOMBRA.caminho;
-  let i = 1;
-  while (i < c.length - 1 && q > c[i][0]) i += 1;
-  // Reta entre as chaves, com a velocidade do trecho inteiro suave nas pontas
-  // (ela já vem andando de fora da tela e sai andando).
-  const u = limitar((q - c[i - 1][0]) / (c[i][0] - c[i - 1][0]));
-  s.x = c[i - 1][1] + (c[i][1] - c[i - 1][1]) * u;
-  s.y = c[i - 1][2] + (c[i][2] - c[i - 1][2]) * u;
-  s.giro = c[i - 1][3] + (c[i][3] - c[i - 1][3]) * u;
+  s.forca = SOMBRA.forca * suave5(trecho(p, SOMBRA.de, SOMBRA.de + SOMBRA.entra)) * (1 - suave5(trecho(p, SOMBRA.ate - SOMBRA.sai, SOMBRA.ate)));
+  // Sem movimento, ela fica parada no fim do caminho e só entra e sai.
+  const q = semMovimento ? SOMBRA.distancia[SOMBRA.distancia.length - 1][0] : p;
+  const caminho = formato < 1 ? SOMBRA_EM_PE : SOMBRA;
+  s.lado = chaves(caminho.lado, q);
+  s.distancia = chaves(caminho.distancia, q);
+  s.tamanho = chaves(caminho.tamanho, q);
+  s.aberta = chaves(SOMBRA.aberta, p);
   return s;
 }
 

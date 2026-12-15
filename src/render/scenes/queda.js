@@ -31,8 +31,8 @@
 // - claroes.webp: a máscara das silhuetas de cada clarão, um canal por clarão
 //   (tools/queda_clarao_montar.py). É a colagem da imagem que o Braga aprovou
 //   parada, antes de qualquer código;
-// - sino.webp e sino-b.webp: as máscaras das figuras seguradas e da sombra
-//   (tools/queda_tom_mascaras.py);
+// - sino.webp e sino-b.webp: as máscaras das figuras seguradas, e sombra.webp:
+//   a mão da sombra na parede (tools/queda_tom_mascaras.py);
 // - quadros.json: onde fica cada quadro e cada máscara.
 // Sem um desses arquivos, a peça dele não aparece e a cena continua.
 //
@@ -98,6 +98,7 @@ import {
   PASSAGEM_POR_FORMATO,
   QUEDA_VIVA,
   ritmo,
+  SOMBRA,
   sombraEm,
   TOMBO_ADIANTADO,
 } from '../queda/roteiro.js';
@@ -396,8 +397,8 @@ function criarEscolhido3d(modelo, agarrado = null) {
   const virada = normalView.dot(positionViewDirection).abs();
   const borda = float(1).sub(virada).pow(2);
   const faceta = normalView.dot(vec3(...LUZ_FACETAS.toArray())).max(0);
-  // O corpo fica por cima das silhuetas que não o cobrem (a mão do clarão, a
-  // sombra na parede), como o atlas sempre ficou. Um material opaco é
+  // O corpo fica por cima das silhuetas que não o cobrem (a mão do clarão),
+  // como o atlas sempre ficou. Um material opaco é
   // desenhado antes de todos os transparentes, e as silhuetas, que são
   // transparentes, apagavam o corpo onde passavam por ele; marcado como
   // transparente (segue opaco na imagem), ele entra na ordem delas: depois
@@ -606,7 +607,9 @@ const antesDaSecao = (entrada) => (entrada === undefined || entrada >= 1 ? 0 : (
 export function criarQueda({ recursos = {} } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color();
-  const cidade = criarCidade(recursos.cidade);
+  const cidade = criarCidade(recursos.cidade, {
+    sombra: recursos['queda-sombra'] ? criarTextura(recursos['queda-sombra']) : null,
+  });
   // A névoa por distância do original (de 4,5 a 34 da cena).
   cena.fog = new THREE.Fog(new THREE.Color(), cidade?.nevoa.perto ?? 4.5, cidade?.nevoa.longe ?? 34);
   if (cidade) cena.add(cidade.grupo);
@@ -662,9 +665,6 @@ export function criarQueda({ recursos = {} } = {}) {
   }
   // As do roteiro (FIGURAS), cada uma no trecho dela.
   const seguradas = FIGURAS.map((f) => ({ figura: f, plano: criarFigura(f.recurso, f.mascara) }));
-  // A sombra antes do dono (P5) e a brasa (P11 e P12).
-  // (A sombra é borrada de propósito: fica como está na imagem.)
-  const sombra = criarFigura('queda-sino-b', 'sombra', { nitida: false });
   // O clarão de 0,80 foi aprovado como imagem parada, numa tela de 1080 de
   // altura: quantos pixels dela cabem numa unidade do grupo dele, à distância
   // dele, por tangente de meia lente.
@@ -883,6 +883,7 @@ export function criarQueda({ recursos = {} } = {}) {
     aspecto: 16 / 9,
     pintada: 0,
     raioNaTela: TOM.raioNaTela[0][1],
+    sombra: null,
   };
 
   // O que a fila do pós precisa para os dois tons (pos/cadeia.js,
@@ -1240,6 +1241,16 @@ export function criarQueda({ recursos = {} } = {}) {
     luzNaTela.x = (naTela.x + 1) / 2;
     luzNaTela.y = (1 - naTela.y) / 2;
     luzNaTela.forca = naFrente ? acesa * (ajuste?.raios ?? curva(TOM.raios, progresso)) : 0;
+    // A sombra antes do dono, na parede. Sombra só se vê em parede acesa: a luz
+    // dele abre na cidade enquanto ela passa, e os raios baixam (SOMBRA).
+    const sombra = comMaos ? sombraEm(progresso, camera.aspect, reduzir) : null;
+    tomDaCidade.sombra = sombra;
+    if (sombra && sombra.aberta > 0 && !ajuste) {
+      const { aberta } = sombra;
+      tomDaCidade.raioNaTela += (SOMBRA.raioNaTela - tomDaCidade.raioNaTela) * aberta;
+      tomDaCidade.pintada += (SOMBRA.pintada * acesa - tomDaCidade.pintada) * aberta;
+      luzNaTela.forca += (SOMBRA.raios * (naFrente ? acesa : 0) - luzNaTela.forca) * aberta;
+    }
     if (cidade) cidade.ajustarTom(tomDaCidade);
     // Com o 3D, o atlas não aparece: rolado e maior, ele não casaria com a pose
     // de lado do atlas no pico do clarão (o clarão é refeito quando as mãos
@@ -1294,7 +1305,7 @@ export function criarQueda({ recursos = {} } = {}) {
       }
       silhuetas.u.forca.value = comMascara !== null ? inteiras : 0;
     }
-    // As figuras seguradas e a sombra. Todas apagadas; depois, as da vez.
+    // As figuras seguradas. Todas apagadas; depois, as da vez.
     for (let k = 0; k < planos.length; k += 1) {
       planos[k].u.forca.value = 0;
       planos[k].grupo.visible = !aquecido;
@@ -1304,7 +1315,7 @@ export function criarQueda({ recursos = {} } = {}) {
     const cosGiro = Math.cos(giro);
     const senGiro = Math.sin(giro);
     let haFigura = false;
-    // Sem as mãos: nenhuma figura, nenhuma sombra.
+    // Sem as mãos: nenhuma figura.
     if (comMaos) {
       // Cada figura no trecho dela, chegando por deriva. No clarão, elas dão
       // lugar às silhuetas dele; a que o clarão mostra aparece inteira, onde
@@ -1343,17 +1354,6 @@ export function criarQueda({ recursos = {} } = {}) {
         plano.u.forca.value = forca;
         plano.grupo.visible = true;
         haFigura = true;
-      }
-      // A sombra antes do dono: atrás dele, cruzando a parede acesa.
-      if (sombra) {
-        const e = sombraEm(progresso, reduzir);
-        const forca = e.forca * (1 - inteiras);
-        if (forca > 0) {
-          sombra.colocar(e.x * cosGiro + e.y * senGiro, -e.x * senGiro + e.y * cosGiro, THREE.MathUtils.degToRad(e.giro) - giro);
-          sombra.u.forca.value = forca;
-          sombra.grupo.visible = true;
-          haFigura = true;
-        }
       }
     }
     // Com alguma silhueta à vista, o pós faz o recorte dela.

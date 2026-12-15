@@ -288,7 +288,12 @@ function tingir(original, tom, saida = new THREE.Color()) {
   return saida.multiplyScalar(alvo / Math.max(claridade(tom), 1e-6));
 }
 
-export function criarCidade(modelo) {
+// Onde a palma fica na imagem da sombra (public/queda/sombra.webp), em uv.
+const PALMA_NA_SOMBRA = [0.48, 0.64];
+
+// "sombra": a textura da mão da sombra na parede (scenes/queda.js), ou nada:
+// sem ela o material não ganha conta nenhuma.
+export function criarCidade(modelo, { sombra = null } = {}) {
   const grupo = new THREE.Group();
   grupo.matrixAutoUpdate = false;
   const malhaOriginal = modelo?.scene?.getObjectByProperty('isMesh', true);
@@ -428,6 +433,11 @@ export function criarCidade(modelo) {
     centro: uniform(new THREE.Vector2(0.5, 0.5)),
     pintada: uniform(0),
     escalaNaTela: uniform(new THREE.Vector2(1, 1)),
+    // A sombra de uma mão nas fachadas: a força, e o que leva o uv da tela, a
+    // partir dele, ao uv da imagem da mão.
+    sombra: uniform(0),
+    sombraU: uniform(new THREE.Vector3(1, 0, 0.5)),
+    sombraV: uniform(new THREE.Vector3(0, 1, 0.5)),
   };
   // A conta é feita na vista da câmera, com a posição e a normal que o material
   // já tem para a névoa e as luzes (positionView e normalView). Medido na E1,
@@ -458,7 +468,13 @@ export function criarCidade(modelo) {
   })();
   // Com teto: uma fachada colada nele somava as duas luzes, passava muito do
   // branco, e o passo de cor a desbotava num ponto branco.
-  const luzDoEscolhido = pintura.mul(tom.cor).mul(luzDifusa.add(luzPintada).min(TOM.teto).mul(contato));
+  const semSombra = sombra
+    ? (() => {
+        const ate = vec3(screenUV.sub(tom.centro), 1);
+        return texture(sombra, vec2(ate.dot(tom.sombraU), ate.dot(tom.sombraV))).r.mul(tom.sombra).oneMinus();
+      })()
+    : float(1);
+  const luzDoEscolhido = pintura.mul(tom.cor).mul(luzDifusa.add(luzPintada).min(TOM.teto).mul(contato).mul(semSombra));
 
   // O material da cidade: o do original, com as janelas, a esteira e a luz do
   // escolhido. (Com 0, a aspereza do material como ela é.)
@@ -651,6 +667,21 @@ export function criarCidade(modelo) {
     tom.cor.value.copy(novo.cor);
     tom.raioInverso2.value = 1 / (novo.raio * novo.raio);
     tom.alcanceInverso2.value = 1 / (novo.alcance * novo.alcance);
+    // A sombra: na imagem, os dedos apontam para baixo e a palma fica em
+    // PALMA_NA_SOMBRA. Na tela, apontam para ele.
+    const s = novo.sombra;
+    tom.sombra.value = s ? s.forca : 0;
+    if (s && s.forca > 0) {
+      const a = THREE.MathUtils.degToRad(s.lado);
+      const px = Math.cos(a) * s.distancia;
+      const py = Math.sin(a) * s.distancia;
+      // Para onde os dedos apontam: de volta para ele.
+      const dx = -Math.cos(a);
+      const dy = -Math.sin(a);
+      const k = 1 / s.tamanho;
+      tom.sombraU.value.set(dy * k * novo.aspecto, -dx * k, PALMA_NA_SOMBRA[0] - (px * dy - py * dx) * k);
+      tom.sombraV.value.set(dx * k * novo.aspecto, dy * k, PALMA_NA_SOMBRA[1] - (px * dx + py * dy) * k);
+    }
   }
 
   // Onde fica o meio do portal na cena, neste quadro, mesmo antes de ele abrir

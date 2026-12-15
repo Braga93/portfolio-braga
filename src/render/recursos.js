@@ -47,8 +47,10 @@ export const RECURSOS = [
   // laço de 0,80 em diante. É o mesmo rig do laço: só as trilhas são usadas.
   { nome: 'queda-escolhido-agarrado', url: noSite('/queda/escolhido-agarrado.glb'), tipo: 'gltf' },
   { nome: 'queda-claroes', url: noSite('/queda/claroes.webp'), tipo: 'imagem' },
+  // A mão da sombra antes do dono, nas fachadas (tools/queda_tom_mascaras.py).
+  { nome: 'queda-sombra', url: noSite('/queda/sombra.webp'), tipo: 'imagem' },
   // As figuras seguradas da queda (as mãos), no arranjo "sino", em que todos
-  // chegam de um lado só: 0,45, 0,65 e 0,85 numa imagem, 0,71 e a sombra na
+  // chegam de um lado só: 0,45, 0,65 e 0,85 numa imagem, 0,71 na
   // outra, um canal por máscara (tools/queda_tom_mascaras.py; Plano da sessão
   // 4, E1 e E2). As silhuetas são renders do modelo dos clones.
   { nome: 'queda-sino', url: noSite('/queda/sino.webp'), tipo: 'imagem' },
