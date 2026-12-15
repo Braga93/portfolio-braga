@@ -58,3 +58,15 @@ Na frente, uma mão grande cortada pela borda, que é a protagonista; no meio, d
 ## Imagem gerada
 
 Imagens geradas (Gemini, Manus) valem como pose ou composição. Rostos derivam para personagens de filme, e massas viram bloco sem vão; essas nunca se publicam ([[Decisões]], 2026-12-02).
+
+## Dizer que é grande e está longe (2026-12-15, a vinda do Devorador)
+
+- Crescer na tela não é aproximar. A distância só se lê com alguma coisa que ligue o longe ao perto: um corpo que afina até o horizonte, preso lá.
+- Esse corpo precisa ser visto de lado. Vindo reto para a câmera, a cabeça tapa tudo. O caminho se desenha primeiro na tela, e depois no espaço.
+- O tamanho real não muda; a perspectiva faz o resto. De longe, o miúdo (as janelas) diz a escala antes da forma.
+- Desenhar o caminho num esquema simples, com a câmera de verdade, sai em segundos por tentativa; no site, cada uma custa um minuto.
+- A direção conta a história: ela vem de onde ele caiu. Com a câmera rolando, "de cima" tem de valer na tela, e não só na cena.
+- Por dentro de uma boca, o que dá vida é a ordem: anéis iguais que abrem um depois do outro. O mesmo movimento em todos ao mesmo tempo vira máquina.
+- Quem entra em cena precisa de uma porta. Uma criatura que aparece por cima do cenário é um adesivo; a que sai de trás dele, e o empurra para passar, pertence ao lugar.
+- A destruição mais clara é a das coisas que já estavam ali: o prédio que voa diz mais que a imagem distorcida. E poucos dizem mais que muitos.
+- Coisa grande num lugar apertado só convence se o lugar ceder: quem abre espaço é o cenário, na medida exata do corpo, nem mais nem menos.

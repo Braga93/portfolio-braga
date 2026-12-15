@@ -341,8 +341,8 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}) {
       cadeia.ajustarLuz(a.luz ?? null);
       // As silhuetas da cena na tela (só a queda tem): o recorte delas.
       cadeia.ajustarRecorte(a.recorte?.ligado ?? false);
-      // O buraco que o Devorador come na imagem (só a queda tem).
-      cadeia.ajustarErro(a.buraco ?? null);
+      // O que o Devorador come da imagem (só a queda tem).
+      cadeia.ajustarErro(a.buraco?.ligado ? a.buraco.estado : null);
       cadeia.ajustarTV(segundos, estado.reduzirMovimento, { estatica, carrossel: 1 - Math.min(aberto, 1), dt });
 
       if (t <= 0) {

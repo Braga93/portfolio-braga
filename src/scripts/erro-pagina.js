@@ -1,6 +1,6 @@
 // O Erro na página (docs/queda/Perseguidores.md, P5 e P6): o Devorador também
-// come as letras do topo. Enquanto ele persegue o escolhido, o nome e o "Vamos
-// conversar" descolam, letra por letra, e são puxados para a boca; no fim, a
+// come as letras do topo. Na engolida, junto com o resto da tela, o nome e o
+// "Vamos conversar" descolam e são puxados para a boca; no fim, a
 // frase da queda se monta com as letras que ele comeu, e o resto dela fica
 // apagado.
 //
@@ -18,8 +18,8 @@ import { estado } from './store.js';
 // O que ele come, na ordem: de onde a onde da seção (cada letra leva "leva" de
 // rolagem para chegar à boca) e quem.
 const COMIDA = [
-  { seletor: '.cabecalho__nome', de: 0.63, ate: 0.69, leva: 0.034 },
-  { seletor: '.cabecalho__contato', de: 0.7, ate: 0.806, leva: 0.036 },
+  { seletor: '.cabecalho__nome', de: 0.772, ate: 0.818, leva: 0.03 },
+  { seletor: '.cabecalho__contato', de: 0.776, ate: 0.824, leva: 0.03 },
 ];
 // Onde fica a boca na tela (frações da largura e da altura).
 const BOCA = [0.47, 0.43];

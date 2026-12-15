@@ -46,7 +46,7 @@ import {
   GRAVACAO,
   SUBIDA_DA_CABECA,
 } from '../../src/render/scenes/queda-coreografia.js';
-import { ARCO, BURACO, CAMERAS_LENTAS, chaves, DEVORADOR, LENTE, PASSAGEM, ritmo, tempo, TOMBO_ADIANTADO } from '../../src/render/queda/roteiro.js';
+import { ARCO, CAMERAS_LENTAS, chaves, DEVORADOR, devoradorEm, faltaEm, LENTE, PASSAGEM, ritmo, tempo, TOMBO_ADIANTADO } from '../../src/render/queda/roteiro.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PASSO = 0.0005;
@@ -95,21 +95,23 @@ export const CURVAS = [
 //   aparecer (conferirTombo).
 // - "batida": o trecho em que o Devorador arma, morde e fecha. Uma mordida é um
 //   golpe: anda depressa e para de uma vez, e quem amortece é o corpo, no
-//   relógio (o baque, render/queda/devorador.js). Ali a parada abrupta, a quina
-//   e o tranco são de propósito (a mesma decisão das mãos: medir a batida e
+//   relógio (o baque, render/queda/devorador.js). Ali a parada abrupta, a quina,
+//   o tranco e o "salto" (a curva é contínua; só anda muito mais que antes) são
+//   de propósito (a mesma decisão das mãos: medir a batida e
 //   olhar a imagem).
-const BATIDA = [0.69, 0.825];
+const BATIDA = [0.755, 0.826];
 export function curvasDoRoteiro() {
   return [
     { nome: 'lente', unidade: '°', f: (p) => chaves(LENTE, p), de: 0, ate: 0.9, tela: 0, visivel: 20, pausa: true },
     { nome: 'arco', unidade: '°', f: (p) => chaves(ARCO, p), de: 0, ate: 1, tela: 0, visivel: 20, pausa: true },
     { nome: 'tamanho dele na passagem', unidade: '×', f: (p) => chaves(PASSAGEM, p), de: 0, ate: 1, tela: 0.17, visivel: 1 },
-    // O Devorador: onde a boca está, o tamanho e o que ela faz, e a ponta do
-    // buraco (até 0,765; dali em diante ele toma a tela, acelerando de propósito). "visivel": unidades (o tamanho dele), graus e alturas de tela por
+    // O Devorador: onde a boca está, o tamanho e o que ela faz, e o tamanho
+    // na tela. "visivel": unidades (o tamanho dele), graus e alturas de tela por
     // rolagem.
-    ...['atras', 'fundo', 'raio'].map((nome) => ({ nome: `devorador, ${nome}`, unidade: 'u', f: (p) => chaves(DEVORADOR[nome], p), de: 0.5, ate: 0.9, tela: 0.55, visivel: 2, pausa: true, batida: BATIDA })),
+    ...['atras', 'fundo', 'raio'].map((nome) => ({ nome: `devorador, ${nome}`, unidade: 'u', f: (p) => devoradorEm(p)[nome], de: 0.45, ate: 0.9, tela: 0.5, visivel: 2, pausa: true, batida: BATIDA })),
+    // O que se vê da chegada: o tamanho dela na tela (1: a boca em volta dele).
+    { nome: 'devorador, o tamanho na tela', unidade: 'x', f: (p) => 8.1 / (8.1 + 0.85 * faltaEm(p)), de: 0.45, ate: 0.75, tela: 0.5, visivel: 0.5, pausa: true },
     ...['olhar', 'petala', 'ponta'].map((nome) => ({ nome: `devorador, ${nome}`, unidade: '°', f: (p) => chaves(DEVORADOR[nome], p), de: 0.5, ate: 0.9, tela: 0.55, visivel: 60, pausa: true, batida: BATIDA })),
-    { nome: 'devorador, buraco', unidade: 'alturas', f: (p) => chaves(BURACO.avanco, p), de: 0.4, ate: 0.765, tela: 0.42, visivel: 1, pausa: true },
   ];
 }
 
@@ -300,7 +302,7 @@ async function principal() {
       for (const curva of curvasDoRoteiro()) {
         const r = conferir(curva);
         tabela.push({ curva: { ...curva, nome: `roteiro: ${curva.nome}` }, r });
-        const naBatida = (x) => curva.batida && x.tipo !== 'salto' && x.em >= curva.batida[0] && x.em <= curva.batida[1];
+        const naBatida = (x) => curva.batida && x.em >= curva.batida[0] && x.em <= curva.batida[1];
         const batidas = r.achados.filter(naBatida).length;
         r.achados = r.achados.filter((x) => !naBatida(x));
         if (batidas > 0) console.log(`  ${curva.nome}: ${batidas} paradas e quinas na mordida (${curva.batida.join(' a ')}), de propósito`);

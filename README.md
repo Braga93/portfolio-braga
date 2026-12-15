@@ -62,7 +62,7 @@ src/                  o site
     cidade/cidade.js  a cidade da queda: os prédios em laço, o giro da rua, a noite, as janelas, a
                       luz do escolhido nas fachadas
     queda/roteiro.js  o roteiro da queda, em funções puras do progresso: a câmera, as câmeras
-                      lentas, o Devorador e o buraco, os clarões, o apagar e a brasa; e os números
+                      lentas, o Devorador e o que ele come, os clarões, o apagar e a brasa; e os números
                       do que anda no relógio (a cidade passando, a chuva, o corpo dele)
     queda/devorador.js  quem o persegue: um bicho de prédios em instâncias, ao longo de uma espinha
     animacao/         utilitários de movimento: eases, amortecimento, ruído, quaternion
@@ -89,7 +89,7 @@ src/                  o site
                       tem a faixa de interferência que atravessa a tela (só no hero e nos
                       projetos, scenes/gerenciador.js) e a ondulação, uma faixa que ondula
                       como água e desce pela tela enquanto os braços do corredor estão de pé
-      erro.js         o buraco que o Devorador come na imagem, em blocos, com o código no fundo
+      erro.js         a engolida: o que resta da imagem corre para a boca do Devorador
       lente.js        lente de TV antiga sobre a tela inteira (sempre o primeiro passo)
       rastro.js       textura do rastro do mouse: por onde o cursor passou, apagando com o tempo
     transicoes/       peças das passagens entre seções: na cena (hero e corredor como painéis dos projetos), chão

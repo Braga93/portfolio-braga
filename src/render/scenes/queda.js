@@ -60,17 +60,24 @@ import * as THREE from 'three/webgpu';
 import {
   cameraFar,
   cameraNear,
+  cameraProjectionMatrix,
   float,
   floor,
+  Fn,
+  mix,
   mod,
   normalView,
   positionView,
   positionViewDirection,
+  smoothstep,
+  step,
   texture,
   uniform,
   uv,
+  varyingProperty,
   vec2,
   vec3,
+  vec4,
   viewZToPerspectiveDepth,
 } from 'three/tsl';
 import {
@@ -89,11 +96,11 @@ import {
   brasaEm,
   chaves,
   CLAROES,
-  buracoEm,
   devoradorEm,
+  ENGOLIU,
+  erroEm,
   LENTE,
   LUZ_NA_PAREDE,
-  MASSA,
   luzNoApagar,
   PASSAGEM,
   PASSAGEM_POR_FORMATO,
@@ -105,6 +112,7 @@ import { criarCamera, criarTrilho } from './trilho.js';
 import { criarParticulas } from './particulas.js';
 import { criarCidade } from '../cidade/cidade.js';
 import { criarDevorador } from '../queda/devorador.js';
+import { ALFA_DELE } from '../pos/erro.js';
 import { amortecer, criarRelogio, Mola } from '../animacao/amortecer.js';
 import { ruidoFractal } from '../animacao/ruido.js';
 import { VERDE_CODIGO } from '../../data/cores.js';
@@ -269,16 +277,29 @@ const TOM = {
   // inteira).
   relampagoDeFundo: 0.3,
 };
+// A que distância da câmera a chuva mais próxima conta quando ele está em cena: de
+// longe, a primeira; com a boca já nele, a segunda (atrás dela, que conta com a
+// distância de verdade: queda/devorador.js).
+const GOTA_ATRAS_DELE = [3.8, 9.5];
+// Para onde os prédios arrancados voam (cidade.js, morder): passam pela frente da
+// boca e acabam no fundo da goela, em unidades a partir do anel dela.
+const GOELA = { frente: 2.2, fundo: 4 };
+// A que distância da câmera fica a boca quando ela chega nele.
+const DISTANCIA_DA_CHEGADA = 8.1;
+// Quanto a imagem cede a mais quando ele puxa o ar (fração do puxão).
+const CEDE_COM_O_FOLEGO = 0.16;
 // Quanto o Devorador se contrai em cada pulso do apagar (fração do raio).
 const APERTO_NO_PULSO = 0.16;
-// O Devorador: o pouco de ambiente e as janelas (a luz dele nele está no
-// roteiro, DEVORADOR).
+// O Devorador: a luz dele nele (a força e a distância em que cai à metade), o
+// pouco de ambiente, que deixa o tronco se ler no escuro, e as janelas.
 const NO_DEVORADOR = {
-  ambiente: 0.014,
-  janelas: 0.13,
+  luz: 3,
+  alcance: 1.1,
+  ambiente: 0.07,
+  janelas: 0.22,
   // O quanto ele faz sombra nele mesmo, por unidade para trás da boca.
-  sombraDeFora: 0.9,
-  sombraDeDentro: 0.4,
+  sombraDeFora: 0.55,
+  sombraDeDentro: 0.26,
   vaza: 2.2,
 };
 const RESTO_NO_LOG = TOM.resto.map(([x, y]) => [x, Math.log(y)]);
@@ -405,7 +426,10 @@ function criarEscolhido3d(modelo, agarrado = null) {
   // transparentes: um material opaco é desenhado antes de todos eles. Assim a
   // chuva (ordem 20) não risca por cima dele, e quem tiver ordem menor que 22
   // fica atrás dele, e maior, na frente.
-  const material = new THREE.MeshBasicNodeMaterial({ transparent: true });
+  // No alfa ele grava ALFA_DELE, sem mistura (a cor é a mesma): o que o
+  // Devorador come é a imagem em volta, nunca ele (pos/erro.js).
+  const material = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.NoBlending });
+  material.opacityNode = float(ALFA_DELE);
   material.depthNode = viewZToPerspectiveDepth(positionView.z.mul(PERTO_DOS_PREDIOS), cameraNear, cameraFar);
   material.colorNode = u.cor.mul(float(LUZ_3D.base).add(faceta.mul(LUZ_3D.faceta)).add(borda.mul(LUZ_3D.borda)));
   const gravacao = modelo.scene;
@@ -536,6 +560,23 @@ export function criarQueda({ recursos = {} } = {}) {
     opacidade: 0.32,
     semente: 1,
   });
+  // Com o Devorador em cena, a chuva não risca por cima dele: no teste de
+  // profundidade, a gota mais perto que "gotaMaisPerto" conta como se estivesse
+  // ali, atrás dele (que conta como muito perto: queda/devorador.js) e ainda na
+  // frente da cidade. E as coladas na câmera, que viram faixas claras na tela
+  // toda, somem. Sem ele (0), nada muda.
+  const gotaMaisPerto = uniform(0);
+  const longeDaGota = varyingProperty('float', 'vLongeDaGota');
+  const comEle = step(0.001, gotaMaisPerto);
+  chuva.malha.material.vertexNode = Fn(() => {
+    const v = positionView.toVar();
+    longeDaGota.assign(v.z.negate());
+    const naTela = cameraProjectionMatrix.mul(vec4(v, 1));
+    const z = v.z.min(gotaMaisPerto.negate());
+    const empurrada = cameraProjectionMatrix.mul(vec4(v.xy, z, 1)).z.mul(v.z).div(z);
+    return vec4(naTela.xy, mix(naTela.z, empurrada, comEle), naTela.w);
+  })();
+  chuva.malha.material.opacityNode = chuva.malha.material.opacityNode.mul(mix(float(1), smoothstep(1.4, 2.4, longeDaGota), comEle));
   chuva.malha.frustumCulled = false;
   chuva.malha.renderOrder = 20;
   frente.add(chuva.malha);
@@ -768,8 +809,16 @@ export function criarQueda({ recursos = {} } = {}) {
   // Se há silhueta na tela neste quadro: o pós liga o recorte delas
   // (pos/cadeia.js, ajustarRecorte). Nenhuma: o Devorador é opaco e tem corpo.
   const recorte = { ligado: false };
-  // O buraco que o Devorador come na imagem (pos/erro.js).
-  const buraco = { ligado: false };
+  // O que o Devorador come da imagem (pos/erro.js).
+  const buraco = { ligado: false, estado: null };
+  const ondeBoca = new THREE.Vector3();
+  const fomeDele = {
+    boca: new THREE.Vector3(),
+    frente: new THREE.Vector3(),
+    corpo: Array.from({ length: devorador?.quantasEsferas ?? 0 }, () => new THREE.Vector4()),
+    arranca: 0,
+    engole: 0,
+  };
   // Opções de teste (painel ?debug): "preso" segura o clarão no pico, para a
   // captura sair igual em toda rodada.
   // "escolhido" troca a peça dele: '3d' (a gravação) ou 'atlas' (só o atlas,
@@ -794,7 +843,6 @@ export function criarQueda({ recursos = {} } = {}) {
     luz: 'ligada',
     ajusteTom: null,
     ajusteDevorador: null,
-    ajusteBuraco: null,
     bancada: null,
   };
   function ajustar(novas = {}) {
@@ -802,7 +850,6 @@ export function criarQueda({ recursos = {} } = {}) {
     if (novas.clarao === 'solto' || novas.clarao === 'preso') opcoes.clarao = novas.clarao;
     if (novas.luz === 'ligada' || novas.luz === 'desligada') opcoes.luz = novas.luz;
     if ('ajusteTom' in novas) opcoes.ajusteTom = novas.ajusteTom && typeof novas.ajusteTom === 'object' ? { ...novas.ajusteTom } : null;
-    if ('ajusteBuraco' in novas) opcoes.ajusteBuraco = novas.ajusteBuraco && typeof novas.ajusteBuraco === 'object' ? { ...novas.ajusteBuraco } : null;
     if ('ajusteDevorador' in novas) opcoes.ajusteDevorador = novas.ajusteDevorador && typeof novas.ajusteDevorador === 'object' ? { ...novas.ajusteDevorador } : null;
     if (novas.escolhido === '3d' || novas.escolhido === 'atlas') opcoes.escolhido = novas.escolhido;
     if (Number(novas.tamanho) > 0) opcoes.tamanho = String(novas.tamanho);
@@ -1006,6 +1053,7 @@ export function criarQueda({ recursos = {} } = {}) {
       giro = 0,
       giroCamera = giro,
       caminho = progresso,
+      torcida = 0,
     } = cidade ? cidade.atualizar(viagem, segundos, camera, reduzir, FUNDO_FIGURAS, atrasoDoMundo, caiu) : {};
     // O tempo do mundo para ele: a descida, o tombo, o giro e a gravação
     // desaceleram juntos.
@@ -1026,11 +1074,12 @@ export function criarQueda({ recursos = {} } = {}) {
     const lz = LUGAR_ESCOLHIDO[2];
 
     tocarClaroes(segundos, progresso, reduzir);
-    // O que se vê no clarão que toca agora (CLAROES, no roteiro). O apagão não é
-    // dois tons: é a imagem inteira indo ao preto (pos/erro.js).
-    const noClarao = toque.forca > 0 ? CLAROES[toque.clarao].tipo : '';
-    const apagao = noClarao === 'apagao' ? toque.forca : 0;
-    if (apagao > 0) toque.forca = 0;
+    // O "raio" (CLAROES, no roteiro) não é dois tons: é um relâmpago como os de
+    // fundo, só que no lugar marcado.
+    if (toque.forca > 0 && CLAROES[toque.clarao].tipo === 'raio') {
+      toque.fundo = Math.max(toque.fundo, toque.forca);
+      toque.forca = 0;
+    }
     clarao.forca = toque.forca;
     medidas.forca = toque.forca;
 
@@ -1157,9 +1206,9 @@ export function criarQueda({ recursos = {} } = {}) {
     let comeuTudo = false;
     if (devorador) {
       const e = devoradorEm(progresso);
-      if (noClarao === 'massa') Object.assign(e, MASSA);
       e.ele = ondeNaVista;
       e.giro = giroCamera;
+      e.torcida = torcida;
       e.camera = camera;
       e.segundos = segundos;
       e.dt = viva.dt;
@@ -1178,34 +1227,32 @@ export function criarQueda({ recursos = {} } = {}) {
       // No corte da luz some tudo junto: as janelas e o pouco de ambiente.
       e.janelas *= sobra;
       e.ambiente *= sobra;
-      // Nos dois tons ele é preto, para a forma se ler; por dentro da boca, a luz
-      // vai mais fundo.
-      if (toque.forca > 0) {
-        e.janelas = 0;
-        e.ambiente = 0;
-        if (noClarao === 'massa') e.forca = 0;
-        else {
-          e.forca = e.luz * 3;
-          e.sombraDeDentro = 0.12;
-        }
-      }
       devorador.atualizar(e);
-      // O buraco na imagem, com ele (pos/erro.js).
-      const b = buracoEm(progresso);
-      Object.assign(b, opcoes.ajusteBuraco);
-      b.giro = giroCamera;
-      b.x = luzNaTela.x;
-      b.y = luzNaTela.y;
-      b.luz = acesa;
-      b.tempo = reduzir ? 0 : segundos;
-      b.apagao = apagao;
-      Object.assign(buraco, b);
-      // Com o buraco na tela inteira, a cidade e a chuva não aparecem: não se
-      // desenham (senão sobrava um círculo delas em volta da brasa, onde o
-      // buraco nunca come).
-      comeuTudo = buraco.ligado && buraco.avanco < -(0.85 + camera.aspect / 2);
+      // A rua abre para ela passar, e os prédios em volta da boca voam para dentro.
+      if (e.existe > 0) {
+        devorador.adianteDaBoca(-GOELA.fundo, fomeDele.boca);
+        devorador.adianteDaBoca(GOELA.frente, fomeDele.frente);
+        devorador.corpoNaVista(fomeDele.corpo);
+        fomeDele.arranca = e.arranca;
+        fomeDele.engole = e.engole;
+        cidade?.morder(camera, fomeDele);
+      } else cidade?.morder(camera);
+      // O que ela come da imagem (pos/erro.js), na direção da boca dela.
+      // O puxão cresce com a proximidade: de longe ela mal mexe na cidade.
+      const b = erroEm(progresso);
+      const proximidade = Math.min(DISTANCIA_DA_CHEGADA / Math.max(-devorador.ondeEstaABoca(ondeBoca).z, 1), 1);
+      ondeBoca.applyMatrix4(camera.projectionMatrix);
+      b.bocaX = (ondeBoca.x + 1) / 2;
+      b.bocaY = (1 - ondeBoca.y) / 2;
+      b.puxa *= proximidade * (1 + CEDE_COM_O_FOLEGO * devorador.respiro());
+      b.alcance *= proximidade;
+      buraco.ligado = b.ligado;
+      buraco.estado = b;
+      // Engolida a imagem, a cidade e a chuva não aparecem: não se desenham.
+      comeuTudo = progresso >= ENGOLIU;
       cidade?.mostrarPredios(!comeuTudo);
       chuva.malha.visible = !comeuTudo;
+      gotaMaisPerto.value = e.existe > 0 ? GOTA_ATRAS_DELE[0] + (GOTA_ATRAS_DELE[1] - GOTA_ATRAS_DELE[0]) * suave(trecho(proximidade, 0.5, 0.95)) : 0;
     }
 
     // A brasa: acende onde ele está quando a luz corta. Com o portal, cai para

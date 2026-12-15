@@ -11,7 +11,7 @@ criado: 2026-12-15
 # Perseguidores
 
 > [!info] Estado
-> **Aprovado pelo Braga em 2026-12-15** ("sim, comece pela P0"), com as cinco recomendações (G1 a G5). A ideia de base: **o Desabamento junto com o Erro.** **P0 · A queda limpa: PASSOU em 2026-12-15** ("sim, siga para a P1"; `testes/queda/perseguidores-p0-limpa.jpg`). Da P1 em diante o assistente segue sozinho, com o Braga longe do PC ("pode prosseguir com o plano sem minha permissão"): em cada portão vale a recomendação do assistente, e o julgamento do Braga fica para o fim. **P1 a P7: feitas em 2026-12-15**, com o Devorador inteiro no site (`testes/queda/perseguidores-devorador.jpg`). **Falta:** o Braga rolar a queda e dizer se está pronta, e a leitura oficial dos qps com a máquina parada. Só então a tag.
+> **Aprovado pelo Braga em 2026-12-15** ("sim, comece pela P0"), com as cinco recomendações (G1 a G5). A ideia de base: **o Desabamento junto com o Erro.** **P0 · A queda limpa: PASSOU em 2026-12-15** ("sim, siga para a P1"; `testes/queda/perseguidores-p0-limpa.jpg`). Da P1 em diante o assistente segue sozinho, com o Braga longe do PC ("pode prosseguir com o plano sem minha permissão"): em cada portão vale a recomendação do assistente, e o julgamento do Braga fica para o fim. **P1 a P7: feitas em 2026-12-15.** O Braga viu no site e pediu correções: a fera fica, mas ela e o Erro têm de conversar melhor. O plano está em [[#Rodada 2 · A fera e o Erro]]. **Ele comparou os três modos no site e confirmou o C, o puxão**; o A e o B saíram do código. Pediu de volta a aproximação da versão antiga, e a vinda foi refeita (`testes/queda/devorador-vinda.jpg`). Depois pediu a fera vindo de cima, a garganta viva e a pulsação rara: feito ("De cima", no fim; `testes/queda/devorador-de-cima.jpg`). Depois pediu que ela saísse da fresta por onde ele cai, e uma ideia nova para o Erro: feito ("Da fresta", no fim; `testes/queda/devorador-da-fresta.jpg`). **O novo Erro, a rua arrancada, está aprovado.** A correção que ele pediu junto, a fera atravessando prédios, está feita ("Sem atravessar", no fim) e **aprovada**. Da Rodada 2 falta a R4: os qps com a máquina parada e um celular de verdade.
 > Este é o plano só dos perseguidores. Vale sobre as partes deles no [[Plano da sessão 4]]; para o resto da queda, o outro continua valendo.
 
 **Congelado (só se mexe por exceção, com o sim do Braga):** a câmera, o escolhido e o cenário. Estão aprovados.
@@ -223,3 +223,199 @@ Aceitas em 2026-12-15, todas como recomendadas.
 | G3 | A frase do fim montada com as letras comidas | Sim |
 | G4 | O clarão branco de 0,80 | Trocar por um apagão: dois instantes de preto quando a boca fecha |
 | G5 | O nome | "O Devorador", até ele achar um melhor |
+
+## Rodada 2 · A fera e o Erro
+
+> [!info] Estado
+> **O Braga escolheu o C em 2026-12-15** ("C, mas gostaria de ter um vislumbre no site dos três modos"). Ele comparou os três rolando e confirmou o C no mesmo dia. A prancha da escolha: `testes/queda/devorador-conversa.jpg`. Nela, a cidade, ele e a fera são capturas do site; só a forma do que some é esboço.
+
+### O que o Braga disse
+
+- A versão da P1 tinha uma entrada boa e com sentido, e uma mordida só, que engolia o escolhido inteiro. A finalização piorou.
+- A pulsação é boa, mas repetitiva demais.
+- O crucial: o Erro não deixa espaço para o protagonismo da fera, e a tela fica poluída, sem tempo de digerir.
+- A silhueta do raio de 0,33 não tem pé nem cabeça: sai, e fica só o raio comum.
+
+### O diagnóstico
+
+Hoje o Erro tem vida própria: rói sozinho, longe da boca, o tempo todo. Por isso disputa a tela com a fera em vez de contar o que ela faz. De 0,42 a 0,80 há sempre três ou mais coisas se mexendo além dela.
+
+### A regra nova
+
+1. **Só a fera come.** Nada some sem um gesto dela, e o que some tem a marca da boca dela.
+2. **O preto é o palco.** O que foi comido é preto limpo, sem código e sem blocos soltos. Sobre ele a fera se lê inteira, com o tronco.
+3. **Uma coisa por vez.** Um gesto, a consequência, um respiro. Nunca dois acontecimentos juntos até a engolida.
+4. **A engolida é o único momento em que tudo acontece junto.** Ele, o resto da tela e as letras vão de uma vez só.
+
+### A história, de 0 a 1 (no caminho A)
+
+| Rolagem | A tela | A fera | O que se sente |
+| --- | --- | --- | --- |
+| 0,00–0,46 | Inteira. Em 0,33, um raio comum | Não existe | Ele cai sozinho |
+| 0,46–0,48 | A primeira bocada: um pedaço do alto some de uma vez, com a marca dos dentes | Não se vê | Alguma coisa mordeu |
+| 0,48–0,55 | Parada. A marca fica lá | — | **Respiro** |
+| 0,55–0,57 | A segunda bocada, maior | — | Está mais perto |
+| 0,57–0,70 | Nada mais some; o preto só abre passagem para o corpo dela | Sai da mordida já formada, num movimento só, e vem para ele | É isso que come |
+| 0,70–0,76 | Parada | A boca aberta em volta dele, respirando | **O respiro mais longo: ela é a protagonista** |
+| 0,76–0,82 | Tudo o que resta vai junto, com as letras do topo | Passa por cima dele e fecha de todo | Acabou |
+| 0,82 | Preto | A pulsação: uma onda só corre pelo corpo | Ele foi engolido |
+| 0,82–0,90 | Preto | A luz dele sai só pelas janelas, pisca três vezes e apaga | Está sendo digerido |
+| 0,90–1,00 | Preto, a brasa e a frase | — | Silêncio |
+
+### Os três caminhos (muda só como a tela é comida antes da engolida)
+
+| | Como é | A favor | Contra |
+| --- | --- | --- | --- |
+| **A · A mordida** (recomendado) | Bocadas com a marca dos dentes, paradas entre uma e outra | O Erro vira prova da fera antes de ela aparecer, e a entrada ganha um motivo | O desenho da marca precisa ler como mordida, e não como recorte |
+| **B · O rastro** | A tela só some onde ela já passou | O mais limpo | Perde o "falta alguma coisa" antes dela; o Erro quase some |
+| **C · O puxão** | A imagem inteira é esticada para a boca | Tudo aponta para a fera | É o mais agitado, e mexe na cidade, que está aprovada |
+
+### O que sai e o que fica
+
+- **Sai:** os prédios voando na montagem, a mordida que erra, a fresta, o entulho sugado, o código no fundo, os blocos que roem sozinhos, os clarões em preto e branco de 0,33 e 0,69 e o apagão de 0,812 (com a boca fechando de todo, o preto já vem dela).
+- **Fica:** a garganta, a coroa de torres, a luz dele nas peças, as janelas, as três piscadas, o aperto a cada uma, a frase das letras roubadas, o MENU sempre inteiro e o modo de reduzir movimento.
+- **Muda:** as letras do topo vão todas na engolida, e não aos poucos. A pulsação acontece na engolida e, com a rolagem parada, de tempos em tempos (de 8 a 14 segundos, nunca no mesmo ritmo). O corpo fica um pouco mais visível sobre o preto.
+
+### O workflow
+
+Uma etapa por vez, cada uma com algo para rolar, uma pergunta e parada. No máximo três rodadas cada.
+
+| Etapa | Entrega | Portão | Saída |
+| --- | --- | --- | --- |
+| **R1 · A fera sozinha** | A entrada da P1, uma mordida só, fechada de todo, sem nada do que sai. O preto, simples, atrás dela | "ela voltou a ser a protagonista?" | Voltar ao commit da P7 |
+| **R2 · A mordida na tela** | A tela comida do jeito escolhido, com as letras indo na engolida | "parece que foi ela que comeu?" | O caminho B, o mais simples |
+| **R3 · Os respiros** | Os tempos da tabela e a pulsação rara | "dá tempo de ver cada coisa?" | Esticar a pausa de 0,70 e tirar a segunda bocada |
+| **R4 · A conferência** | Celular, `?webgl`, reduzir movimento, fluidez, a câmera, ele e o cenário iguais, e os qps com a máquina parada | O Braga rolar a queda inteira e dizer que está pronta | — |
+
+#### Andamento da R1 e do vislumbre (2026-12-15; espera o Braga)
+
+**Os modos A e B saíram do site em 2026-12-15,** com a opção `?erro=` e a escolha do `?debug`, depois de o Braga confirmar o C.
+
+**A base, igual nos três:**
+
+- A fera entra já formada, vinda de fora da tela, num movimento só (0,50 a 0,69). Fica de boca aberta em volta dele (0,69 a 0,76). Passa por cima e fecha de todo (0,76 a 0,82).
+- Saíram a mordida que erra, os prédios voando, o entulho, o código, os blocos soltos, os dois clarões em preto e branco e o apagão. Em 0,33 fica um relâmpago comum.
+- As torres do lado da câmera ficam recolhidas com a boca aberta e descem por último, como uma tampa. Assim a garganta aparece inteira e, no fim, não sobra fresta.
+- A pulsação: uma na engolida; fora dela, a cada 9 a 15 segundos. A boca respira devagar, e no puxão a imagem cede junto com o fôlego.
+- As letras do topo vão todas na engolida.
+- Com ela em cena, a chuva passa por trás dela e somem as gotas coladas na câmera.
+
+**O puxão mudou em relação ao esboço:** a imagem só estica em volta da boca, e a borda da tela não sai do lugar até a engolida. No esboço a tela inteira encolhia, e era por isso o mais agitado dos três.
+
+| Conferência | Resultado |
+| --- | --- |
+| A câmera, ele e o cenário até 0,40, com reduzir movimento | PASSOU: nenhum ponto mudou |
+| Celular em pé em `?webgl`, reduzir movimento | PASSOU |
+| Fluidez das curvas; build | PASSOU |
+| Custo por quadro, medida relativa com o PC em uso | Perto de 2% até 0,72, 7% em 0,80 |
+| Qps pelo medidor | NÃO TESTADO, fica para a R4 |
+
+#### A vinda (2026-12-15; a distância ficou, a direção mudou: ver "De cima")
+
+O Braga, com os três modos no site: "o C continua sendo o escolhido, porém hoje ele está apenas aumentando de tamanho". Na versão antiga "o espectador conseguia ter uma dimensão da grandeza do monstro enquanto ele vinha": estava longe e agora está perto, e "sempre foi grande", por um pescoço "esticando e crescendo ao mesmo tempo".
+
+**O que estava errado:** na base nova o assistente fez o rabo andar junto com a boca, e o raio crescer. O corpo se escondia atrás da própria boca, e só o tamanho mudava.
+
+**Como ficou** (`CAMINHO`, `VINDA` e `faltaEm`, em `roteiro.js`; `montarEspinha`, em `devorador.js`):
+
+- **O tamanho dela não muda.** Quem a faz crescer na tela é a distância, de mais de cem unidades até ele.
+- **O rabo fica preso no horizonte,** no vão escuro da rua abaixo dele, o abismo para onde ele cai. A cabeça avança por uma curva fixa, e o pescoço estica atrás.
+- **A curva dá a volta nele pela esquerda** e desce por cima. É isso que deixa o corpo à vista: vindo reto para a câmera, ele some atrás da boca.
+- **De longe se veem só as janelas,** uma fileira de luzes. A luz dele acende o pescoço aos poucos, do lado virado para ele.
+- **O puxão cresce com a proximidade.**
+- **No celular em pé** o arco encolhe na largura, para caber.
+
+| Rolagem | A fera |
+| --- | --- |
+| 0,48 a 0,54 | Um fio de luzes sai do abismo |
+| 0,54 a 0,60 | Contorna pela esquerda |
+| 0,60 a 0,68 | O corpo inteiro em volta dele, e a cabeça desce |
+| 0,68 a 0,76 | De boca aberta, quase parada |
+| 0,76 a 0,82 | Engole, como antes |
+
+Para mexer no caminho: `material/queda/devorador/esquema.py` desenha o corpo na tela em doze pontos da rolagem, com a câmera do site, em segundos.
+
+| Conferência | Resultado |
+| --- | --- |
+| A câmera, ele e o cenário até 0,40, com reduzir movimento | PASSOU: nenhum ponto mudou |
+| Fluidez; solavancos, quadro a quadro, de 0,42 a 0,97 | PASSOU |
+| Celular em pé em `?webgl`, reduzir movimento, build | PASSOU |
+| Custo por quadro, medida relativa com o PC em uso | Até uns 10% a mais; duas medidas, e o ponto mais caro mudou de uma para a outra (0,68 e 0,50), dentro do ruído |
+| Qps pelo medidor; um celular de verdade | NÃO TESTADO, ficam para a R4 |
+
+#### De cima, e a garganta viva (2026-12-15; a garganta e os pulsos ficaram; o caminho mudou: ver "Da fresta")
+
+O Braga, depois de ver a vinda: "o monstro vem de cima, não de baixo", como na P1; "o interior da boca perdeu um pouco de vida"; e "em alguns momentos pode se encaixar uma pulsação, como algo natural do próprio monstro, sem tornar excessivamente repetitivo".
+
+- **O caminho** (`CAMINHO`, em `roteiro.js`): o rabo fica preso no alto, junto do vão da rua, de onde ele caiu. O corpo atravessa o topo da tela, e a cabeça desce em diagonal. Os pontos agora são dados na tela, e ela desconta 85% do giro da câmera (`fica`): presa à cidade, começava fora do quadro e acabava vindo do lado.
+- **A garganta** (`ANEIS_DA_GARGANTA` e `FOME.garganta`, em `devorador.js`): sete anéis de prédios com a fachada virada para quem olha. Abrem e fecham um depois do outro, puxando para o fundo, e as janelas clareiam junto. A força vai e vem: tem hora que quase para.
+- **A pulsação** (`PULSOS`, em `roteiro.js`; `FOME.engole`): em 0,635, com o pescoço à vista; em 0,725, de boca aberta, só se a anterior já passou; e na mordida. Parado, uma a cada 9 a 15 s. O corpo aperta antes de inchar, e a força e a velocidade mudam a cada vez.
+- **O centro do puxão** (`ondeApareceNaTela`, em `pos/lente.js`): a lente de TV amplia a imagem uns 25%, e o puxão não contava com isso. A imagem ia para um ponto fora da boca, e a fera de longe tinha uma sombra solta.
+
+| Rolagem | A fera |
+| --- | --- |
+| 0,48 a 0,54 | Um fio sai do alto, junto do vão da rua |
+| 0,54 a 0,62 | Atravessa o topo, e o pescoço estica atrás |
+| 0,62 a 0,70 | A cabeça desce sobre ele; a primeira pulsação |
+| 0,70 a 0,76 | De boca aberta, com a garganta viva |
+| 0,76 a 0,82 | Engole, como antes |
+
+Para mexer no caminho: `material/queda/devorador/natela.py` desenha o corpo na tela em doze pontos da rolagem, com a câmera e a lente do site.
+
+| Conferência | Resultado |
+| --- | --- |
+| A câmera, ele e o cenário, em 0,10, 0,20, 0,32 e 0,40, com reduzir movimento | PASSOU: nenhum ponto mudou |
+| Fluidez; solavancos, quadro a quadro, de 0,42 a 0,97 | PASSOU |
+| Celular em pé em `?webgl` (simulado), reduzir movimento, build | PASSOU |
+| Custo por quadro, medida relativa com o PC em uso | Até uns 10% a mais, dentro do ruído da medida |
+| Qps pelo medidor; um celular de verdade | NÃO TESTADO, ficam para a R4 |
+
+#### Da fresta, e o Erro é a rua (2026-12-15; **aprovado pelo Braga**: "sim, fico com o novo Erro")
+
+O Braga: "hoje a fera sai do absoluto nada, ela deve também estar parte do cenário"; tem de sair "no sentido da queda ou pela fresta que o escolhido cai". E, sobre o sugamento, pediu "uma nova ideia para a deterioração do Erro, para conversar com o cenário e a fera".
+
+**O que estava errado:** ela era desenhada por cima de toda a cidade, e o rabo acabava no meio de uma parede. O caminho também ignorava que a rua se torce com a distância.
+
+**A fresta** (`CAMINHO`, em `roteiro.js`; `maisPerto` e `porNaRua`, em `devorador.js`):
+
+- A rua é uma trincheira de umas 2,4 unidades de largura, quase a grossura dela. O caminho agora é dado em coordenadas da rua (quanto acima dele, a que distância) e torce junto com ela.
+- Longe, ela conta com a distância de verdade: as paredes a escondem, e só se vê o que a fresta deixa ver. Perto dele volta o truque de antes, para ficar inteira.
+- **A rua abre para ela passar:** as paredes se afastam dos dois lados. Sem isso as da frente picotavam o corpo. (A conta mudou em "Sem atravessar".)
+
+**A ideia nova: o Erro é a rua** (`ARRANCA` e `ENGOLE`, em `roteiro.js`; `morder`, `voar` e `ARRANCAR`, em `cidade/cidade.js`). Em vez de esticar a imagem, os prédios se soltam das paredes, giram e voam para dentro da boca. Como a cidade já sobe passando por ele, acontece até com a rolagem parada. É o Desabamento e o Erro na mesma coisa: ela é feita do que come. O puxão da imagem ficou só para a engolida (0,765 a 0,826), com a chuva e o fundo.
+
+| Rolagem | O que se vê |
+| --- | --- |
+| 0,53 a 0,58 | Janelas acesas no alto da fresta, entre as paredes |
+| 0,58 a 0,66 | Ela desce espremida, e a rua abre |
+| 0,60 a 0,76 | Os prédios se soltam e voam para a boca |
+| 0,76 a 0,82 | Vai a rua inteira, e ele |
+
+Para ajustar: `soltos` (quantos se soltam), `pedaco` (o tamanho deles no ar) e `LUZ_NOS_SOLTOS` (o brilho), em `cidade.js`. Para o caminho: `material/queda/devorador/ver_corpo.py` desenha a rua torcida e o corpo, com o que as paredes tapam em cinza.
+
+| Conferência | Resultado |
+| --- | --- |
+| A câmera, ele e o cenário, em 0,10, 0,20, 0,32 e 0,40, com reduzir movimento | PASSOU: nenhum ponto mudou |
+| Fluidez; solavancos, quadro a quadro, de 0,42 a 0,97 | PASSOU |
+| Celular em pé em `?webgl` (simulado), reduzir movimento, build, página normal ao vivo | PASSOU |
+| Custo por quadro, medida relativa com o PC em uso | Igual com e sem ela, dentro do ruído |
+| Qps pelo medidor; um celular de verdade | NÃO TESTADO, ficam para a R4 |
+
+#### Sem atravessar (2026-12-15; **aprovado pelo Braga**: "sim, aprovada")
+
+O Braga: "o monstro está meio que atravessando muitos prédios, meio que sem lógica alguma, tente corrigir isto sutilmente". Contado quadro a quadro com uma sonda (já tirada do código): eram **até 35 prédios ao mesmo tempo**, até 1,6 unidade para dentro do corpo.
+
+- **O que estava errado:** a rua abria num tanto fixo pela rolagem, sem olhar a grossura nem a posição do corpo; quando a rua se torce, o pescoço sai do meio da fresta; e parte dos prédios que voavam parava no meio do caminho ou cortava por dentro dela.
+- **A rua abre na medida do corpo** (`afastado` e `ABRIR`, em `cidade.js`; `corpoNaVista`, em `devorador.js`): a fera diz à cidade onde está, em 22 esferas, as do tronco e as da coroa. Cada prédio se afasta só o que falta para não ser atravessado, com uma folga, e os vizinhos cedem cada vez menos.
+- **Os que voam dão a volta:** até a metade do voo contornam o corpo, e só entram nele pela boca. Só se soltam os que ainda estão abaixo dela, e o voo sempre termina antes de a rua os trazer até ela.
+
+| Conferência | Resultado |
+| --- | --- |
+| Prédios atravessados, de 0,48 a 0,82 | PASSOU: nenhum (antes, até 35) |
+| Prédios voando por dentro do corpo | PASSOU: nenhum |
+| A câmera, ele e o cenário, em 0,10, 0,20, 0,32 e 0,40, com reduzir movimento | PASSOU: nenhum ponto mudou |
+| Fluidez, solavancos, celular em pé em `?webgl` (simulado), reduzir movimento, build, página normal ao vivo | PASSOU |
+| Custo por quadro, medida relativa com o PC em uso | Igual com e sem ela, dentro do ruído |
+| Qps pelo medidor; um celular de verdade | NÃO TESTADO, ficam para a R4 |
+
+(A contagem usa o corpo em esferas, sem as poucas torres que escapam da linha dele, e não vê o vaivém lento das paredes, que a folga cobre.)

@@ -5,9 +5,9 @@
 // ligam e desligam; desligados, não custam nada.
 //
 // Passos, na ordem, ligados e desligados pelo painel ?debug:
-// - "erro" (só enquanto o Devorador come a imagem, na queda; pos/erro.js): o
-//   buraco na imagem, em blocos, com o código do que foi comido no fundo. Vem
-//   antes de tudo: a luz dele e a fita de TV passam por cima;
+// - "erro" (só enquanto o Devorador come a imagem, na queda; pos/erro.js): a
+//   imagem puxada para a boca dele. Vem antes de tudo: a luz do escolhido e a
+//   fita de TV passam por cima;
 // - "raios" (só enquanto a cena na tela tem uma luz acesa: a do escolhido, na
 //   queda; "A última luz", Q2): raios feitos na tela, saindo dele. Cada pixel
 //   anda em linha reta até a luz e soma o que encontra de luz verde (o que
@@ -78,7 +78,6 @@ import {
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { criarLente } from './lente.js';
 import { ajustarErro, corDoErro } from './erro.js';
-import { ajustarCodigo } from '../transicoes/codigo.js';
 import { criarQuadro } from '../transicoes/comum.js';
 
 // Os raios (o passo "raios"): quantas amostras no caminho até a luz, o quanto
@@ -618,11 +617,11 @@ export function criarCadeia(imagemDaCena, rastro) {
       recorte.ligado = Boolean(ligado);
     },
 
-    // O buraco na imagem deste quadro (scenes/queda.js; os números em
-    // pos/erro.js): com "ligado" falso, ou null, o passo desliga.
-    ajustarErro(buraco) {
-      erro.ligado = Boolean(buraco?.ligado);
-      if (erro.ligado) ajustarErro(buraco, luz.aspecto.value);
+    // O que o Devorador come da imagem neste quadro (scenes/queda.js; os números
+    // em pos/erro.js); com null, o passo desliga.
+    ajustarErro(estado) {
+      erro.ligado = Boolean(estado);
+      if (estado) ajustarErro(estado, luz.aspecto.value);
     },
 
     // Desenha uma vez os passos do erro, do clarão, do recorte e dos raios, que só
@@ -667,8 +666,6 @@ export function criarCadeia(imagemDaCena, rastro) {
     redimensionar(largura, altura) {
       alvos.forEach((alvo) => alvo.setSize(largura, altura));
       luz.aspecto.value = largura / Math.max(altura, 1);
-      // As colunas do código no fundo do buraco (o passo "erro").
-      ajustarCodigo(largura / Math.max(altura, 1));
       alvosRaios.forEach((alvo) => alvo.setSize(Math.max(Math.ceil(largura / 4), 1), Math.max(Math.ceil(altura / 4), 1)));
       texelGrande.value.set(1 / Math.max(largura, 1), 1 / Math.max(altura, 1));
       alturaPx.value = altura;

@@ -93,6 +93,20 @@ export function buscarNaTela(x, y) {
   return [(rx - (1 - ry * ry) * F * rx) / a, (ry - (1 - rx * rx) * F * ry) / u.margem.value];
 }
 
+// O contrário, em JavaScript: onde aparece na tela o ponto [x, y] da imagem com
+// margem (de −1 a 1, y para baixo), em "saida". Os mesmos passos de telaDaBusca.
+export function ondeApareceNaTela(x, y, saida) {
+  const centro = (1 + u.vidro.value * NORMA_TUBO) / (u.escala.value * (1 - u.olho.value));
+  let sx = x * centro;
+  let sy = y * u.margem.value * centro;
+  for (let i = 0; i < 6; i += 1) {
+    const [bx, by] = buscarNaTela(sx, sy);
+    sx += (x - bx) * centro;
+    sy += (y - by) * u.margem.value * centro;
+  }
+  return saida.set(sx, sy);
+}
+
 // A margem para uma tela de "altura" pixels (os da textura) e proporção
 // "aspecto": arredondada para linhas inteiras em cima e embaixo, como no
 // original. Devolve a altura da textura com a margem.

@@ -40,6 +40,8 @@ import {
   materialColor,
   materialRoughness,
   attribute,
+  cameraProjectionMatrix,
+  vec4,
   mx_noise_float,
   smoothstep,
   step,
@@ -169,6 +171,37 @@ const progressoTorcao = (s) => suaveSeno(trecho(s, TORCAO.de, TORCAO.ate));
 // Quanto a rua já torceu a "fundo" da origem, na viagem v: o ângulo na tela,
 // no sentido anti-horário.
 const torcaoEm = (fundo, v) => -limitar(fundo / TORCAO.fundo) * TORCAO.quanto * progressoTorcao(v);
+
+// O mesmo, para quem anda dentro da rua (queda/devorador.js): o ângulo, no sentido
+// anti-horário, a "distancia" da câmera (unidades da cena), com a torção em
+// "torcida" (o que atualizar devolve).
+export const torcaoNaRua = (distancia, torcida) => limitar(distancia / (TORCAO.fundo * OLHO.escala)) * -TORCAO.quanto * torcida;
+
+// O desabamento (a queda; docs/queda/Perseguidores.md, "O Erro é a rua"): o que o
+// Devorador faz com a cidade. Distâncias em unidades do original (a cena × 10).
+// - A rua abre para ele passar: cada prédio se afasta para o lado só o quanto falta
+//   para o corpo dele não o atravessar, com "folga" de sobra, e os vizinhos cedem
+//   junto, cada vez menos, até "alcance" além do corpo.
+// - Perto da boca os prédios se soltam, giram e voam para dentro dela, passando
+//   pela frente, e somem lá dentro. Só uma parte deles ("soltos"), e só os que ainda
+//   não chegaram à altura dela: soltam-se até "longe" abaixo dela, e o voo acaba,
+//   sempre, antes de a rua os trazer até ela (dura "dura" de rua). "espalha" é
+//   quanto a hora de cada um varia. Os que estão mais para o fundo ou para a frente
+//   dela que "perto" se soltam menos, e além de "fim" não. "some": quanto acima
+//   dela o lugar deles fica vazio.
+// - Na engolida vai a rua inteira, um depois do outro ("todos").
+// - "pedaco" é o que sobra do tamanho de cada um ao se soltar: inteiros, tapavam a
+//   fera. Até "contorna" do voo eles dão a volta no corpo dele; só entram pela boca.
+// - "naBorda" e "naGoela": a fração da distância com que contam na ordem, para
+//   passar por cima da borda da boca antes de sumir dentro dela (a fera também conta
+//   como mais perto: queda/devorador.js); nunca menos que "atrasDele", em unidades
+//   da cena. "cabem": quantos voam ao mesmo tempo, no máximo.
+const ABRIR = { folga: 7, alcance: 34, bloco: 8 };
+const ARRANCAR = { soltos: 0.24, longe: 90, dura: 44, espalha: 30, perto: 34, fim: 62, some: 60, todos: 130, contorna: 0.5, pedaco: 0.44, naBorda: 0.2, naGoela: 0.36, atrasDele: 1.6, cabem: 420 };
+// A luz dele nos que voam alcança mais que nas paredes (a força, sobre a delas, e o
+// raio, em unidades da cena): no escuro em volta da boca, são eles que se veem.
+// Cada um acende aos poucos, até "acende" do voo: senão surgia do escuro de uma vez.
+const LUZ_NOS_SOLTOS = { ganho: 1.5, raio: 3.2, acende: 0.4 };
 
 // Os eixos da rua: a origem (o olho), o eixo (para onde se olha), o "através"
 // (para cima na tela) e o lado; a rua desce ao longo de −x.
@@ -306,7 +339,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     const { matriz, tamanho } = matrizDoBloco(s);
     const centro = new THREE.Vector3(0, PIVO, 0).applyMatrix4(matriz);
     // "meio": o x do meio da coluna dele (o pivô), para a esteira.
-    return { matriz, centro, raio: RAIO_BLOCO * tamanho, meio: centro.x };
+    return { matriz, centro, raio: RAIO_BLOCO * tamanho, meio: centro.x, tamanho };
   });
 
   const viagem = uniform(0);
@@ -325,6 +358,11 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   const numeros = new THREE.InstancedBufferAttribute(new Float32Array(total), 1);
   geometria.setAttribute('bloco', numeros);
   const bloco = attribute('bloco', 'float');
+  // Quanto a parede se afastou ali, para o Devorador passar (morder).
+  const afastes = new THREE.InstancedBufferAttribute(new Float32Array(total * 3), 3);
+  afastes.setUsage(THREE.DynamicDrawUsage);
+  geometria.setAttribute('afasta', afastes);
+  const afasta = attribute('afasta', 'vec3');
 
   // A posição: a cópia no lugar dela, o deslize ao longo da rua, a deriva de
   // cada parede, e a torção (vh do original), que também vira a normal.
@@ -382,7 +420,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     const hn = girar(h.mul(vec2(i, 1)));
     normalLocal.assign(vEixo.mul(t.dot(vEixo).mul(i).add(p)).add(vAtraves.mul(hn.x)).add(vLado.mul(hn.y)).normalize());
     const mn = girar(m.mul(vec2(1, i)));
-    return vOrigem.add(vEixo.mul(o)).add(vAtraves.mul(mn.x)).add(vLado.mul(mn.y));
+    return vOrigem.add(vEixo.mul(o)).add(vAtraves.mul(mn.x)).add(vLado.mul(mn.y)).add(afasta);
   })();
 
   // A luz de contato (o Dh do original): as faces viradas para a rua claras,
@@ -491,6 +529,45 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   copias.frustumCulled = false;
   grupo.add(copias);
 
+  // Os prédios arrancados, numa malha à parte: voam rígidos, com a matriz feita aqui,
+  // a luz dele e mais nada. A ordem deles (ARRANCAR.naBorda) não mexe na luz, que é
+  // calculada com a posição de verdade.
+  const geometriaSolta = malhaOriginal.geometry.clone();
+  const ordens = new THREE.InstancedBufferAttribute(new Float32Array(ARRANCAR.cabem * 2).fill(1), 2); // a ordem, e o quanto já acendeu
+  ordens.setUsage(THREE.DynamicDrawUsage);
+  geometriaSolta.setAttribute('ordem', ordens);
+  // (Sem mistura e com alfa 0, como a fera: o puxão da engolida, pos/erro.js, não os
+  // come.)
+  const materialSolto = new THREE.MeshBasicNodeMaterial({ transparent: false, blending: THREE.NoBlending });
+  materialSolto.opacityNode = float(0);
+  materialSolto.fog = false;
+  const ordem = attribute('ordem', 'vec2');
+  const vistaDoSolto = varyingProperty('vec3', 'vVistaDoSolto');
+  materialSolto.vertexNode = Fn(() => {
+    const v = positionView.toVar();
+    vistaDoSolto.assign(v);
+    const longe = v.z.negate();
+    const conta = longe.mul(ordem.x).max(ARRANCAR.atrasDele).min(longe).toVar();
+    const naTela = cameraProjectionMatrix.mul(vec4(v, 1));
+    return vec4(naTela.xy, cameraProjectionMatrix.mul(vec4(v.xy, conta.negate(), 1)).z.mul(longe).div(conta), naTela.w);
+  })();
+  materialSolto.colorNode = (() => {
+    const cor = original.map ? texture(original.map, uv()).rgb : vec3(0.5);
+    const ate = tom.posicao.sub(vistaDoSolto);
+    const d2 = ate.dot(ate).max(1e-6);
+    const meio = normalView.dot(ate).mul(d2.inverseSqrt()).mul(0.5).add(0.5);
+    const luz = tom.forca.mul(LUZ_NOS_SOLTOS.ganho).mul(meio.mul(meio)).div(d2.div(LUZ_NOS_SOLTOS.raio ** 2).add(1));
+    return vec4(cor.mul(tom.cor).mul(luz.min(TOM.teto)).mul(ordem.y), 0);
+  })();
+  const soltos = new THREE.InstancedMesh(geometriaSolta, materialSolto, ARRANCAR.cabem);
+  soltos.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  soltos.frustumCulled = false; // as matrizes mudam a cada quadro
+  // Sempre um, do tamanho de nada: o shader fica pronto antes do primeiro voo.
+  const nada = new THREE.Matrix4().makeScale(0, 0, 0);
+  soltos.setMatrixAt(0, nada);
+  soltos.count = 1;
+  grupo.add(soltos);
+
   // O sol e a luz ambiente, como lá (as cores no tom do tema, em pintar).
   const sol = new THREE.DirectionalLight('#ffffff', 0.4);
   sol.position.set(-0.3215, 0.9186, 0.2297);
@@ -546,7 +623,117 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   const centro = new THREE.Vector3();
   const esfera = new THREE.Sphere();
 
-  // Só as cópias que caem na tela (com a torção e uma folga para a deriva).
+  // A fome do Devorador (morder): onde a boca está na rua, sem a torção (acima do
+  // olho, distância dele), quanto ela arranca e engole, e o corpo dele em esferas;
+  // em unidades do original.
+  const fome = { arranca: 0, engole: 0, acima: 0, distancia: 0, corpo: [] };
+  const bocaDele = new THREE.Vector3();
+  const frenteDaBoca = new THREE.Vector3();
+  const daVista = new THREE.Matrix4();
+  const lugar = new THREE.Vector3();
+  // Um ponto do mundo da cidade, destorcido (o contrário de torcer, acima).
+  function naRua(ponto, saida) {
+    lugar.copy(ponto).sub(origem);
+    saida.n = lugar.dot(eixo);
+    const r = lugar.dot(atraves);
+    const l = lugar.dot(lado);
+    const i = limitar(saida.n / TORCAO.fundo) * progressoTorcao(estado.viagem);
+    const c = i * TORCAO.quanto;
+    saida.r = r * Math.cos(c) + l * Math.sin(c);
+    saida.l = (l * Math.cos(c) - r * Math.sin(c)) / (1 - i * APERTO);
+    return saida;
+  }
+  const daBoca = { n: 0, r: 0, l: 0 };
+  // O que o Devorador faz com a rua neste quadro, ou nada. Tudo na vista da câmera e
+  // em unidades da cena: "boca" e "frente", o fundo dela e um ponto na frente;
+  // "corpo", as esferas dele (x, y, z e raio); "arranca", de 0 a 1; "engole", até
+  // onde a engolida já chegou. Vale a partir do quadro seguinte.
+  function morder(camera, dele = null) {
+    fome.arranca = dele?.arranca ?? 0;
+    fome.engole = (dele?.engole ?? 0) / OLHO.escala;
+    fome.corpo.length = 0;
+    if (!dele) return;
+    daVista.copy(grupo.matrixWorld).invert().multiply(camera.matrixWorld);
+    bocaDele.copy(dele.boca).applyMatrix4(daVista);
+    frenteDaBoca.copy(dele.frente).applyMatrix4(daVista);
+    naRua(bocaDele, daBoca);
+    fome.distancia = daBoca.n;
+    fome.acima = daBoca.r;
+    for (let i = 0; i < dele.corpo.length; i += 1) {
+      const { x, y, z, w } = dele.corpo[i];
+      corpos[i] ??= { n: 0, r: 0, l: 0, raio: 0, onde: new THREE.Vector3() };
+      naRua(corpos[i].onde.set(x, y, z).applyMatrix4(daVista), corpos[i]);
+      corpos[i].raio = w / OLHO.escala;
+      if (w > 0.05) fome.corpo.push(corpos[i]);
+    }
+  }
+  const corpos = [];
+  // Quanto do voo do bloco já foi: 0, na parede; 1, engolido. "n" e "r": onde ele
+  // está em relação à boca, para o fundo e para cima, sem a torção.
+  function arrancado(n, r, s) {
+    const h = sorteio(s, 31.7);
+    const naFrente = Math.abs(n) * (n > 0 ? 1 : 0.7);
+    let foi = 0;
+    if (h < ARRANCAR.soltos && fome.arranca > 0) {
+      const quanto = fome.arranca * (1 - degrau(naFrente, ARRANCAR.perto, ARRANCAR.fim));
+      const solta = (ARRANCAR.longe - (h / ARRANCAR.soltos) * ARRANCAR.espalha) * quanto;
+      if (quanto > 0.12 && r < 0) foi = limitar((solta + r) / (ARRANCAR.dura * quanto));
+      else if (quanto > 0.12 && r < ARRANCAR.some * trecho(quanto, 0.3, 1)) foi = 1;
+    }
+    if (fome.engole > 0) foi = Math.max(foi, limitar((fome.engole - Math.hypot(Math.max(-r, 0), naFrente) - h * ARRANCAR.todos) / ARRANCAR.dura));
+    return foi;
+  }
+  // Quanto a parede se afasta ali (unidades do original): o que falta para o corpo
+  // dele passar sem atravessar o bloco. "n", "r" e "l": o centro do bloco na rua.
+  function afastado(n, r, l, tamanho) {
+    const para = Math.sign(l);
+    const dentro = Math.abs(l) - (FUNDO / 2) * tamanho;
+    let falta = 0;
+    for (let i = 0; i < fome.corpo.length; i += 1) {
+      const c = fome.corpo[i];
+      const longe = Math.max(Math.hypot(n - c.n, r - c.r) - ABRIR.bloco, 0);
+      if (longe > c.raio + ABRIR.alcance) continue;
+      const precisa = (para * c.l + c.raio + ABRIR.folga - dentro) * (1 - degrau(longe, c.raio * 0.6, c.raio + ABRIR.alcance));
+      if (precisa > falta) falta = precisa;
+    }
+    return falta;
+  }
+  const paraOLado = new THREE.Vector3();
+  // A matriz de um que voa: solta devagar e acelera para a boca, pela frente dela;
+  // gira, cada um para um lado; perde tamanho ao se soltar (ARRANCAR.pedaco), cruza a
+  // borda assim e some lá dentro. "onde": o centro dele na parede, já torcido; "gira": a torção da rua ali.
+  const voo = new THREE.Matrix4();
+  const pedaco = new THREE.Matrix4();
+  const eixoDoGiro = new THREE.Vector3();
+  const lugarDoVoo = new THREE.Vector3();
+  const desvio = new THREE.Vector3();
+  function voar(s, foi, onde, gira) {
+    const anda = foi * foi * (0.55 + 0.45 * foi);
+    const volta = 1 - anda;
+    lugarDoVoo
+      .copy(onde)
+      .multiplyScalar(volta * volta)
+      .addScaledVector(frenteDaBoca, 2 * anda * volta)
+      .addScaledVector(bocaDele, anda * anda);
+    // Contorna o corpo dele: só entra nele pela boca, no fim do voo.
+    const porFora = 1 - degrau(foi, ARRANCAR.contorna, ARRANCAR.contorna + 0.25);
+    for (let i = 0; porFora > 0 && i < fome.corpo.length; i += 1) {
+      const c = fome.corpo[i];
+      const longe = lugarDoVoo.distanceTo(c.onde);
+      const falta = (c.raio + ABRIR.bloco - longe) * porFora;
+      if (falta > 0) lugarDoVoo.addScaledVector(desvio.subVectors(lugarDoVoo, c.onde).divideScalar(Math.max(longe, 1e-3)), falta);
+    }
+    eixoDoGiro.set(sorteio(s, 23.1) - 0.5, sorteio(s, 37.7) - 0.5, sorteio(s, 51.3) - 0.5).normalize();
+    voo.makeRotationAxis(eixoDoGiro, foi * (0.3 + 0.7 * foi) * (0.9 + 2.2 * sorteio(s, 11.9)));
+    voo.multiply(pedaco.makeRotationAxis(eixo, gira));
+    const tamanho = THREE.MathUtils.lerp(1, ARRANCAR.pedaco, degrau(foi, 0, 0.4)) * (1 - foi ** 4);
+    voo.multiply(pedaco.makeScale(tamanho, tamanho, tamanho)).setPosition(lugarDoVoo);
+    const { matriz, centro: c } = blocos[s];
+    return voo.multiply(pedaco.makeTranslation(-c.x, -c.y, -c.z)).multiply(matriz);
+  }
+
+  // Só as cópias que caem na tela (com a torção e uma folga para a deriva). As que
+  // voam para a boca dele vão para a outra malha; as engolidas, para nenhuma.
   function escolherVisiveis(camera) {
     vista.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(grupo.matrixWorld);
     tela.setFromProjectionMatrix(vista);
@@ -554,8 +741,9 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     const folga = DERIVA * estado.viagem;
     const passo = deslizeRua.value;
     let n = 0;
+    let voando = 0;
     const naEsteira = esteira.value > 0;
-    blocos.forEach(({ matriz, centro: c, raio, meio }, s) => {
+    blocos.forEach(({ matriz, centro: c, raio, meio, tamanho }, s) => {
       centro.copy(c);
       if (naEsteira) centro.x += noLaco(meio, andouNaEsteira.value) + ESTEIRA.de - meio;
       else centro.addScaledVector(RUA, passo);
@@ -563,18 +751,41 @@ export function criarCidade(modelo, { sombra = null } = {}) {
       const de = centro.clone().sub(origem);
       const r = de.dot(atraves);
       const l = de.dot(lado);
+      const fundo = de.dot(eixo);
+      const foi = arrancado(fundo - fome.distancia, r - fome.acima, s);
+      if (foi >= 1) return;
+      const abre = fome.corpo.length > 0 ? afastado(fundo, r, l, tamanho) * Math.sign(l) : 0;
       const a = progresso / TORCAO.fundo;
       const cresce = Math.abs(TORCAO.quanto) * a * (Math.hypot(r, l) + raio) + APERTO * a * (Math.abs(l) + raio);
-      torcer(centro, progresso);
+      // Para o lado, no ângulo em que a rua está ali.
+      const gira = limitar(fundo / TORCAO.fundo) * progresso * TORCAO.quanto;
+      paraOLado.copy(lado).multiplyScalar(abre * Math.cos(gira)).addScaledVector(atraves, -abre * Math.sin(gira));
+      torcer(centro, progresso).add(paraOLado);
+      if (foi > 0) {
+        if (voando < ARRANCAR.cabem) {
+          soltos.setMatrixAt(voando, voar(s, foi, centro, gira));
+          // Só passa à frente da fera depois de aceso: apagado, era um buraco preto.
+          const naFrente = THREE.MathUtils.lerp(1, ARRANCAR.naBorda, degrau(foi, 0.2, LUZ_NOS_SOLTOS.acende));
+          ordens.setXY(voando, THREE.MathUtils.lerp(naFrente, ARRANCAR.naGoela, degrau(foi, 0.5, 0.8)), 0.12 + 0.88 * degrau(foi, 0, LUZ_NOS_SOLTOS.acende));
+          voando += 1;
+        }
+        return;
+      }
       esfera.set(centro, (raio + folga) * (1 + cresce));
       if (!tela.intersectsSphere(esfera)) return;
       copias.setMatrixAt(n, matriz);
       numeros.array[n] = s;
+      afastes.setXYZ(n, paraOLado.x, paraOLado.y, paraOLado.z);
       n += 1;
     });
     copias.count = n;
     copias.instanceMatrix.needsUpdate = true;
     numeros.needsUpdate = true;
+    afastes.needsUpdate = true;
+    if (voando === 0) soltos.setMatrixAt(0, nada);
+    soltos.count = Math.max(voando, 1);
+    soltos.instanceMatrix.needsUpdate = true;
+    ordens.needsUpdate = true;
   }
 
   // viagem: 0 a 1 ao longo da seção (abaixo de 0 na cortina que vem do
@@ -629,8 +840,9 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     const giroCamera = giroEm(estado.camera, angulo);
     const giro = giroCamera - torcaoEm(fundoDasFiguras / OLHO.escala, estado.camera);
     // "caminho": o progresso da câmera, com o amortecimento dela, para quem
-    // quiser andar no mesmo ritmo (o giro do escolhido, scenes/queda.js).
-    return { noite: noite.value, giro, giroCamera, caminho: estado.camera };
+    // quiser andar no mesmo ritmo (o giro do escolhido, scenes/queda.js);
+    // "torcida": quanto a rua já torceu, de 0 a 1 (torcaoNaRua).
+    return { noite: noite.value, giro, giroCamera, caminho: estado.camera, torcida: progressoTorcao(v) };
   }
 
   // As cores do original com a claridade dele, no tom da paleta. Devolve o
@@ -701,11 +913,13 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     nevoa: { perto: NEVOA.inicio * OLHO.escala, longe: NEVOA.fim * OLHO.escala },
     noite,
     ajustarTom,
+    morder,
     // Esconde só os prédios (quando o Devorador já comeu a tela inteira,
     // scenes/queda.js). O grupo todo, não: as luzes estão nele, e sem elas o
     // three refaz os shaders da cena, uma travada de meio segundo.
     mostrarPredios: (visivel) => {
       copias.visible = visivel;
+      soltos.visible = visivel;
     },
     ondeAbreOPortal,
     // Se a cidade tem o fim (o portal): a brasa da queda só vai até ele se ele
