@@ -193,7 +193,10 @@ export const TOMBO_ADIANTADO = 0.24;
 // cima da queda, que na tela é o alto e a esquerda. A deriva da primeira mão
 // vinha reto de cima, [0,5, 2,6]; agora vem pela direção da queda.)
 export const FIGURAS = [
-  { mascara: '045', recurso: 'queda-sino', chega: [0.52, 0.595], sai: [0.6, 0.645], deriva: [-0.95, 2.45], aperto: [1, 1] },
+  // A primeira mão fica até a mão maior do cerco (065) parar por cima dela: só
+  // então sai, preta atrás de preto (E3.3; o Braga a escolheu em 2026-12-14). Ela
+  // saía de 0,60 a 0,645, e em 0,62 não havia mão nenhuma perto dele.
+  { mascara: '045', recurso: 'queda-sino', chega: [0.52, 0.595], sai: [0.66, 0.69], deriva: [-0.95, 2.45], aperto: [1, 1] },
   { mascara: '065', recurso: 'queda-sino', chega: [0.6, 0.67], sai: [0.705, 0.715], deriva: [-2.4, 1.5], aperto: [1.04, 1] },
   { mascara: '071', recurso: 'queda-sino-b', chega: [0.705, 0.715], sai: [0.795, 0.805], deriva: [0, 0], aperto: [1, 0.95] },
   { mascara: '085', recurso: 'queda-sino', chega: [0.795, 0.805], sai: [0.9, 0.906], deriva: [0, 0], aperto: [1.04, 0.9] },
