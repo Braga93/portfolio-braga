@@ -72,7 +72,12 @@ export const CURVAS = [
     visivel: 1,
   },
   // A chuva na tela: gira com a câmera inteira (giroDaCamera).
-  { nome: 'inclinação da chuva', unidade: '°', f: giroDaCamera, de: 0.1, ate: 0.95, tela: 0.17, visivel: 20 },
+  // "conhecidos": o giro é a senoide do site original, copiada, e toda senoide
+  // começa e acaba com a aceleração de uma vez. A uma tela por segundo são
+  // 8 °/s² num giro de 90°, e o Braga aprovou este giro rolando, várias vezes.
+  // (O de 0,949 é o fim da medida, e não do giro.) Aparecem sempre, sem contar
+  // como falha (E4, 2026-12-15).
+  { nome: 'inclinação da chuva', unidade: '°', f: giroDaCamera, de: 0.1, ate: 0.95, tela: 0.17, visivel: 20, conhecidos: [0.239, 0.949] },
 ];
 
 // As curvas do roteiro (render/queda/roteiro.js): a câmera. Valem na tela do
@@ -308,8 +313,9 @@ async function principal() {
     for (const t of r.trechos) console.log(`  trecho ${t.de}–${t.ate}: pico a ${t.pico}% ${t.visto ? '' : '(começa fora da tela)'}`);
     if (r.achados.length === 0) console.log('  passa: devagar-rápido-devagar, sem salto, quina, tranco, parada abrupta nem trava');
     for (const x of r.achados) {
-      problema = true;
-      console.log(`  ${x.tipo} em ${x.em}: ${x.texto}`);
+      const conhecido = x.tipo === 'tranco' && curva.conhecidos?.some((em) => Math.abs(em - x.em) < 0.002);
+      if (!conhecido) problema = true;
+      console.log(`  ${x.tipo} em ${x.em}: ${x.texto}${conhecido ? ' (conhecido: a curva do original)' : ''}`);
     }
   }
   const csv = args.indexOf('--csv');

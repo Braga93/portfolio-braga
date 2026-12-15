@@ -26,7 +26,9 @@
 // zero, 30 por segundo), com o tempo zero em "de", sem laço. É como sai o
 // clipe do agarrar (Plano da sessão 4, E3.2), que começa no quadro em que as
 // mãos o seguram:
-//   node tools/gerar_escolhido.mjs material/queda/e3-2-apagar/escolhido-bruto-agarrado-pes.glb public/queda/escolhido-agarrado.glb --trecho=90,240
+//   node tools/gerar_escolhido.mjs material/queda/e3-2-apagar/escolhido-bruto-agarrado-pes.glb public/queda/escolhido-agarrado.glb --trecho=90,240 --so-movimento
+// --so-movimento: sem o corpo. A cena toca o clipe do agarrar no esqueleto do
+// laço, então dele só as trilhas são usadas (E4, 2026-12-15).
 
 import { mkdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -39,6 +41,7 @@ import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trecho = process.argv.find((a) => a.startsWith('--trecho='))?.slice(9).split(',').map(Number) ?? null;
+const soMovimento = process.argv.includes('--so-movimento');
 const emLaco = !process.argv.includes('--inteira') && trecho === null;
 const entrada = args[0] ?? join(raiz, 'material/queda/e3-1-passagem/escolhido-bruto-arco.glb');
 const saida = args[1] ? resolve(args[1]) : join(raiz, 'public/queda/escolhido.glb');
@@ -121,6 +124,30 @@ function cortar(documento, quadrosPorSegundo, total, de, ate) {
     }
   }
   return n;
+}
+
+// Tira as malhas e os esqueletos, e deixa os ossos (nós) e as trilhas. A trilha
+// dos dedos é de formas (pesos): para o three.js lê-la, o nó dela precisa de uma
+// malha com o mesmo número de formas. Fica um triângulo vazio no lugar.
+function tirarOCorpo(documento) {
+  const comFormas = new Set(
+    documento.getRoot().listAnimations().flatMap((a) => a.listChannels().filter((c) => c.getTargetPath() === 'weights').map((c) => c.getTargetNode())),
+  );
+  const deposito = documento.getRoot().listBuffers()[0];
+  for (const no of documento.getRoot().listNodes()) {
+    const malha = no.getMesh();
+    if (!malha) continue;
+    no.setSkin(null);
+    if (!comFormas.has(no)) {
+      no.setMesh(null);
+      continue;
+    }
+    const vazio = () => documento.createAccessor().setType('VEC3').setArray(new Float32Array(9)).setBuffer(deposito);
+    const primitiva = documento.createPrimitive().setAttribute('POSITION', vazio());
+    const formas = Math.max(...malha.listPrimitives().map((p) => p.listTargets().length));
+    for (let k = 0; k < formas; k += 1) primitiva.addTarget(documento.createPrimitiveTarget().setAttribute('POSITION', vazio()));
+    no.setMesh(documento.createMesh(malha.getName()).addPrimitive(primitiva).setWeights(malha.getWeights()).setExtras(malha.getExtras()));
+  }
 }
 
 // Slerp de a para b (quaternions x, y, z, w dentro dos vetores), no mesmo
@@ -207,6 +234,7 @@ if (emLaco) {
 }
 doc.getRoot().getDefaultScene().setExtras({ escolhido: { fps, segundos: Number(fim.toFixed(3)), ...(emLaco ? { laco: true } : {}) } });
 
+if (soMovimento) tirarOCorpo(doc);
 await doc.transform(weld(), dedup(), resample({ tolerance: 1e-4 }), prune(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 
 mkdirSync(dirname(saida), { recursive: true });

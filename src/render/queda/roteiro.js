@@ -304,7 +304,9 @@ export function luzNoApagar(p, semPulsos = false) {
   return sobra;
 }
 
-// A brasa (P11 e P12): o que sobra da luz dele. Acende quando a luz corta.
+// A brasa (P11 e P12): o que sobra da luz dele. Acende depois que a luz corta,
+// com um instante de preto no meio: antes (de 0,893 a 0,90, junto com o corte)
+// ela aparecia sobre a palma com as pernas dele ainda acesas (E4, 2026-12-15).
 // - Com o portal (cidade.js, COM_FIM): cai para longe, da posição dele até
 //   onde o portal vai abrir (de "viaja"), e some dentro dele (de "some").
 // - Sem o portal (como está desde 2026-12-13): fica onde ele estava e encolhe
@@ -312,10 +314,10 @@ export function luzNoApagar(p, semPulsos = false) {
 //   preto, com ela e a frase do fim.
 // "tamanho": o diâmetro na tela, em frações da altura, no começo e no fim.
 export const BRASA = {
-  acende: [0.893, 0.9],
-  viaja: [0.9, 0.93],
+  acende: [0.903, 0.912],
+  viaja: [0.912, 0.934],
   some: [0.936, 0.956],
-  encolhe: [0.9, 1],
+  encolhe: [0.912, 1],
   tamanho: [0.07, 0.022],
   tamanhoSemPortal: [0.07, 0.035],
   forca: 1.8,
