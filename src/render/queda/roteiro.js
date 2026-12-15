@@ -210,6 +210,13 @@ export const FUSAO_SEM_CLARAO = 0.02;
 // com as trocas curtas alargadas (FUSAO_SEM_CLARAO).
 const estadoDaFigura = { forca: 0, falta: 0, tamanho: 1 };
 export function figuraEm(figura, p, semMovimento = false) {
+  if (figura.soNoClarao) {
+    // Fora do clarão dela, não existe.
+    estadoDaFigura.forca = 0;
+    estadoDaFigura.falta = 0;
+    estadoDaFigura.tamanho = 1;
+    return estadoDaFigura;
+  }
   let [c0, c1] = figura.chega;
   let [s0, s1] = figura.sai;
   if (semMovimento) {
@@ -228,14 +235,25 @@ export function figuraEm(figura, p, semMovimento = false) {
 }
 
 // Os clarões marcados: o ponto da rolagem e o que cada um mostra.
-// - 0,30: a massa inteira, longe, do lado de onde eles vão vir. É a figura do
-//   cerco (065) pequena e afastada dele: "tamanho" e "desvio" (em unidades do
-//   grupo dele, na tela: x para a direita, y para cima);
+// - 0,33: a massa longe, do lado de onde eles vão vir: doze corpos inteiros
+//   caindo (MASSA), que só existem neste clarão (E3.3; o Braga a escolheu em
+//   2026-12-15). "tamanho" e "desvio" (em unidades do grupo dele, na tela: x
+//   para a direita, y para cima) põem a massa; "emPe", com a tela em pé, em que
+//   não há lugar à esquerda dele. (Até 2026-12-15 era a figura do cerco
+//   reduzida, em 0,30: os corpos cortados viravam faixas pretas até a borda, e
+//   ele ainda estava cortado pelo alto da tela.)
 // - 0,71: quem vem atrás. É a figura do quase (071), que no escuro quase não se
 //   vê e no clarão aparece inteira;
 // - 0,80: o agarrar, a imagem aprovada da F2c (claroes.webp).
+export const MASSA = { mascara: 'massa', recurso: 'queda-massa', deriva: [0, 0], soNoClarao: true };
 export const CLAROES = [
-  { ponto: 0.3, figura: '065', tamanho: 0.45, desvio: [-2.6, -0.4] },
+  {
+    ponto: 0.33,
+    figura: 'massa',
+    tamanho: 1,
+    desvio: [0.05, 0.3],
+    emPe: { tamanho: 0.45, desvio: [0.9, -0.95] },
+  },
   { ponto: 0.71, figura: '071' },
   { ponto: 0.8, mascara: '080' },
 ];

@@ -3,11 +3,13 @@ máscaras dos quadros aprovados, um canal por quadro, em public/queda/, e o luga
 de cada uma em public/queda/quadros.json, no formato das máscaras dos clarões
 (tools/queda_clarao_montar.py). São poses seguradas, sem animação.
 
-Duas imagens, cada uma com até três máscaras (uma por canal):
+As imagens, cada uma com até três máscaras (uma por canal):
 - sino.webp ("sino") e sino-b.webp ("sinoB"): os quadros-chave do arranjo
   "sino" (0,45, 0,65 e 0,85; e 0,71), em que todos chegam de um lado só. Vêm
   dos renders de uma cor por clone de tools/ultima_luz_q4_quadros.py, em
   material/queda/ultima-luz/q4/quadros/ (a forma é o alfa).
+- massa.webp ("massa"): a massa longe do primeiro clarão, de corpos inteiros
+  (tools/queda_e3_massa.py).
 - sombra.webp: a mão da sombra antes do dono (E3.3), que tira a luz dele das
   fachadas (src/render/cidade/cidade.js). Uma mão só, a amarela do render
   q4-0850-sino, com o braço saindo pela borda de cima e os dedos para baixo. A
@@ -87,21 +89,24 @@ def gravar_sombra():
     print(f'sombra.webp: {SOMBRA["lado"]} x {SOMBRA["lado"]}, {destino.stat().st_size / 1024:.1f} KB')
 
 
-# chave em quadros.json -> (arquivo, [(nome da máscara, fonte, se cobre o escolhido)])
+# chave em quadros.json -> (arquivo, [(nome da máscara, fonte, se cobre o
+# escolhido)], a redução). Na massa há clones pequenos: ela perde menos pontos.
 # Em 0,85 as mãos fecham sobre a luz: a máscara fica na frente dele.
 CONJUNTOS = {
     'sino': (
         'sino.webp',
         [('045', do_sino('q4-0450-sino3'), False), ('065', do_sino('q4-0650-sino'), False), ('085', do_sino('q4-0850-sino'), True)],
+        REDUCAO,
     ),
-    'sinoB': ('sino-b.webp', [('071', do_sino('q4-0710-sino'), False)]),
+    'sinoB': ('sino-b.webp', [('071', do_sino('q4-0710-sino'), False)], REDUCAO),
+    'massa': ('massa.webp', [('massa', do_sino('q4-0330-massa'), False)], 0.75),
 }
 
 
 def main():
-    tamanho = (round(TELA[0] * REDUCAO), round(TELA[1] * REDUCAO))
     quadros = json.loads(QUADROS.read_text(encoding='utf-8'))
-    for chave, (arquivo, pranchas) in CONJUNTOS.items():
+    for chave, (arquivo, pranchas, reducao) in CONJUNTOS.items():
+        tamanho = (round(TELA[0] * reducao), round(TELA[1] * reducao))
         canais = [Image.new('L', tamanho, 0) for _ in range(3)]
         mascaras = {}
         for canal, (nome, (forma, ele, giro), na_frente) in enumerate(pranchas):
@@ -110,8 +115,8 @@ def main():
             canais[canal] = forma.resize(tamanho, Image.LANCZOS)
             mascaras[nome] = {
                 'canal': canal,
-                'ele': [round(ele[0] * REDUCAO, 1), round(ele[1] * REDUCAO, 1)],
-                'px_por_metro': PX_POR_METRO * REDUCAO,
+                'ele': [round(ele[0] * reducao, 1), round(ele[1] * reducao, 1)],
+                'px_por_metro': PX_POR_METRO * reducao,
                 'giro': giro,
                 **({'na_frente': True} if na_frente else {}),
             }

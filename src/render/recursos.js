@@ -47,6 +47,8 @@ export const RECURSOS = [
   // laço de 0,80 em diante. É o mesmo rig do laço: só as trilhas são usadas.
   { nome: 'queda-escolhido-agarrado', url: noSite('/queda/escolhido-agarrado.glb'), tipo: 'gltf' },
   { nome: 'queda-claroes', url: noSite('/queda/claroes.webp'), tipo: 'imagem' },
+  // A massa longe do primeiro clarão, de corpos inteiros (tools/queda_e3_massa.py).
+  { nome: 'queda-massa', url: noSite('/queda/massa.webp'), tipo: 'imagem' },
   // A mão da sombra antes do dono, nas fachadas (tools/queda_tom_mascaras.py).
   { nome: 'queda-sombra', url: noSite('/queda/sombra.webp'), tipo: 'imagem' },
   // As figuras seguradas da queda (as mãos), no arranjo "sino", em que todos

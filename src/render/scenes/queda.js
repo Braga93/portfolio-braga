@@ -38,7 +38,7 @@
 //
 // O roteiro (a blocagem, aprovada no portão da E2 em 2026-12-14): a câmera
 // olha para de onde ele vem, o acompanha na passagem e fecha a lente; o mundo
-// desacelera em três trechos; há três clarões (0,30, 0,71 e 0,80); a luz dele
+// desacelera em três trechos; há três clarões (0,33, 0,71 e 0,80); a luz dele
 // apaga em pulsos e fica uma brasa (com o portal da cidade ligado, a brasa
 // vira o portal).
 //
@@ -98,6 +98,7 @@ import {
   PASSAGEM_POR_FORMATO,
   QUEDA_VIVA,
   ritmo,
+  MASSA,
   SOMBRA,
   sombraEm,
   TOMBO_ADIANTADO,
@@ -274,7 +275,7 @@ const RESTO_NO_LOG = TOM.resto.map(([x, y]) => [x, Math.log(y)]);
 // sino-b.webp, de tools/queda_tom_mascaras.py), postas pelo roteiro (FIGURAS,
 // render/queda/roteiro.js). "recurso" é a imagem (render/recursos.js); aqui, a
 // chave de cada imagem em quadros.json.
-const IMAGENS_DAS_FIGURAS = { 'queda-sino': 'sino', 'queda-sino-b': 'sinoB' };
+const IMAGENS_DAS_FIGURAS = { 'queda-sino': 'sino', 'queda-sino-b': 'sinoB', 'queda-massa': 'massa' };
 
 // Quanto a luz dele passa do branco: só o que passa de 1 vaza em bloom
 // (pos/cadeia.js).
@@ -676,7 +677,7 @@ export function criarQueda({ recursos = {} } = {}) {
     return plano;
   }
   // As do roteiro (FIGURAS), cada uma no trecho dela.
-  const seguradas = FIGURAS.map((f) => ({ figura: f, plano: criarFigura(f.recurso, f.mascara) }));
+  const seguradas = [...FIGURAS, MASSA].map((f) => ({ figura: f, plano: criarFigura(f.recurso, f.mascara) }));
   // O clarão de 0,80 foi aprovado como imagem parada, numa tela de 1080 de
   // altura: quantos pixels dela cabem numa unidade do grupo dele, à distância
   // dele, por tangente de meia lente.
@@ -1346,15 +1347,16 @@ export function criarQueda({ recursos = {} } = {}) {
         if (doClarao?.figura === f.mascara) {
           if (doClarao.tamanho) {
             // Pequena e longe, de pé na tela. O grupo dele cresce na passagem
-            // (até 2,6 vezes, com a câmera que acompanha): a massa não cresce
+            // (até 3,4 vezes, com a câmera que acompanha): a massa não cresce
             // junto, senão ia parar fora da tela (2026-12-14).
             const semPassagem = naBlocagem ? 1 / curvas.passagem : 1;
+            const lugar = camera.aspect < 1 && doClarao.emPe ? doClarao.emPe : doClarao;
             forca = inteiras;
             dx = 0;
             dy = 0;
-            tamanho = doClarao.tamanho * semPassagem;
-            x = (doClarao.desvio[0] * cosGiro + doClarao.desvio[1] * senGiro) * semPassagem;
-            y = (-doClarao.desvio[0] * senGiro + doClarao.desvio[1] * cosGiro) * semPassagem;
+            tamanho = lugar.tamanho * semPassagem;
+            x = (lugar.desvio[0] * cosGiro + lugar.desvio[1] * senGiro) * semPassagem;
+            y = (-lugar.desvio[0] * senGiro + lugar.desvio[1] * cosGiro) * semPassagem;
             giroDoPlano = -giro;
           } else {
             forca = Math.max(forca, inteiras);

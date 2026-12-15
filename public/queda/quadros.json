@@ -85,5 +85,21 @@
         "giro": 44.2
       }
     }
+  },
+  "massa": {
+    "arquivo": "massa.webp",
+    "largura": 1440,
+    "altura": 810,
+    "mascaras": {
+      "massa": {
+        "canal": 0,
+        "ele": [
+          937.5,
+          217.5
+        ],
+        "px_por_metro": 83.25,
+        "giro": 0.0
+      }
+    }
   }
 }
