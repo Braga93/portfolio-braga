@@ -41,6 +41,11 @@ export const RECURSOS = [
   { nome: 'cidade', url: noSite('/cidade/bloco.glb'), tipo: 'gltf' },
   { nome: 'queda-escolhido', url: noSite('/queda/escolhido.webp'), tipo: 'imagem' },
   { nome: 'queda-escolhido-3d', url: noSite('/queda/escolhido.glb'), tipo: 'gltf' },
+  // O clipe dele ao ser agarrado (o ar sai, o peso entra e os membros pendem
+  // ao longo do corpo; tools/queda_e3_ele.py, variante "agarrado-pes", cortado
+  // por tools/gerar_escolhido.mjs --trecho), que a cena mistura por cima do
+  // laço de 0,80 em diante. É o mesmo rig do laço: só as trilhas são usadas.
+  { nome: 'queda-escolhido-agarrado', url: noSite('/queda/escolhido-agarrado.glb'), tipo: 'gltf' },
   { nome: 'queda-claroes', url: noSite('/queda/claroes.webp'), tipo: 'imagem' },
   // As figuras seguradas da queda (as mãos), no arranjo "sino", em que todos
   // chegam de um lado só: 0,45, 0,65 e 0,85 numa imagem, 0,71 e a sombra na

@@ -237,6 +237,27 @@ export const CLAROES = [
   { ponto: 0.8, mascara: '080' },
 ];
 
+// O agarrar no corpo dele (E3.2; o Braga escolheu rolando, em 2026-12-14:
+// "pende, no relógio"). De "ponto" em diante as mãos o seguram: o clipe dele
+// pendendo (public/queda/escolhido-agarrado.glb: 5 s, do quadro em que o
+// seguram até os membros assentarem) entra por cima do laço da queda.
+// Ao cruzar o ponto, o clipe toca uma vez, no tempo real, como os clarões: o
+// peso de uma queda é o tempo dela, e a rolagem o esticaria ou encolheria.
+// Voltando para antes do ponto, desfaz-se "volta" vezes mais depressa.
+// "entra" e "sai": o tempo (s) da mistura com o laço.
+// Com reduzir movimento: a pose assentada entra em fusão ("fusaoParado", para
+// os dois lados do ponto), sem tocar o clipe.
+// (Comparados no ?debug e deixados de fora: o clipe preso à rolagem, 3 s por
+// tela, que parava os membros no ar com a rolagem parada; e um tranco de mola
+// no quadro ao ser agarrado.)
+export const AGARRADO = {
+  ponto: 0.8,
+  entra: 0.12,
+  sai: 0.2,
+  volta: 2.5,
+  fusaoParado: 0.02,
+};
+
 // O apagar (P10): a luz dele cai em três pulsos (cada um mais fundo: [o meio,
 // a largura, quanto some]) e corta em "corte". Entre os pulsos ela volta
 // inteira: em 0,85 vale o quadro aprovado. Devolve o que sobra da luz, de 0 a

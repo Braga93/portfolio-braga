@@ -80,6 +80,46 @@ VARIANTES = {
         "AR": {"vento": 0.0, "rajada": 0.0, "turbulencia": 12.0},
         "gravidade": 3.0,
     },
+    # O agarrar (E3.2): a passagem do arco para pendurado. Ele cai em arco, no
+    # ar de sempre, até "quadro"; dali o ar sai e o peso entra aos poucos, em
+    # "rampa" quadros (o agarrar não é um degrau: a mão o alcança, fecha e
+    # segura), e os membros caem para onde ele caía, passam do ponto e
+    # assentam. "resto": a turbulência que sobra (o ar parado em volta deles).
+    "agarrado": {
+        "pose": [
+            # (Primeira tentativa, 2026-12-14: os braços 30° acima do corpo e as
+            # coxas a 31° e 22°. Com o ar, o antebraço direito ia quase à vertical:
+            # de perfil, "ele estende a mão", o erro da F1. Os braços baixaram.)
+            ("upper_arm_fk.R", (0.45, -0.80, 0.28)), ("forearm_fk.R", (0.30, -0.85, 0.38)),
+            ("upper_arm_fk.L", (0.60, 0.72, 0.12)), ("forearm_fk.L", (0.45, 0.78, 0.30)),
+            ("thigh_fk.R", (1.0, -0.22, 0.50)), ("shin_fk.R", (1.0, -0.12, 0.30)),
+            ("thigh_fk.L", (1.0, 0.28, 0.30)), ("shin_fk.L", (1.0, 0.18, 0.10)),
+        ],
+        # (Rodadas de 2026-12-14, medidas nas pontas: com peso 3,0 e rampa 15 as
+        # mãos iam a 1,35 m/s e os pés a 2,0; com 2,0 e 18, mãos a 0,94, com o
+        # pico no meio da queda (53%). Os pés seguiam com o pico a 72%: as
+        # pernas batiam no batente do quadril e paravam de uma vez. O limite
+        # das pernas abre só aqui, para quem as freia ser a mola.)
+        "agarra": {"quadro": 91, "rampa": 18, "gravidade": 2.0, "resto": 10.0},
+        "limites": {"coxa.R": (80, 15, 28), "coxa.L": (80, 15, 28), "canela.R": (50, 0, 0), "canela.L": (50, 0, 0)},
+    },
+    # O agarrar, com o peso para os pés (E3.2, a segunda leitura): na tela, do
+    # agarrar em diante, ele está em pé. Pendurado pelas mãos deles, os membros
+    # pendem ao longo do corpo, para os pés (+X no quadro da F1), como quem é
+    # erguido pelo tronco. As juntas ficam nos limites de sempre: o braço desce
+    # para o lado do corpo e a coxa só estica, nada dobra para trás.
+    "agarrado-pes": {
+        "pose": [
+            # (Primeira tentativa, 2026-12-14: os braços 30° acima do corpo e as
+            # coxas a 31° e 22°. Com o ar, o antebraço direito ia quase à vertical:
+            # de perfil, "ele estende a mão", o erro da F1. Os braços baixaram.)
+            ("upper_arm_fk.R", (0.45, -0.80, 0.28)), ("forearm_fk.R", (0.30, -0.85, 0.38)),
+            ("upper_arm_fk.L", (0.60, 0.72, 0.12)), ("forearm_fk.L", (0.45, 0.78, 0.30)),
+            ("thigh_fk.R", (1.0, -0.22, 0.50)), ("shin_fk.R", (1.0, -0.12, 0.30)),
+            ("thigh_fk.L", (1.0, 0.28, 0.30)), ("shin_fk.L", (1.0, 0.18, 0.10)),
+        ],
+        "agarra": {"quadro": 91, "rampa": 18, "gravidade": 2.0, "resto": 10.0, "para": (1.0, 0.0, 0.0)},
+    },
 }
 
 Q = {"__name__": "ultima_luz_q3_queda"}
@@ -98,7 +138,11 @@ def preparar(variante):
     Q["VENTO_GIRA"] = False
     Q["DE_PE"] = None
     for chave, valor in VARIANTES[variante].items():
-        if chave in ("pose", "gravidade"):
+        if chave in ("pose", "gravidade", "agarra"):
+            continue
+        if chave == "limites":
+            # Os limites das juntas de alguns segmentos (graus, x, y, z).
+            Q["SEGMENTOS"] = [s[:-1] + (valor[s[0]],) if s[0] in valor else s for s in Q["SEGMENTOS"]]
             continue
         if isinstance(valor, dict) and isinstance(Q.get(chave), dict):
             Q[chave] = {**Q[chave], **valor}
@@ -133,6 +177,58 @@ def preparar(variante):
         Q["carregar_ele"] = carregar_ele
 
 
+def agarrar(quadro, rampa, gravidade, resto, para=(0.0, 0.0, -1.0)):
+    """De "quadro" a "quadro + rampa": o vento e as rajadas vão a zero, a
+    turbulência cai a "resto" e o peso sobe de zero a "gravidade" (m/s²), na
+    direção "para" (no quadro da F1: -Z é o lado para onde ele caía, as
+    costas; +X, os pés). Chaves em curva, sem degrau."""
+    cena = bpy.context.scene
+    fim = quadro + rampa
+    cena.use_gravity = True
+    cena.rigidbody_world.effector_weights.gravity = 1.0
+    for f, g in ((1, 0.0), (quadro, 0.0), (fim, gravidade)):
+        cena.gravity = tuple(c * g for c in para)
+        cena.keyframe_insert("gravity", frame=f)
+    vento = bpy.data.objects["rd-vento"]
+    vento.field.strength = Q["AR"]["vento"]
+    vento.keyframe_insert("field.strength", frame=quadro)
+    vento.field.strength = 0.0
+    vento.keyframe_insert("field.strength", frame=fim)
+    curva = next(fc for fc in Q["curvas"](vento) if fc.data_path == "field.strength")
+    for m in curva.modifiers:
+        # As rajadas (o ruído na força) acabam junto com o vento.
+        m.frame_end = fim
+        m.blend_out = rampa
+    turbulencia = bpy.data.objects["rd-turbulencia"]
+    turbulencia.field.strength = Q["AR"]["turbulencia"]
+    turbulencia.keyframe_insert("field.strength", frame=quadro)
+    turbulencia.field.strength = resto
+    turbulencia.keyframe_insert("field.strength", frame=fim)
+
+
+def pontas(desde, ate):
+    """A velocidade (m/s) das pontas (mãos, pés e cabeça) de "desde" a "ate", no
+    quadro do peito, e a posição de cada uma no eixo do peso (m): para ver como
+    os membros caem, passam do ponto e assentam."""
+    cena = bpy.context.scene
+    ele = bpy.data.objects["RIG_esc-pele"]
+    cena.rigidbody_world.enabled = False
+    w = ele.matrix_world
+    peito = ele.pose.bones["spine_fk.002"]
+    serie = {n: [] for n in Q["PONTAS"]}
+    for f in range(desde, ate + 1):
+        cena.frame_set(f)
+        volta = (w @ peito.matrix).inverted()
+        for n, (osso, _) in Q["PONTAS"].items():
+            serie[n].append(volta @ (w @ ele.pose.bones[osso].tail))
+    fps = Q["FPS"]
+    out = {"desde": desde, "ate": ate, "fps": fps}
+    for n, ps in serie.items():
+        vel = [((ps[i + 1] - ps[i]) * fps).length for i in range(len(ps) - 1)]
+        out[n] = {"velocidade": [round(v, 3) for v in vel], "posicao": [[round(c, 4) for c in q] for q in ps]}
+    return out
+
+
 def gravar(variante="costas"):
     """A queda inteira, como tudo() da v7, sem a pose de pé e sem os vídeos."""
     preparar(variante)
@@ -157,6 +253,9 @@ def gravar(variante="costas"):
         cena.use_gravity = True
         cena.gravity = (0.0, 0.0, -peso)
         cena.rigidbody_world.effector_weights.gravity = 1.0
+    agarra = VARIANTES[variante].get("agarra")
+    if agarra:
+        agarrar(**agarra)
     nascem_dentro = Q["sobreposicoes"]()
     passo("simular", Q["simular"])
     na_tela = 1 + 2 * Q["ENTRADA"]  # o ar já entrou
@@ -307,6 +406,11 @@ if __name__ == "__main__":
         lista = [int(x) for x in args[1].split(",")]
         prefixo = args[2] if len(args) > 2 else "pose"
         print("[e3] quadros", json.dumps(quadros(lista, prefixo=prefixo)), flush=True)
+    elif args and args[0] == "pontas":
+        r = pontas(int(args[1]), int(args[2]))
+        with open(os.path.join(PASTA, "pontas.json"), "w", encoding="utf-8") as arq:
+            json.dump(r, arq)
+        print("[e3] pontas", {n: max(v["velocidade"]) for n, v in r.items() if isinstance(v, dict)}, flush=True)
     elif args and args[0] == "sombras":
         lista = [int(x) for x in args[1].split(",")]
         print("[e3] sombras", json.dumps(sombras(lista)), flush=True)

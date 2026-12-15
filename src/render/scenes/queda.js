@@ -82,6 +82,7 @@ import {
   trecho,
 } from './queda-coreografia.js';
 import {
+  AGARRADO,
   APAGAR,
   ARCO,
   atraso,
@@ -387,7 +388,7 @@ function curva(pontos, x) {
 // O maior valor da curva da passagem (para ela caber na largura da tela).
 const PICO_DA_PASSAGEM = Math.max(...PASSAGEM.map(([, v]) => v));
 
-function criarEscolhido3d(modelo) {
+function criarEscolhido3d(modelo, agarrado = null) {
   if (!modelo?.scene || !modelo.animations?.length) return null;
   const u = { cor: uniform(new THREE.Color()) };
   // A luz dele (LUZ_3D): o fundo aceso, as facetas pela luz de cima e a borda
@@ -424,8 +425,15 @@ function criarEscolhido3d(modelo) {
   grupo.add(corpo);
   grupo.scale.setScalar(1 / METROS_POR_UNIDADE);
   const misturador = new THREE.AnimationMixer(gravacao);
-  modelo.animations.forEach((clipe) => misturador.clipAction(clipe).play());
+  // As duas gravações tocam no mesmo esqueleto, cada uma no seu instante, e se
+  // misturam por peso: o laço da queda e, se veio, o clipe dele ao ser
+  // agarrado (o mesmo rig, exportado igual: as trilhas acham os ossos pelo
+  // nome).
+  const doLaco = modelo.animations.map((clipe) => misturador.clipAction(clipe).play());
+  const doAgarrar = (agarrado?.animations ?? []).map((clipe) => misturador.clipAction(clipe).play());
+  doAgarrar.forEach((acao) => acao.setEffectiveWeight(0));
   const { segundos = 24 } = gravacao.userData.escolhido ?? {};
+  const segundosDoAgarrar = agarrado?.scene?.userData.escolhido?.segundos ?? 0;
   const eixoDaTela = new THREE.Vector3(0, 0, 1);
   const eixoDaVolta = new THREE.Vector3();
   const eixoDoArco = new THREE.Vector3();
@@ -434,10 +442,23 @@ function criarEscolhido3d(modelo) {
   return {
     grupo,
     u,
-    // Leva a gravação ao instante t (em segundos, sem passar do último quadro).
-    irPara(t) {
-      misturador.setTime(Math.min(Math.max(t, 0), segundos - 0.001));
+    // Leva o laço ao instante t (em segundos, sem passar do último quadro) e,
+    // por cima dele, com "peso" (0 a 1), o clipe do agarrar ao instante dele.
+    irPara(t, noAgarrar = 0, peso = 0) {
+      const noLaco = Math.min(Math.max(t, 0), segundos - 0.001);
+      const comPeso = doAgarrar.length > 0 ? Math.min(Math.max(peso, 0), 1) : 0;
+      for (let i = 0; i < doLaco.length; i += 1) {
+        doLaco[i].time = noLaco;
+        doLaco[i].setEffectiveWeight(1 - comPeso);
+      }
+      const instante = Math.min(Math.max(noAgarrar, 0), Math.max(segundosDoAgarrar - 0.001, 0));
+      for (let i = 0; i < doAgarrar.length; i += 1) {
+        doAgarrar[i].time = instante;
+        doAgarrar[i].setEffectiveWeight(comPeso);
+      }
+      misturador.update(0);
     },
+    segundosDoAgarrar,
     // Gira o corpo "angulo" radianos no plano da tela, em volta do abdômen.
     // "arco": a câmera o vê de baixo (positivo) ou de cima, e o corpo, que anda
     // com ela, aparece virado o mesmo tanto para o outro lado, em volta do
@@ -661,7 +682,7 @@ export function criarQueda({ recursos = {} } = {}) {
     escolhido.malha.position.set(0, 0, 0);
     figura.add(escolhido.malha);
   }
-  const escolhido3d = criarEscolhido3d(recursos['queda-escolhido-3d']);
+  const escolhido3d = criarEscolhido3d(recursos['queda-escolhido-3d'], recursos['queda-escolhido-agarrado'] ?? null);
   if (escolhido3d) figura.add(escolhido3d.grupo);
   // O quadro dele fora dos clarões e no pico de cada um (sem a pose no atlas,
   // ele fica como está).
@@ -746,7 +767,11 @@ export function criarQueda({ recursos = {} } = {}) {
     olharY: 0,
     ritmoDoCorpo: 0, // o corpo no relógio: quantas vezes o tempo real
     gravacao: 0, // e onde a gravação em laço está (segundos, sem dar a volta)
+    dt: 0, // o passo deste quadro (para quem mais anda no relógio)
   };
+  // Ele agarrado (roteiro.js, AGARRADO): onde o clipe está e o quanto ele pesa
+  // sobre o laço.
+  const pendura = { instante: 0, peso: 0 };
   const entre = (v, a, b) => Math.min(Math.max(v, a), b);
   // Um quadro da queda. Devolve quanto a cidade caiu a mais (para a esteira de
   // cidade.js) ou null, com reduzir movimento. "ritmoDoMundo": a câmera lenta
@@ -754,6 +779,7 @@ export function criarQueda({ recursos = {} } = {}) {
   function avancarQueda(segundos, progresso, reduzir, ritmoDoMundo) {
     const dt = dtDaQueda(segundos);
     const q = QUEDA_VIVA;
+    viva.dt = dt;
     viva.ligada = !reduzir;
     if (!viva.ligada) {
       viva.progresso = null;
@@ -1157,6 +1183,30 @@ export function criarQueda({ recursos = {} } = {}) {
       balancoVolta = THREE.MathUtils.degToRad(b.volta) * vento * ruidoFractal(tb * 0.62, 19, 2);
       balancoArco = THREE.MathUtils.degToRad(b.arco) * vento * ruidoFractal(tb * 0.71, 23, 2);
     }
+    // Ele agarrado: de AGARRADO.ponto em diante, com as mãos, o clipe dele
+    // pendendo entra por cima do laço. Toca uma vez ao cruzar o ponto, no
+    // relógio, e se desfaz voltando.
+    const temAgarrar = comMaos && (escolhido3d?.segundosDoAgarrar ?? 0) > 0;
+    let noAgarrar = 0;
+    let pesoDoAgarrar = 0;
+    if (!temAgarrar) {
+      pendura.instante = 0;
+      pendura.peso = 0;
+    } else if (reduzir) {
+      // Sem movimento: a pose assentada, em fusão em volta do ponto.
+      pendura.instante = 0;
+      pendura.peso = 0;
+      noAgarrar = escolhido3d.segundosDoAgarrar;
+      pesoDoAgarrar = suave(trecho(progresso, AGARRADO.ponto - AGARRADO.fusaoParado, AGARRADO.ponto + AGARRADO.fusaoParado));
+    } else {
+      const dentro = progresso >= AGARRADO.ponto;
+      pendura.instante = dentro
+        ? Math.min(pendura.instante + viva.dt, escolhido3d.segundosDoAgarrar)
+        : Math.max(pendura.instante - viva.dt * AGARRADO.volta, 0);
+      pendura.peso = amortecer(pendura.peso, dentro ? 1 : 0, dentro ? AGARRADO.entra : AGARRADO.sai, viva.dt);
+      noAgarrar = pendura.instante;
+      pesoDoAgarrar = pendura.peso;
+    }
     // Ele entra rente à câmera e se afasta (PASSAGEM).
     figura.scale.setScalar((Number(opcoes.tamanho) || 1) * (naBlocagem ? curvas.passagem : 1));
 
@@ -1202,7 +1252,7 @@ export function criarQueda({ recursos = {} } = {}) {
       // O corpo no relógio: onde o laço da gravação está (avancarQueda), dando
       // a volta nos dois sentidos. Com reduzir movimento, o primeiro quadro.
       const volta = escolhido3d.segundos;
-      escolhido3d.irPara(quedaViva ? ((viva.gravacao % volta) + volta) % volta : 0);
+      escolhido3d.irPara(quedaViva ? ((viva.gravacao % volta) + volta) % volta : 0, noAgarrar, pesoDoAgarrar);
       // O tombo dele (cabecaNaTela, sem o giro de 270° de antes). O grupo da
       // frente já gira "giro" com a rua: o dele desconta isso, para a cabeça
       // apontar onde a tela pede. Preso à cidade, ele soma o giro da câmera

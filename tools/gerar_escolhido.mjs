@@ -22,6 +22,11 @@
 // impressa, e o gerador falha se ela não passar.
 // --inteira: a gravação como veio do Blender, sem o laço (para tocar pela
 // rolagem, como até 2026-12-14).
+// --trecho=de,ate: só os quadros de "de" a "ate" da gravação (contados do
+// zero, 30 por segundo), com o tempo zero em "de", sem laço. É como sai o
+// clipe do agarrar (Plano da sessão 4, E3.2), que começa no quadro em que as
+// mãos o seguram:
+//   node tools/gerar_escolhido.mjs material/queda/e3-2-apagar/escolhido-bruto-agarrado-pes.glb public/queda/escolhido-agarrado.glb --trecho=90,240
 
 import { mkdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -33,7 +38,8 @@ import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const emLaco = !process.argv.includes('--inteira');
+const trecho = process.argv.find((a) => a.startsWith('--trecho='))?.slice(9).split(',').map(Number) ?? null;
+const emLaco = !process.argv.includes('--inteira') && trecho === null;
 const entrada = args[0] ?? join(raiz, 'material/queda/e3-1-passagem/escolhido-bruto-arco.glb');
 const saida = args[1] ? resolve(args[1]) : join(raiz, 'public/queda/escolhido.glb');
 // O laço, em quadros da gravação (30 por segundo): o que sai do começo e o
@@ -88,6 +94,33 @@ function fazerLaco(documento, quadrosPorSegundo, total, { corta, funde }) {
     }
   }
   return medida;
+}
+
+// Um trecho da gravação: os quadros de "de" a "ate", com o tempo zero em "de".
+// Devolve quantos quadros ficaram.
+function cortar(documento, quadrosPorSegundo, total, de, ate) {
+  const n = ate - de;
+  const tempos = new Float32Array(n + 1);
+  for (let u = 0; u <= n; u += 1) tempos[u] = u / quadrosPorSegundo;
+  const entradaDoTrecho = documento.createAccessor('trecho-tempo').setType('SCALAR').setArray(tempos);
+  const entradaConstante = documento.createAccessor('trecho-pontas').setType('SCALAR').setArray(new Float32Array([0, n / quadrosPorSegundo]));
+  for (const anim of documento.getRoot().listAnimations()) {
+    for (const canal of anim.listChannels()) {
+      const amostrador = canal.getSampler();
+      const chaves = amostrador.getInput().getCount();
+      if (chaves === 2) {
+        amostrador.setInput(entradaConstante);
+        continue;
+      }
+      if (chaves !== total + 1) throw new Error(`trilha com ${chaves} chaves: esperava ${total + 1}`);
+      const saidaDoCanal = amostrador.getOutput();
+      const valores = saidaDoCanal.getArray();
+      const largura = valores.length / chaves;
+      amostrador.setInput(entradaDoTrecho);
+      amostrador.setOutput(documento.createAccessor().setType(saidaDoCanal.getType()).setArray(valores.slice(de * largura, (ate + 1) * largura)));
+    }
+  }
+  return n;
 }
 
 // Slerp de a para b (quaternions x, y, z, w dentro dos vetores), no mesmo
@@ -169,6 +202,8 @@ let emenda = null;
 if (emLaco) {
   emenda = fazerLaco(doc, fps, Math.round(fim * fps), LACO);
   fim = emenda.quadros / fps;
+} else if (trecho) {
+  fim = cortar(doc, fps, Math.round(fim * fps), trecho[0], trecho[1]) / fps;
 }
 doc.getRoot().getDefaultScene().setExtras({ escolhido: { fps, segundos: Number(fim.toFixed(3)), ...(emLaco ? { laco: true } : {}) } });
 

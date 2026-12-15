@@ -33,6 +33,8 @@ No site, quem toca a animação é a rolagem. Isso muda as regras do tempo: o vi
 - Uma gravação só pode sair da rolagem se não tiver história dentro. A da v7 tinha a pose de pé e o tombo; a da E3 são 24 s da mesma queda, e por isso pôde virar laço.
 - Um laço de física se fecha fundindo o fim com o começo (2 s) e cortando o trecho em que a simulação ainda assenta (3 s). A emenda se mede: o salto de velocidade nela não passa do maior salto que a gravação já tem no resto.
 - O ritmo é do olho do Braga: três valores lado a lado no `?debug`, e ele escolhe parando e rolando.
+- Uma reação com peso (os membros dele caindo quando as mãos o agarram) também vai para o relógio: dispara ao cruzar o ponto e toca uma vez no tempo real, como um clarão, e se desfaz mais depressa voltando. Presa à rolagem, a mesma queda durava o que a mão do visitante quisesse, e parava no ar com a rolagem parada. O Braga comparou os dois modos rolando e ficou com o relógio.
+- Duas gravações no mesmo esqueleto se misturam por peso, cada uma no seu instante (`action.time` e `mixer.update(0)`, em vez de `mixer.setTime`): o laço da queda segue por baixo e o clipe de história entra por cima. As trilhas acham os ossos pelo nome, então as duas saem do mesmo rig, exportadas do mesmo jeito.
 
 ## As curvas num lugar só
 
