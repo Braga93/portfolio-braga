@@ -216,7 +216,7 @@ function desenhar(tempoMs) {
   gerenciador.desenhar(renderer, segundos, estado);
   // Com ?debug não mede: o painel roda devagar escondido, e as capturas param o
   // laço. O nível fica no que ?nivel pedir.
-  if (!debug && nivel.medir(tempoMs / 1000)) aplicarTamanho();
+  if (!debug && nivel.medir(tempoMs / 1000, tamanho.pixelRatio)) aplicarTamanho();
 
   if (pedidoCaptura !== null) {
     const pedido = pedidoCaptura;

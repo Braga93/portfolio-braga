@@ -178,6 +178,17 @@ body {
   pointer-events: auto;
 }
 
+/* No celular, o texto da queda passa por cima do vão aceso da rua: a sombra de
+   sempre não segura o branco sobre o verde claro (a E4 da queda). */
+@media (max-width: 640px) {
+  #queda .bloco {
+    text-shadow:
+      0 0 2px rgb(0 0 0 / 0.75),
+      0 0 10px rgb(0 0 0 / 0.75),
+      0 0 24px rgb(0 0 0 / 0.6);
+  }
+}
+
 .bloco--inferior-esquerdo {
   left: 40px;
   bottom: 48px;

@@ -3,7 +3,9 @@
 // nada mais: a história, as cenas e os clarões são os mesmos em todo nível.
 //
 // Começa sempre no nível 0, o de sempre. Se a taxa ficar abaixo de PISO por
-// SEGUIDAS medidas seguidas, desce um nível. Se descer não ajudou (um aparelho
+// SEGUIDAS medidas seguidas, desce ao próximo nível que muda alguma coisa nesta
+// tela (numa de densidade 1, o nível 1 é igual ao 0: medido na E4, os qps não
+// mudavam, e a descida desistia ali). Se descer não ajudou (um aparelho
 // que limita a própria taxa, como um celular poupando bateria), volta ao que
 // era e não mede mais: não adianta borrar a imagem de graça.
 //
@@ -29,6 +31,7 @@ export function criarNivel() {
   let quadros = 0;
   let baixas = 0;
   let taxaDeAntes = null; // a taxa que fez descer, para saber se ajudou
+  let voltarA = 0;
 
   function trocar(para) {
     atual = para;
@@ -52,7 +55,8 @@ export function criarNivel() {
     },
     // A cada quadro desenhado, com o relógio em segundos. Devolve true quando o
     // nível muda (quem chama refaz os tamanhos).
-    medir(segundos) {
+    // "densidade": a da tela (devicePixelRatio, já limitada pela página).
+    medir(segundos, densidade = 2) {
       if (acabou) return false;
       const passo = antes === null ? 0 : segundos - antes;
       antes = segundos;
@@ -74,17 +78,20 @@ export function criarNivel() {
         taxaDeAntes = null;
         if (!ajudou) {
           acabou = true;
-          return trocar(atual - 1);
+          return trocar(voltarA);
         }
       }
       baixas = taxa < PISO ? baixas + 1 : 0;
       if (baixas < SEGUIDAS) return false;
-      if (atual === NIVEIS.length - 1) {
+      const pontos = ({ tela, cena }) => Math.min(densidade, tela) * 10 + Math.min(densidade, tela, cena);
+      const proximo = NIVEIS.findIndex((n, i) => i > atual && pontos(n) < pontos(NIVEIS[atual]));
+      if (proximo < 0) {
         acabou = true;
         return false;
       }
       taxaDeAntes = taxa;
-      return trocar(atual + 1);
+      voltarA = atual;
+      return trocar(proximo);
     },
   };
 }
