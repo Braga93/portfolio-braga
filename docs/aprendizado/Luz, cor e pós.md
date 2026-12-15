@@ -40,6 +40,13 @@ Uma regra resume tudo: ou a luz dele toca, ou um relâmpago recorta.
 
 Nas pranchas dos quadros-chave (2026-12-12), o que fez a cena pesar foi a cidade escurecer conforme as mãos cobrem a luz, a luz dele acender as fachadas perto, as mãos cortarem essa luz na parede, e o brilho vazar por cima das bordas pretas, mostrando a luz escapando entre os dedos. O site ainda não tem o escurecer nem o vazamento: é a primeira diferença a medir quando as mãos chegarem ao site.
 
+## O apagar: escuro, mas com as mãos à vista (E3.2, 2026-12-14)
+
+- O escuro da prancha se mede por anéis em volta dele (perto, meio e longe). Chegar ao número dela apagando tudo fez as mãos sumirem de 0,875 em diante: mão preta só se lê contra alguma luz.
+- O que apaga é a luz dele na cidade (longe e no meio). O que fica é a luz pintada atrás das mãos, mais fraca e mais larga, porque as mãos de hoje são maiores na tela que as da prancha (a lente fecha).
+- O número da prancha é guia, não alvo: o tom do site fica um pouco acima dela de propósito, e a imagem decide.
+- Uma curva nova que só vale de um ponto em diante ganha uma chave nesse ponto com o valor que a antiga tinha lá: antes dele, nada muda, e isso se confere pela conta e por uma captura.
+
 ## Montagem sobre a captura
 
 Para julgar uma ideia antes do site, a montagem sobre a captura serve, com cuidado:

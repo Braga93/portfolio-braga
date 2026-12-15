@@ -189,35 +189,63 @@ const TOM = {
     [0.65, 0.025],
     [0.85, 0.004],
   ],
+  // O apagar (E3.2, 2026-12-14; o Braga o escolheu rolando, contra o tom de
+  // antes): de 0,80 em diante a cidade apaga até o escuro da prancha de 0,85, e
+  // o que fica é a luz atrás das mãos. A chave de 0,80 de cada curva é o valor
+  // que ela tinha lá, quando ia em reta até 0,85 (luz 0,5, pintada 0,3, ele 0,8,
+  // raios 1,4): até o agarrar, nada mudou. Os pulsos e o corte (roteiro.js,
+  // APAGAR) multiplicam tudo isto.
+  // A luz dele na cidade vai a zero em 0,85: longe dele, só a chuva e as
+  // janelas.
   luz: [
     [0.42, 2],
     [0.65, 2],
-    [0.85, 0.5],
+    [0.8, 0.875],
+    [0.82, 0.2],
+    [0.85, 0],
   ],
   raio: 1.0,
   alcance: 6,
   // A luz pintada: a força ([progresso, valor]) e o raio em alturas de tela. Cai
   // com a distância a ele na tela, e é ela que põe claro atrás das mãos pretas,
-  // como nas pranchas.
+  // como nas pranchas. No apagar ela cai, mas não some, e o raio abre: mão
+  // preta sobre cidade apagada não se lê (a lição da E1), e as mãos são
+  // maiores na tela que as da prancha. (Com a pintada em zero a claridade
+  // batia com a prancha, 0,10 · 0,06 · 0,03, e as mãos sumiam de 0,875 em
+  // diante.)
   pintada: [
     [0.42, 1.5],
     [0.65, 1.5],
-    [0.85, 0.3],
+    [0.8, 0.6],
+    [0.82, 0.2],
+    [0.85, 0.12],
+    [0.875, 0.1],
+    [0.888, 0.07],
   ],
-  raioNaTela: 0.14,
-  // O brilho do corpo dele: cai quando as mãos tomam a luz. É só o bastante
-  // para julgar o tom em 0,85; o apagar de verdade (os pulsos e o corte em
-  // 0,90) é da etapa E3.
+  raioNaTela: [
+    [0.82, 0.14],
+    [0.85, 0.2],
+  ],
+  // O brilho do corpo dele: cai quando as mãos tomam a luz, até o último pulso.
   ele: [
     [0.74, 1],
-    [0.85, 0.8],
+    [0.8, 0.891],
+    [0.82, 0.8],
+    [0.85, 0.7],
+    [0.875, 0.5],
+    [0.888, 0.3],
   ],
   // Os raios em volta dele: o claro atrás das mãos pretas (nas pranchas, perto
-  // dele a claridade é 0,47; sem isto, o site ficava em 0,30).
+  // dele a claridade é 0,47; sem isto, o site ficava em 0,30). Caem com o
+  // apagar.
   raios: [
     [0.42, 0.9],
     [0.65, 1.3],
-    [0.85, 1.4],
+    [0.8, 1.375],
+    [0.82, 0.9],
+    [0.85, 0.55],
+    [0.875, 0.4],
+    [0.888, 0.25],
   ],
   // Quanto sobra das janelas acesas quando nada sobra do ambiente: no escuro
   // elas viravam pontos brancos que disputavam com ele.
@@ -828,7 +856,7 @@ export function criarQueda({ recursos = {} } = {}) {
     naTela: luzNaTela,
     aspecto: 16 / 9,
     pintada: 0,
-    raioNaTela: TOM.raioNaTela,
+    raioNaTela: TOM.raioNaTela[0][1],
   };
 
   // O que a fila do pós precisa para os dois tons (pos/cadeia.js,
@@ -1154,7 +1182,7 @@ export function criarQueda({ recursos = {} } = {}) {
     tomDaCidade.raio = ajuste?.raio ?? TOM.raio;
     tomDaCidade.alcance = ajuste?.alcance ?? TOM.alcance;
     tomDaCidade.pintada = (ajuste?.pintada ?? curva(TOM.pintada, progresso)) * acesa;
-    tomDaCidade.raioNaTela = ajuste?.raioNaTela ?? TOM.raioNaTela;
+    tomDaCidade.raioNaTela = ajuste?.raioNaTela ?? curva(TOM.raioNaTela, progresso);
     tomDaCidade.aspecto = camera.aspect;
     ondeNaVista.copy(ondeEle).applyMatrix4(camera.matrixWorldInverse);
     naTela.copy(ondeEle).project(camera);

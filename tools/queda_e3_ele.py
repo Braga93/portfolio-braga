@@ -61,6 +61,25 @@ VARIANTES = {
             ("thigh_fk.L", (1.0, 0.28, 0.30)), ("shin_fk.L", (1.0, 0.18, 0.10)),
         ],
     },
+    # Agarrado (E3.2, em estudo): as mãos o seguram pelo tronco e a queda dele
+    # para. O ar que levava os membros para trás some, e o peso os puxa para
+    # onde ele caía (as costas, -Z no quadro da F1): a cabeça, os braços e as
+    # pernas pendem. A pose de partida é a do arco; o que muda é a física: sem
+    # vento, quase sem turbulência, e um peso de "gravidade" (m/s²; menos que
+    # 9,8 para os membros penderem sem bater no batente das juntas).
+    "pendurado": {
+        "pose": [
+            # (Primeira tentativa, 2026-12-14: os braços 30° acima do corpo e as
+            # coxas a 31° e 22°. Com o ar, o antebraço direito ia quase à vertical:
+            # de perfil, "ele estende a mão", o erro da F1. Os braços baixaram.)
+            ("upper_arm_fk.R", (0.45, -0.80, 0.28)), ("forearm_fk.R", (0.30, -0.85, 0.38)),
+            ("upper_arm_fk.L", (0.60, 0.72, 0.12)), ("forearm_fk.L", (0.45, 0.78, 0.30)),
+            ("thigh_fk.R", (1.0, -0.22, 0.50)), ("shin_fk.R", (1.0, -0.12, 0.30)),
+            ("thigh_fk.L", (1.0, 0.28, 0.30)), ("shin_fk.L", (1.0, 0.18, 0.10)),
+        ],
+        "AR": {"vento": 0.0, "rajada": 0.0, "turbulencia": 12.0},
+        "gravidade": 3.0,
+    },
 }
 
 Q = {"__name__": "ultima_luz_q3_queda"}
@@ -79,7 +98,7 @@ def preparar(variante):
     Q["VENTO_GIRA"] = False
     Q["DE_PE"] = None
     for chave, valor in VARIANTES[variante].items():
-        if chave == "pose":
+        if chave in ("pose", "gravidade"):
             continue
         if isinstance(valor, dict) and isinstance(Q.get(chave), dict):
             Q[chave] = {**Q[chave], **valor}
@@ -131,6 +150,13 @@ def gravar(variante="costas"):
     passo("abas", Q["preparar_abas"], ele)
     passo("detalhes", Q["preparar_detalhes"], ele)
     passo("montar", Q["montar"], ele)
+    peso = VARIANTES[variante].get("gravidade")
+    if peso:
+        # montar() zera a gravidade (quem cai não a sente); agarrado, ela volta.
+        cena = bpy.context.scene
+        cena.use_gravity = True
+        cena.gravity = (0.0, 0.0, -peso)
+        cena.rigidbody_world.effector_weights.gravity = 1.0
     nascem_dentro = Q["sobreposicoes"]()
     passo("simular", Q["simular"])
     na_tela = 1 + 2 * Q["ENTRADA"]  # o ar já entrou
