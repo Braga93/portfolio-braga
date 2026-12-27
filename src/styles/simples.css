@@ -12,7 +12,7 @@ html[data-simples] {
 }
 
 html[data-simples]
-  :is(#cena, #preloader, #aviso-render, .sala, .cabecalho__contato, .lista-projetos__ponto, .pagina__provisorio, .bloco[data-fim='b']) {
+  :is(#cena, #preloader, #aviso-render, .sala, .cabecalho__contato, .lista-projetos__ponto, .bloco[data-fim='b']) {
   display: none;
 }
 
@@ -271,8 +271,10 @@ html[data-simples] .pagina {
   background: none;
 }
 
-html[data-simples] .pagina__imagem {
-  margin-bottom: 1.75rem;
+/* (As fotos vão de beirada a beirada.) */
+html[data-simples] .galeria {
+  width: auto;
+  margin: 0 -1.5rem;
 }
 
 html[data-simples] p.so-simples {

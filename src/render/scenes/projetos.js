@@ -24,9 +24,10 @@
 //   atrás do painel, que encolhe só RETRATO.segue do quanto o painel encolhe
 //   na tela; o painel mostra esse plano, e preto em volta.
 //
-// Cada projeto mostra a imagem dele, esticada no painel (como no original),
-// carregada pelo preloader (render/recursos.js); sem a imagem, uma cor lisa.
-// A sala do projeto é a nossa provisória (B5; a de verdade entra na B9).
+// Cada projeto mostra a capa dele, esticada no painel (como no original): a foto
+// em que o carrossel da sala parou (estado.capas, da página). A primeira vem pelo
+// preloader (render/recursos.js); as outras, depois do site aberto. A sala, com o
+// carrossel, é render/projetos/sala.js.
 
 import * as THREE from 'three/webgpu';
 import {
@@ -46,8 +47,11 @@ import {
   cameraPosition,
 } from 'three/tsl';
 import { suave } from './trilho.js';
+import { Mola } from '../animacao/amortecer.js';
 import { MARGEM, TELA, buscarNaTela } from '../pos/lente.js';
-import { APARELHO, soltarDepoisDeSubir } from '../aparelho.js';
+import { APARELHO } from '../aparelho.js';
+import { criarSala, PROPORCAO_FOTO } from '../projetos/sala.js';
+import { pedirFotos } from '../projetos/fotos.js';
 import { PROJETOS } from '../../data/projetos.js';
 import { ABERTURA_CORREDOR, SAIDA_HERO } from '../../data/secoes.js';
 
@@ -79,15 +83,16 @@ const FUNDO_BAIXO = 0xd2 / 0xff;
 
 // Portal do projeto (B5): o clique no painel do centro abre a sala em ~0,5 s;
 // enquanto abre, a imagem encolhe para o retângulo dela na sala e em volta
-// aparece o fundo escuro. A sala de verdade (por projeto, com o carrossel)
-// entra na B9; aqui ela é escura, com a imagem no alto do centro e, embaixo,
-// nome, resumo e função (HTML, scripts/sala.js). Rolar fecha.
+// aparece a sala, com as outras fotos ao lado (render/projetos/sala.js) e, embaixo,
+// nome, resumo, função e miniaturas (HTML, scripts/sala.js). Rolar passa as fotos.
 const DURACAO_PORTAL = 0.5; // segundos
 const DURACAO_PORTAL_REDUZIDO = 0.15;
 const FUNDO_SALA = '#0b0e0d';
-const SALA_LARGURA = 0.4; // da imagem na sala, em fração da largura da tela
+const SALA_LARGURA = { deitada: 0.36, em_pe: 0.8 }; // da imagem na sala, em fração da largura da tela
 const SALA_CENTRO = 0.4; // altura do centro da imagem, do topo, em fração da tela
-const PROPORCAO_IMAGEM = 1600 / 1012;
+// Ampliada (estado.salaMaior): no meio da tela, até onde a largura ou a altura deixarem.
+// "imagem": o que sobra da faixa e das falhas da fita na tela, para se ler o que está escrito nela.
+const SALA_MAIOR = { largura: 0.92, altura: 0.82, centro: 0.505, imagem: { faixa: 0, falhas: 0.35 }, mola: { frequencia: 1.5, amortecimento: 1 }, mouse: 0.25 };
 
 // O texto de terminal atrás dos painéis, como no original: duas colunas de
 // monoespaçada branca num painel sempre de frente para a câmera, no eixo da
@@ -156,32 +161,6 @@ function texturaDoTerminal(colunas) {
   return { textura, proporcao: tela.width / tela.height };
 }
 
-// A imagem de um projeto (ImageBitmap do preloader). O ImageBitmap não vira
-// de cabeça para baixo na placa de vídeo, então a leitura inverte o y (o uv do
-// plano tem y para cima). Sem a imagem, uma cor lisa (o arquivo faltando não
-// impede o site de abrir).
-// Devolve a leitura num ponto p (uv do painel, y para cima).
-function imagemDoProjeto(bitmap) {
-  if (!bitmap) return () => vec3(0.5);
-  const textura = new THREE.Texture(bitmap);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  textura.flipY = false;
-  textura.anisotropy = 8;
-  textura.needsUpdate = true;
-  soltarDepoisDeSubir(textura);
-  return (ponto) => texture(textura, vec2(ponto.x, float(1).sub(ponto.y))).rgb;
-}
-
-// A cor de um projeto: a imagem no painel inteiro e, abrindo a sala (sala de
-// 0 a 1), a imagem indo para o retângulo dela na sala (alvo: centro e meia
-// largura e meia altura, no uv do painel), com o fundo da sala em volta.
-function corDoProjeto(amostrar, sala, alvo, fundo) {
-  const retangulo = mix(vec4(0.5, 0.5, 0.5, 0.5), alvo, sala);
-  const local = uv().sub(retangulo.xy).div(retangulo.zw.mul(2)).add(0.5);
-  const dentro = step(0, local.x).mul(step(local.x, 1)).mul(step(0, local.y)).mul(step(local.y, 1));
-  return mix(fundo, amostrar(clamp(local, 0, 1)), dentro);
-}
-
 // A distância da câmera em que o painel cobre a tela (o lado que cobre por
 // último). folgaAltura > 1 aproxima um pouco mais, pela altura.
 function distanciaQueCobre(camera, folgaAltura = 1) {
@@ -247,10 +226,9 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
   // Os projetos.
   const alvoSala = uniform(new THREE.Vector4(0.5, 0.5, 0.2, 0.2));
   const fundoSala = uniform(new THREE.Color(FUNDO_SALA));
-  const paineis = PROJETOS.map(({ slug }, k) => {
-    const sala = uniform(0);
-    const cor = corDoProjeto(imagemDoProjeto(recursos[`projeto-${slug}`]), sala, alvoSala, fundoSala);
-    return { tela: criarTela(k + 1, cor), sala };
+  const paineis = PROJETOS.map(({ slug, fotos }, k) => {
+    const sala = criarSala({ capa: recursos[`projeto-${slug}`], lista: fotos, alvo: alvoSala, fundo: fundoSala });
+    return { tela: criarTela(k + 1, sala.cor), sala };
   });
   // O hero: o raio da câmera até o ponto do painel continua até o plano do
   // retrato; o ponto do plano diz onde ler a imagem do hero (escalaRetrato:
@@ -298,6 +276,8 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
 
   // Estado entre quadros.
   let abertura = 0; // da sala, de 0 a 1
+  const ampliacao = new Mola(SALA_MAIOR.mola); // da foto do meio, de 0 a 1
+  const imagem = { pede: false, faixa: 1, falhas: 1 }; // a calma que ela pede à TV (gerenciador.js): só com a foto ampliada
   let aberturaHero = 1; // a mostrada (amortecida ao fechar)
   let aberturaCorredor = 0; // a mostrada (amortecida)
   let voltou = true; // a cena não estava na tela no quadro de antes: as aberturas nascem no lugar
@@ -444,6 +424,7 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     // Quem volta à cena a encontra como a rolagem pede: com o valor de antes, o corredor aberto virava uma faixa no meio do
     // branco e crescia de novo. (Vindo do hero, ele estava aberto na tela, e fecha amortecido, como sempre.) E no fim da
     // passagem o painel já cobre a tela, por mais depressa que se role.
+    const voltouAgora = voltou;
     if (voltou) {
       if (transicao.entrada === undefined) aberturaHero = heroAberto;
       aberturaCorredor = corredorAberto;
@@ -484,15 +465,34 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     // A sala do projeto aberto (estado.projetoAberto, da página) abre ou
     // fecha; o painel dele anda até cobrir a tela.
     const pedido = estado.projetoAberto ?? -1;
-    if (pedido >= 0 && abertura === 0) projetoDaSala = pedido;
+    if (pedido >= 0 && abertura === 0) {
+      projetoDaSala = pedido;
+      buscarFotos(pedido, { antes: true });
+    }
     const duracao = estado.reduzirMovimento ? DURACAO_PORTAL_REDUZIDO : DURACAO_PORTAL;
     const alvo = pedido >= 0 && pedido === projetoDaSala ? 1 : 0;
     // (Até o alvo, e não até 0 ou 1: aberta, ela perdia um passo num quadro e o ganhava no outro, e a imagem tremia.)
     abertura = alvo > abertura ? Math.min(abertura + dt / duracao, alvo) : Math.max(abertura - dt / duracao, alvo);
     const sala = suave(abertura);
+    const maior = estado.salaMaior ? 1 : 0;
+    if (abertura === 0 || estado.reduzirMovimento) ampliacao.fixar(maior);
+    else ampliacao.passo(maior, dt);
+    const ampliada = Math.min(Math.max(ampliacao.valor, 0), 1) * sala;
+    imagem.pede = ampliada > 0;
+    imagem.faixa = misturar(1, SALA_MAIOR.imagem.faixa, ampliada);
+    imagem.falhas = misturar(1, SALA_MAIOR.imagem.falhas, ampliada);
     paineis.forEach((painel, k) => {
       const aqui = k === projetoDaSala ? sala : 0;
-      painel.sala.value = aqui;
+      const pula = voltouAgora || estado.reduzirMovimento;
+      painel.sala.aberta.value = aqui;
+      painel.sala.chao.value = 1 - ampliada;
+      const capa = estado.capas?.[k] ?? 0;
+      if (aqui === 0 && capa !== capaPedida[k] && painel.sala.falta(capa)) {
+        capaPedida[k] = capa;
+        buscarFotos(k, { antes: true });
+      }
+      const mouse = estado.ponteiro?.dentro && !estado.calmo ? estado.ponteiro.x * misturar(1, SALA_MAIOR.mouse, ampliada) : 0;
+      painel.sala.atualizar(capa, mouse, dt, pula);
       abrir(painel.tela, lugares[k + 1], aqui, { empurra: empurrao(aqui), projeto: true });
     });
     // O retângulo da imagem na sala, no uv do painel: o ponto da tela onde a
@@ -500,9 +500,10 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     const painelSala = paineis[projetoDaSala];
     if (sala > 0 && painelSala) {
       painelSala.tela.updateMatrixWorld();
-      const meiaX = SALA_LARGURA;
-      const meiaY = (SALA_LARGURA * camera.aspect) / PROPORCAO_IMAGEM;
-      const centroY = 2 * SALA_CENTRO - 1;
+      const inteira = Math.min(SALA_MAIOR.largura, (SALA_MAIOR.altura * PROPORCAO_FOTO) / camera.aspect);
+      const meiaX = misturar(camera.aspect < 1 ? SALA_LARGURA.em_pe : SALA_LARGURA.deitada, inteira, ampliada);
+      const meiaY = (meiaX * camera.aspect) / PROPORCAO_FOTO;
+      const centroY = 2 * misturar(SALA_CENTRO, SALA_MAIOR.centro, ampliada) - 1;
       const a = pontoNoPainel(painelSala.tela, -meiaX, centroY - meiaY);
       const b = pontoNoPainel(painelSala.tela, meiaX, centroY + meiaY);
       if (a && b) alvoSala.value.set((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2);
@@ -539,6 +540,10 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     return pontoNoPainel(paineis[k].tela, x, -y) ? k : -1;
   }
 
+  let subir = null; // põe uma textura na placa, fora de um quadro (app.js)
+  const capaPedida = PROJETOS.map(() => 0); // a última capa que faltava e já foi pedida
+  const buscarFotos = (k, opcoes) => pedirFotos(k, paineis[k].sala.faltam(), (i, imagem) => paineis[k].sala.receber(i, imagem, subir), opcoes);
+
   return {
     cena,
     camera,
@@ -546,13 +551,21 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     atualizar,
     pintar,
     clicar,
+    // O site já abriu: as outras fotos vêm agora (num aparelho leve, só as da sala que se abre).
+    depoisDaCarga(paraAPlaca) {
+      subir = paraAPlaca;
+      if (!APARELHO.leve) PROJETOS.forEach((_, k) => buscarFotos(k));
+    },
     // A sala que ficou aberta (o nome no topo leva a página embora por trás do preto) não se fecha na próxima visita.
     saiuDaTela() {
       abertura = 0;
       projetoDaSala = -1;
       voltou = true;
+      ampliacao.fixar(0);
+      imagem.pede = false;
     },
     lente,
+    imagem,
     // A lente da passagem vinda do hero (t, de 0 a 1), antes de a cena se preparar.
     lenteDaEntrada(t) {
       lente.retrato = lente.aberto = 1 - trecho(t, 0, SAIDA_HERO.fechar);

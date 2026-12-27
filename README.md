@@ -12,7 +12,7 @@ Portfólio pessoal com tema glitch/Matrix, feito com Astro e Three.js (WebGPU, c
 
 O nome e os itens do menu não mostram a página rolando: a tela apaga e acende na seção pedida.
 
-**Situação:** em construção. Os textos e as imagens dos projetos ainda são provisórios.
+**Situação:** em construção. Os quatro projetos já têm as imagens e os textos deles.
 
 ## Como rodar
 
@@ -54,7 +54,7 @@ src/                  o site
     cores.js          roteiro de cor (decidido na B1): a paleta de cada seção, em camadas de
                       luz (sombra, atmosfera, recorte, brilho, pico), e a correção de cor de cada uma
   pages/index.astro   página inicial: uma seção [data-secao] por cena, com os blocos de texto nos cantos
-  pages/projetos/[slug].astro  uma página por projeto (provisória até a B9)
+  pages/projetos/[slug].astro  uma página por projeto: as fotos, o resumo, a função e os links
   scripts/            código que roda na página
     render-bridge.js  cria o worker de render e envia o estado a ele a cada quadro
     store.js          o estado compartilhado (scroll, mouse, reduzir movimento)
@@ -65,7 +65,8 @@ src/                  o site
     debug.js          painel ?debug
     projetos.js       marca na lista de projetos o painel que está de frente
     sala.js           a sala do projeto: o clique no painel do centro abre o portal (desenhado em
-                      scenes/projetos.js); rolar, FECHAR ou Esc fecha. Provisória até a B9
+                      scenes/projetos.js e projetos/sala.js); rolar passa as fotos, FECHAR ou Esc fecha
+    galeria.js        as fotos na página de cada projeto e no celular
     preloader.js      barra do preloader (progresso vindo do worker) e o fade de 0,3 s
     menu.js           abre e fecha o menu, leva às seções e marca o item ativo
     recomeco.js       a passagem pelo preto: a volta ao começo e os itens do menu
@@ -130,8 +131,8 @@ public/
                       devorador.glb (os pedaços de prédio de quem o persegue, com a textura da cidade;
                       devorador-leve.glb é o do celular)
   simples/            as imagens das cenas na página simples do celular (src/data/simples.js)
-  projetos/           a imagem de cada painel dos projetos (src/data/projetos.js), 1600 × 1012
-                      (proporção do painel, 1,58:1); as de agora são provisórias e neutras
+  projetos/           as fotos e as telas de cada projeto (src/data/projetos.js), na proporção do
+                      painel, 1,58:1; cada uma tem um par "-leve" (celular) e um "-mini" (miniatura)
   decodificadores/    Basis copiado do three.js a cada dev/build (fora do Git)
 
 testes/retrato/       protótipo da introdução e do retrato (abre direto no navegador)

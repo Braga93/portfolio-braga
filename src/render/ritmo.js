@@ -53,7 +53,7 @@ export function criarRitmo({ leve = false } = {}) {
   let tentou = -Infinity;
   let so30 = false; // 60 não cabem neste aparelho
   let calmo = 0; // as atualizações a mais que isso custa, nesta tela
-  const antes = { telas: 0, x: 0, y: 0, sala: -1 };
+  const antes = { telas: 0, x: 0, y: 0, sala: -1, foto: 0 };
 
   function medirTela(tempoMs) {
     if (pedidoAntes !== null) {
@@ -74,11 +74,15 @@ export function criarRitmo({ leve = false } = {}) {
   function notarMovimento(tempoMs, estado) {
     const { scroll, ponteiro } = estado;
     const sala = estado.projetoAberto ?? -1;
-    if (scroll.telas !== antes.telas || ponteiro.x !== antes.x || ponteiro.y !== antes.y || sala !== antes.sala) mexeu = tempoMs;
+    const foto = estado.capas?.[sala] ?? 0;
+    const maior = estado.salaMaior;
+    if (scroll.telas !== antes.telas || ponteiro.x !== antes.x || ponteiro.y !== antes.y || sala !== antes.sala || foto !== antes.foto || maior !== antes.maior) mexeu = tempoMs;
     antes.telas = scroll.telas;
     antes.x = ponteiro.x;
     antes.y = ponteiro.y;
     antes.sala = sala;
+    antes.foto = foto;
+    antes.maior = maior;
   }
 
   // Um quadro saiu "passou" ms depois do anterior: em dia ou atrasado?

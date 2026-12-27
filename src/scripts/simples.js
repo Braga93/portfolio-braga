@@ -5,6 +5,7 @@
 // Quem decide é o <head> (layouts/Base.astro), antes de a página se desenhar. ?simples testa num computador, e ?simples=0
 // mostra num celular a versão com o 3D.
 
+import { ligarGalerias } from './galeria.js';
 import { navigate } from 'astro:transitions/client';
 import { atualizarMenu, iniciarMenu } from './menu.js';
 import { entrarEmbaralhando, iniciarEmbaralhar, liberarEmbaralhar } from './embaralhar.js';
@@ -157,6 +158,7 @@ export function iniciarSimples() {
   window.addEventListener('scroll', anotar, { passive: true });
   iniciarMenu({ irPara });
   liberarEmbaralhar();
+  ligarGalerias();
   montar();
   raiz.dataset.pronto = '';
 

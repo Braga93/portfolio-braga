@@ -11,13 +11,7 @@ O que o site ainda mostra como provisório, e o que o Braga precisa mandar para 
 
 Cada projeto aparece em três lugares, com os mesmos dados (`src/data/projetos.js`): o painel e a sala, no computador; o cartão, no celular; e a página dele (`/projetos/<nome>`).
 
-| Campo | Onde aparece | Hoje |
-| --- | --- | --- |
-| Nome | no painel, na lista, na sala, no cartão | "Projeto um" a "Projeto quatro" |
-| Resumo, uma ou duas frases | na sala e no cartão | "Texto provisório do … projeto." |
-| Função dele no projeto | na sala e no cartão | inventada, para ocupar o lugar |
-| Imagem deitada, de 1600 × 1012 px | no painel, na sala e no cartão | cor lisa com o nome |
-| Link, se o projeto estiver no ar | ainda não tem lugar: entra na sala e na página | não há |
+**No site desde 2026-12-27:** Agente de Campanhas, Habit Tracker, Fenda do Burguer e Braga Effects, com as fotos, as telas de dentro, os textos e os links (seção "O carrossel dos projetos", abaixo). Os resumos e as funções são rascunhos do assistente: o Braga ainda não os comentou.
 
 A lista aceita mais ou menos de quatro; no computador, a altura da seção (`520vh`, em `src/data/secoes.js`) muda junto: uma tela por projeto.
 
@@ -30,7 +24,6 @@ A lista aceita mais ou menos de quatro; no computador, a altura da seção (`520
 | Sobre | "Em um mundo repleto de sites feitos por “robôs”, eu procuro me destacar. Afinal, de que adianta ser absoluto quando se pode ser superior?" | do Braga (2026-12-24), com a grafia corrigida e sem complemento (abaixo) |
 | A queda | "Um mundo pós-apocalíptico, completamente dominado por máquinas. Resta apenas uma única esperança para a humanidade." | do Braga |
 | O fim da queda | "Abra os olhos" | escolhido pelo Braga |
-| Página de cada projeto | "Imagens, descrição e função entram na B9." | nota interna que ficou à vista, no computador |
 
 ## O contato
 
@@ -79,11 +72,11 @@ Nove textos, três leitores automáticos às cegas (cliente, contratante e revis
 
 Cuidado do assistente para os próximos textos: não prometer "feito à mão" nem "sem inteligência artificial", porque o site é feito com a ajuda dela.
 
-## O carrossel dos projetos (2026-12-24, em teste, à espera do Braga)
+## O carrossel dos projetos (no site desde 2026-12-27)
 
 O pedido dele: "eles devem ter uma lista de 4 fotos para um mini 'carroceu' dentro do clique dos projetos e por exemplo quando eu rolo e paro na foto essa foto que vira a capa, ou seja todas tem que ter um potencial de capa".
 
-Está pronto na cópia de teste (`material/projetos/lab/`, `sala-lab` em `launch.json`, porta 4334); o site não mudou. O filme é `material/projetos/prints-no-carrossel.mp4` (o de antes das telas de dentro: `carrossel-dos-projetos.mp4`).
+Ficou pronto em 2026-12-24 numa cópia de teste (`material/projetos/lab/`) e só entrou no site em 2026-12-27, quando o Braga deu pela falta dos projetos: "show ponha os projetos tambem que por algum motivo nao estao mais". As imagens provisórias estão em `material/projetos/guardados-2026-12-27/`. O filme é `material/projetos/prints-no-carrossel.mp4` (o de antes das telas de dentro: `carrossel-dos-projetos.mp4`).
 
 - **Na sala:** a foto do meio, as vizinhas ao lado num arco (como no original), a luz da foto no escuro em volta, o reflexo no chão, as miniaturas e os links. Rolar passa uma foto por estalo da roda; no touchpad a fila acompanha o gesto e assenta na foto mais perto. Também passam: setas, Home e End, clique nas vizinhas e nas miniaturas, dedo.
 - **Muda uma regra antiga:** rolar fechava a sala. Agora ela fecha no "FECHAR" ou no Esc.

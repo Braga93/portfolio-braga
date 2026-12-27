@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import { noSite } from '../data/base.js';
 import Embaralhado from '../components/Embaralhado.astro';
 import { CREDITO_NO_FIM, SECOES } from '../data/secoes.js';
-import { PROJETOS } from '../data/projetos.js';
+import Seta from '../components/Seta.astro';
+import { PROJETOS, legenda, versao } from '../data/projetos.js';
 import { QUADROS, telasSimples } from '../data/simples.js';
 import Quadros from '../components/Quadros.astro';
 
@@ -37,11 +38,11 @@ import Quadros from '../components/Quadros.astro';
             <div class="lista-projetos__itens">
               <span class="lista-projetos__ponto" aria-hidden="true">•</span>
               <ol>
-                {PROJETOS.map(({ slug, titulo: tituloProjeto, resumo, imagem, funcao }, i) => (
+                {PROJETOS.map(({ slug, titulo: tituloProjeto, resumo, fotos, funcao }, i) => (
                   <li data-projeto={i}>
                     <a href={noSite(`/projetos/${slug}`)}>
                       {/* (Só no site simples do celular: styles/simples.css.) */}
-                      <img class="so-simples" src={imagem} alt="" width="1600" height="1012" loading="lazy" decoding="async" />
+                      <img class="so-simples" src={versao(fotos[0], 'leve')} data-capas={fotos.map((foto) => versao(foto, 'leve')).join(' ')} alt="" width="800" height="506" loading="lazy" decoding="async" />
                       [{String(i + 1).padStart(2, '0')}] {tituloProjeto}
                       <span class="so-simples cartao__resumo">{resumo}</span>
                       <span class="so-simples cartao__funcao">{funcao}</span>
@@ -108,12 +109,19 @@ import Quadros from '../components/Quadros.astro';
     ))
   }
   {
-    // A sala de cada projeto (B5, provisória até a B9): por cima do portal que o
-    // worker desenha, o nome, o resumo e a função, e o botão de fechar
-    // (scripts/sala.js). Rolar a página também fecha.
-    PROJETOS.map(({ titulo, resumo, funcao }, i) => (
+    // A sala de cada projeto: por cima das fotos, que o worker desenha, o botão de
+    // fechar, as vizinhas (que se clicam), o nome, o resumo, a função, os links e as
+    // miniaturas (scripts/sala.js). Rolar passa as fotos, e um clique na do meio a amplia.
+    PROJETOS.map(({ titulo, resumo, funcao, links, fotos }, i) => (
       <div class="sala" data-sala={i} tabindex="-1" aria-hidden="true" role="dialog" aria-label={titulo}>
-        <button class="sala__fechar" type="button">&gt; FECHAR &lt;</button>
+        <button class="sala__fechar" type="button">&gt; <span class="sala__sair">FECHAR</span><span class="sala__voltar">VOLTAR</span> &lt;</button>
+        <button class="sala__lado" type="button" data-lado="-1" aria-label="Foto anterior" />
+        <button class="sala__lado" type="button" data-lado="1" aria-label="Próxima foto" />
+        <button class="sala__maior" type="button" data-maior aria-label="Ampliar a foto">
+          <span class="sala__dica">&gt; <span>role para passar, clique para ampliar</span><span>ampliar</span> &lt;</span>
+        </button>
+        <p class="visualmente-oculto" data-legenda aria-live="polite" />
+        <p class="sala__legenda" aria-hidden="true">{titulo} &gt; <span data-legenda /></p>
         <div class="sala__info">
           <p>
             <span class="sala__rotulo">Projeto</span>
@@ -127,6 +135,23 @@ import Quadros from '../components/Quadros.astro';
             <span class="sala__rotulo">Função</span>
             {funcao}
           </p>
+          <div class="sala__ver">
+            <span class="sala__rotulo" data-legenda aria-hidden="true">{legenda(fotos, 0)}</span>
+            <div class="sala__fotos">
+              {fotos.map((foto, n) => (
+                <button type="button" data-foto={n} aria-label={legenda(fotos, n)}>
+                  <img src={versao(foto, 'mini')} alt="" width="176" height="111" loading="lazy" decoding="async" />
+                </button>
+              ))}
+            </div>
+            <p class="sala__links">
+              {links.map(({ texto, url }) => (
+                <a href={url} target="_blank" rel="noopener">
+                  {texto} <Seta />
+                </a>
+              ))}
+            </p>
+          </div>
         </div>
       </div>
     ))

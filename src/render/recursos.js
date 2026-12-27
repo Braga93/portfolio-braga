@@ -3,8 +3,8 @@
 //
 // O retrato do hero (B2): os quadros do vídeo da cabeça numa grade (WebP com
 // transparência) e os dados do loop e da cabeça, gerados por
-// tools/gerar_retrato.py. Os painéis dos projetos (B5): uma imagem por projeto
-// de src/data/projetos.js, com o nome "projeto-<slug>". O corredor dos braços
+// tools/gerar_retrato.py. Os painéis dos projetos: a primeira foto de cada um
+// de src/data/projetos.js, com o nome "projeto-<slug>" (as outras chegam depois do site aberto: render/projetos/fotos.js). O corredor dos braços
 // (docs/portfolio/corredor/Porte do corredor.md): os arquivos do próprio site original
 // (Dominik Fojcik, com a permissão do autor e o crédito no site), em
 // public/corredor/original/: o pedaço do corredor com o braço (glTF com
@@ -24,7 +24,7 @@
 // "leve" troca o que diz num aparelho leve (render/aparelho.js): o retrato com um ponto por bloco do hero, que é tudo
 // o que ele lê (tools/retrato_leve.py; o de sempre ocupa 55 MB), e as imagens dos projetos na largura de uma tela pequena.
 
-import { PROJETOS } from '../data/projetos.js';
+import { PROJETOS, versao } from '../data/projetos.js';
 import { noSite } from '../data/base.js';
 
 // Os arquivos da queda guardam o nome quando mudam: o "?v=" faz quem já esteve no
@@ -37,7 +37,7 @@ export const RECURSOS = [
   { nome: 'retrato-dados', url: noSite('/retrato/retrato.json'), tipo: 'json' },
   { nome: 'retrato-profundidade', url: noSite('/retrato/profundidade.webp'), tipo: 'imagem' },
   // (Num celular em pé o painel é mais largo que a tela: a imagem de lá, -leve, tem o nome longe das beiradas.)
-  ...PROJETOS.map(({ slug, imagem }) => ({ nome: `projeto-${slug}`, url: imagem, tipo: 'imagem', leve: { url: imagem.replace('.webp', '-leve.webp'), largura: 800 } })),
+  ...PROJETOS.map(({ slug, fotos: [capa] }) => ({ nome: `projeto-${slug}`, url: capa.url, tipo: 'imagem', leve: { url: versao(capa, 'leve') } })),
   { nome: 'corredor', url: noSite('/corredor/original/robot-arm-tile.glb'), tipo: 'gltf' },
   { nome: 'corredor-luz', url: noSite('/corredor/original/robot-corridor-light.webp'), tipo: 'imagem' },
   { nome: 'corredor-mascara', url: noSite('/corredor/original/robot-corridor-mask.webp'), tipo: 'imagem' },

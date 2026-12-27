@@ -51,13 +51,7 @@ function criarLeitores(renderer) {
   return {
     gltf: (bytes, url) => gltf.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1)),
     ktx2: (bytes) => new Promise((ok, erro) => ktx2.parse(bytes, ok, erro)),
-    // largura: a imagem já nasce menor, na mesma proporção (recursos.js, num aparelho leve).
-    imagem: (bytes, url, { largura }) =>
-      createImageBitmap(new Blob([bytes]), {
-        premultiplyAlpha: 'none',
-        colorSpaceConversion: 'none',
-        ...(largura && { resizeWidth: largura, resizeQuality: 'high' }),
-      }),
+    imagem: (bytes) => createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
     json: (bytes) => JSON.parse(new TextDecoder().decode(bytes)),
     hdr: (bytes) => {
       const { data, width, height, type, colorSpace, flipY, minFilter, magFilter, generateMipmaps } = hdr.parse(bytes);
@@ -106,7 +100,7 @@ async function baixar(url, { aoReceber, lento, semCache }) {
   return bytes.buffer;
 }
 
-// lista: [{ nome, url, tipo: 'gltf' | 'ktx2' | 'imagem' | 'hdr' | 'json', largura (só imagem) }]
+// lista: [{ nome, url, tipo: 'gltf' | 'ktx2' | 'imagem' | 'hdr' | 'json' }]
 // aoProgredir(fração de 0 a 1, dos bytes de todos os arquivos)
 // Devolve { [nome]: resultado }. Um arquivo que falha vira null e um aviso:
 // a cena usa a forma provisória no lugar, em vez de o site não abrir.

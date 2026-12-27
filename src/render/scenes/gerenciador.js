@@ -292,6 +292,11 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}) {
       cenas[0].reiniciarIntro?.();
     },
 
+    // O site abriu: o que cada cena deixou para baixar depois.
+    depoisDaCarga(subir) {
+      cenas.forEach((cena) => cena.depoisDaCarga?.(subir));
+    },
+
     // Um clique na tela (x e y de -1 a 1, y para cima): a cena na tela diz o
     // que foi clicado (hoje, o projeto de frente; -1 = nada).
     clicar(x, y) {
@@ -554,9 +559,10 @@ export function criarGerenciador(nomes, recursos = {}, cores = {}) {
         const x = Math.min(Math.abs(scroll.telas - (topoCortina - TRANSICAO_DA_CORTINA / 2)) / ESTATICA.alcance, 1);
         estatica = 1 + (ESTATICA.pico - 1) * (1 - x * x * (3 - 2 * x));
       }
-      // A calma da imagem: o balanço da lente e a faixa da TV que a cena pede (só as pílulas). Na passagem,
+      // A calma da imagem: o balanço da lente e a faixa da TV que a cena pede (as pílulas, e os projetos com a foto ampliada). Na passagem,
       // vale a da cena que entra: é ela que está na tela, e ao voltar rolando nada salta.
       let calma = (passa ? seguinte.imagem : a.imagem) ?? null;
+      if (calma?.pede === false) calma = null;
       if (calmaDeLa.desde !== null) {
         // Do preto da escolha, a calma de lá se desfaz aos poucos: os riscos da TV não pulam na tela preta.
         // Quem desce logo a leva junto: só uma cena com a sua própria calma a corta.

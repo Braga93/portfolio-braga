@@ -9,6 +9,7 @@ Só decisões firmes do Braga, a mais nova em cima. Se ele mudar de ideia, entra
 
 | Data | Decisão | Motivo | Onde |
 | --- | --- | --- | --- |
+| 2026-12-27 | **Os quatro projetos entram no site,** com o carrossel de fotos e telas de dentro que esperava na cópia de teste. Rolar na sala passa as fotos, e não fecha mais; fecha no "FECHAR" ou no Esc | "ponha os projetos tambem" | `src/data/projetos.js`, [[Conteúdo do site]] |
 | 2026-12-27 | **A pílula vermelha leva ao contato; a azul, de volta ao início.** A vermelha abre, por trás do preto, "Veja até onde vai a toca do coelho", com os meios de contato; ao fechar, a abertura toca de novo. Sem a seção das pílulas e no celular, "Contato" e "Vamos conversar" abrem a mesma tela | Pedido dele: "ponha na pilula vermelha questao de contato, email e uma introducao tipo 'veja ate onde vai a toca do coelho' e na azul volta para o inicio" | `src/data/contato.js`, `src/components/Contato.astro`, `src/scripts/contato.js` |
 | 2026-12-27 | **Todo o menu passa pelo preto,** como "Início": a tela apaga e acende na seção pedida, também vindo de outra página | "um fade out e aparece na sessao desejada" | `irPeloPreto`, em `src/scripts/recomeco.js` |
 | 2026-12-27 | **O e-mail e o número do Braga entram na tela de contato,** e só nela | Ele os mandou para lá; em todo o resto, o e-mail continua privado | `src/data/contato.js` |

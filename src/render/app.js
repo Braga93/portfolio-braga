@@ -569,6 +569,7 @@ function terminarDeEsquentar() {
   ritmo.acordar();
   gerenciador.reiniciarIntro();
   self.postMessage({ tipo: 'pronto', backend });
+  gerenciador.depoisDaCarga((textura) => renderer.initTexture(textura));
 }
 
 function esquentar(tempoMs) {

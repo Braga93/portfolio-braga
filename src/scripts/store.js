@@ -31,4 +31,6 @@ export const estado = {
   // está acesa; some: em quantos segundos ela apaga; assenta: a página pode ir sozinha para o fim }. null: não há.
   historia: null,
   projetoAberto: -1, // a sala aberta (scripts/sala.js), -1 = nenhuma
+  salaMaior: false, // a foto do meio ampliada, quase da tela inteira
+  capas: [], // a foto em que o carrossel de cada projeto parou (scripts/sala.js); não volta a 0 depois da última
 };

@@ -11,6 +11,7 @@ import { iniciarMenu, atualizarMenu } from './menu.js';
 import { iniciarEmbaralhar, liberarEmbaralhar } from './embaralhar.js';
 import { atualizarTema } from './tema.js';
 import { iniciarTextos, atualizarTextos } from './textos.js';
+import { ligarGalerias } from './galeria.js';
 import { ligarSala } from './sala.js';
 import { ligarRecomeco } from './recomeco.js';
 import { pararEspera } from './espera.js';
@@ -284,6 +285,7 @@ export function iniciarRender() {
   // Sem worker, o scroll e o ponteiro continuam funcionando para o HTML.
   worker = criarWorker(document.getElementById('cena'));
   iniciarLaco(worker);
+  ligarGalerias();
   if (worker) ligarSala(worker);
   if (worker) ligarEscolha(worker);
   if (worker) ligarRecomeco(worker);
