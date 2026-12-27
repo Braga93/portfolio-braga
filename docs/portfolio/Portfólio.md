@@ -61,7 +61,7 @@ A página do projeto do site. Só entra aqui o que não dá para reler no códig
 
 Ficam no repositório e não se copiam para cá:
 
-- arquivo de regras: regras de trabalho e padrões técnicos.
+- O arquivo de regras: regras de trabalho e padrões técnicos (fora do Git).
 - `README.md`: o site, as seções e como rodar.
 - `bonecos/LEIAME.md`: os bonecos de teste de 29/11 (arquivos e números).
 - `material/referencias/LEIA-ME.md`: imagens e fontes de estudo (fora do Git).

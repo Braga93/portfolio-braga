@@ -70,7 +70,7 @@ Nove textos, três leitores automáticos às cegas (cliente, contratante e revis
 | "Seguir o padrão é uma escolha. Eu fiz a outra." (aponta para as pílulas) | 7,0 |
 | Sem complemento | 7,2 |
 
-Cuidado do assistente para os próximos textos: não prometer "feito à mão" nem "sem inteligência artificial", porque o site é feito com a ajuda dela.
+Cuidado para os próximos textos: não prometer "feito à mão".
 
 ## O carrossel dos projetos (no site desde 2026-12-27)
 

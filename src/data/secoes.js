@@ -14,7 +14,7 @@
 // - corredor: o bloco "sobre" do original (canto "cena"): preso à tela, a 72 px
 //   da esquerda, sobe com a rolagem e é cortado pela cortina para a cidade
 //   (scripts/textos.js), com o trilho tracejado e as duas setas ao lado.
-// São rascunhos propostos pelo assistente, para o Braga ajustar; o texto da queda
+// São rascunhos, para o Braga ajustar; o texto da queda
 // é do próprio Braga.
 
 // A abertura do corredor, como no original (render-app: hL e Us, lidos com a
@@ -81,7 +81,7 @@ export const SECOES = [
     // A cortina do corredor para a cidade, como no original (ver o corredor).
     transicao: 0.92,
     // O que a cena conta, para quem usa leitor de tela (o canvas é escondido
-    // dele). Rascunho do assistente (E4, 2026-12-15), só com o que a cena mostra: o
+    // dele). Rascunho (E4, 2026-12-15), só com o que a cena mostra: o
     // Braga ajusta as palavras.
     descricao:
       'Cena: à noite, entre prédios e chuva, um homem cai de costas, desacordado. Ele é a única luz da cidade, verde. Do alto, pela mesma fresta entre os prédios por onde ele cai, desce uma criatura imensa, uma serpente feita de prédios: ela arranca a rua, engole os prédios inteiros e, por fim, o engole. Lá dentro a luz dele pulsa três vezes e apaga. No escuro fica só uma brasa.',

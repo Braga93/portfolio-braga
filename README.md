@@ -138,7 +138,6 @@ public/
 testes/retrato/       protótipo da introdução e do retrato (abre direto no navegador)
   teste-retrato.html  página do teste
   retrato-dados.js    textura e medidas da cabeça, gerado por tools/gerar_retrato.py
-  previa-retrato.png  captura do estado normal
 
 tools/
   copiar-decodificadores.mjs  copia o Basis do three.js para public/ (roda sozinho, via

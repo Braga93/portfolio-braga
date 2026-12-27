@@ -8,15 +8,15 @@
 // import.meta.env.DEV: no build ele e os PNG de testes/queda não entram.
 // As imagens ficam abaixo dos textos da seção e acima do canvas.
 
-import q045 from '../../testes/queda/ultima-luz-q1-045.png?url';
-import q065 from '../../testes/queda/ultima-luz-q1-065.png?url';
-import q085 from '../../testes/queda/ultima-luz-q1-085.png?url';
+// Os três PNG ficam fora do Git: num clone sem eles, a lista sai vazia.
+const PNG = import.meta.glob('../../testes/queda/ultima-luz-q1-0*.png', { query: '?url', import: 'default', eager: true });
+const png = (n) => PNG[`../../testes/queda/ultima-luz-q1-${n}.png`];
 
 const QUADROS = [
-  { ponto: 0.45, url: q045, rotulo: '0,45 · a primeira mão' },
-  { ponto: 0.65, url: q065, rotulo: '0,65 · o cerco' },
-  { ponto: 0.85, url: q085, rotulo: '0,85 · o apagar' },
-];
+  { ponto: 0.45, url: png('045'), rotulo: '0,45 · a primeira mão' },
+  { ponto: 0.65, url: png('065'), rotulo: '0,65 · o cerco' },
+  { ponto: 0.85, url: png('085'), rotulo: '0,85 · o apagar' },
+].filter((q) => q.url);
 // Inteira até PLENA do ponto; some de PLENA a SOME (em progresso da queda).
 const PLENA = 0.012;
 const SOME = 0.045;
