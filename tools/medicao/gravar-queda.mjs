@@ -1,6 +1,6 @@
 // Grava a tela com a queda rolando de um ponto a outro, a passo constante, para
 // o Braga julgar o movimento e para comparar o antes e o depois de uma etapa
-// (docs/queda/Plano da sessão 4.md). Abre um Chrome à parte, em tela cheia e
+// (docs/portfolio/queda/Plano da sessão 4.md). Abre um Chrome à parte, em tela cheia e
 // com perfil temporário, como tools/medicao/qps-queda.mjs; esconde o painel
 // ?debug e as pranchas da revisão da Q1; anda de "de" até "ate" em "segundos";
 // e grava a tela inteira com o ffmpeg, sem áudio e sem o cursor.

@@ -61,6 +61,8 @@ import {
   screenUV,
 } from 'three/tsl';
 import { telaDaBusca } from '../pos/lente.js';
+import { ruido1d } from '../animacao/ruido.js';
+import { APARELHO, soltarDepoisDeSubir } from '../aparelho.js';
 import { corDoCodigo, avancarCodigo, DENSIDADE_DO_PORTAL } from '../transicoes/codigo.js';
 
 // Unidades do original (a cena = × OLHO.escala).
@@ -95,12 +97,12 @@ const APERTO = 0.35; // o quanto a torção estreita a rua
 const DERIVA = 13.18;
 const NEVOA = { inicio: 45, fim: 340 };
 const TORCAO = { quanto: -Math.PI, fundo: 430, de: 0.24, ate: 1 };
-// O tom da queda (docs/queda/Plano da sessão 4.md, E1), nosso: a cidade vai
+// O tom da queda (docs/portfolio/queda/Plano da sessão 4.md, E1), nosso: a cidade vai
 // para o escuro e só a luz do escolhido age nela. A noite fecha antes da do
 // original (com a de lá, de 0,20 a 0,68, em 0,45 ela ainda está pela metade, e
 // o fundo da rua é claro). O resto do tom vem de quem chama (ajustarTom).
 const TOM = { noite: [0.14, 0.42], teto: 1.25 };
-// Nosso (F0b, docs/queda/Plano da queda.md): no original o avanço, o giro e o
+// Nosso (F0b, docs/portfolio/queda/Plano da queda.md): no original o avanço, o giro e o
 // portal começam em 0,45 da viagem. Aqui a câmera só cai, em reta, até FINAL;
 // dali até 1 acontece tudo isso, nas proporções de lá (noFim leva um ponto do
 // trecho de 0,45 a 1 do original para o trecho de FINAL a 1).
@@ -177,7 +179,7 @@ const torcaoEm = (fundo, v) => -limitar(fundo / TORCAO.fundo) * TORCAO.quanto * 
 // "torcida" (o que atualizar devolve).
 export const torcaoNaRua = (distancia, torcida) => limitar(distancia / (TORCAO.fundo * OLHO.escala)) * -TORCAO.quanto * torcida;
 
-// O desabamento (a queda; docs/queda/Perseguidores.md, "O Erro é a rua"): o que o
+// O desabamento (a queda; docs/portfolio/queda/Perseguidores.md, "O Erro é a rua"): o que o
 // Devorador faz com a cidade. Distâncias em unidades do original (a cena × 10).
 // - A rua abre para ele passar: cada prédio se afasta para o lado só o quanto falta
 //   para o corpo dele não o atravessar, com "folga" de sobra, e os vizinhos cedem
@@ -196,12 +198,33 @@ export const torcaoNaRua = (distancia, torcida) => limitar(distancia / (TORCAO.f
 //   passar por cima da borda da boca antes de sumir dentro dela (a fera também conta
 //   como mais perto: queda/devorador.js); nunca menos que "atrasDele", em unidades
 //   da cena. "cabem": quantos voam ao mesmo tempo, no máximo.
+// - "respiro": o vazio em volta dele na tela (unidades da cena, à distância dele). Quem
+//   ia passar atrás dele dá a volta: a silhueta fica limpa.
 const ABRIR = { folga: 7, alcance: 34, bloco: 8 };
-const ARRANCAR = { soltos: 0.24, longe: 90, dura: 44, espalha: 30, perto: 34, fim: 62, some: 60, todos: 130, contorna: 0.5, pedaco: 0.44, naBorda: 0.2, naGoela: 0.36, atrasDele: 1.6, cabem: 420 };
+// Enquanto ele se arrasta pela fresta (queda/entrada.js), a rua cede pouco e em cima da hora.
+// Quem tem de andar mais começa de mais longe, senão dava um tranco: "zona" é de quão longe,
+// por unidade a andar. E o prédio em que ele encosta estremece, um ou outro de cada vez:
+// "contato" é de que distância do corpo, "vez" e "treme" são o ritmo (vezes por segundo).
+const FRESTA = { zona: 2, contato: 6, vez: 0.9, treme: 6 };
+const ARRANCAR = { soltos: 0.24, longe: 90, dura: 44, espalha: 30, perto: 34, fim: 62, some: 60, todos: 130, contorna: 0.5, pedaco: 0.44, naBorda: 0.2, naGoela: 0.36, atrasDele: 1.6, cabem: 420, respiro: 1.25 };
 // A luz dele nos que voam alcança mais que nas paredes (a força, sobre a delas, e o
 // raio, em unidades da cena): no escuro em volta da boca, são eles que se veem.
 // Cada um acende aos poucos, até "acende" do voo: senão surgia do escuro de uma vez.
-const LUZ_NOS_SOLTOS = { ganho: 1.5, raio: 3.2, acende: 0.4 };
+const LUZ_NOS_SOLTOS = { ganho: 0.85, raio: 2.3, acende: 0.4 };
+
+// O peso da cidade (docs/portfolio/Desempenho.md). Cada prédio tem 2.956 triângulos, e a rua
+// mostra mais de mil de uma vez: de 3 a 4 milhões por quadro, quase todos longe, na
+// névoa, menores que um pixel. Dois cuidados, que não mudam a imagem:
+// - cada um usa a malha da distância dele (tools/gerar_lod_bloco.mjs): até "medio" da
+//   câmera, o prédio inteiro; depois, a simplificada; além de "longe", a mínima
+//   (unidades do original);
+// - são desenhados do mais perto para o mais longe (em "degraus" faixas de distância),
+//   e a placa pula o que os da frente tapam, em vez de pintar por cima.
+const LEVEZA = { medio: 110, longe: 260, degraus: 96, ate: 480 };
+// Num aparelho leve, as malhas simples começam mais perto: metade dos triângulos (com o sim do Braga, 2026-12-23, que viu
+// lado a lado; só no celular). "folga": um prédio na divisa só troca de malha quando passa dela por esta fração, e não
+// fica indo e voltando.
+const LEVEZA_LEVE = { medio: 50, longe: 140, folga: 0.05 };
 
 // Os eixos da rua: a origem (o olho), o eixo (para onde se olha), o "através"
 // (para cima na tela) e o lado; a rua desce ao longo de −x.
@@ -327,7 +350,7 @@ const PALMA_NA_SOMBRA = [0.48, 0.64];
 // "sombra": a textura de uma sombra na parede, ou nada: sem ela o material não
 // ganha conta nenhuma. Sem uso desde 2026-12-15, quando a sombra da mão saiu
 // com os perseguidores antigos (a do Devorador foi cortada na P2:
-// docs/queda/Perseguidores.md).
+// docs/portfolio/queda/Perseguidores.md).
 export function criarCidade(modelo, { sombra = null } = {}) {
   const grupo = new THREE.Group();
   grupo.matrixAutoUpdate = false;
@@ -344,6 +367,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
 
   const viagem = uniform(0);
   const relogio = uniform(0);
+  const pisca = uniform(1); // 0: as janelas acendem uma a uma, sem piscar (um celular que pede menos movimento)
   const noite = uniform(0);
   const deslizeRua = uniform(0);
   // A esteira: ligada (1) ou não (0), e quanto a cidade já andou nela (em
@@ -353,15 +377,9 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   const asperezaMinima = uniform(0);
   const corJanela = uniform(new THREE.Color());
 
-  // Cada cópia guarda o número do bloco (a deriva e as janelas dependem dele).
-  const geometria = malhaOriginal.geometry.clone();
-  const numeros = new THREE.InstancedBufferAttribute(new Float32Array(total), 1);
-  geometria.setAttribute('bloco', numeros);
+  // Cada cópia guarda o número do bloco (a deriva e as janelas dependem dele) e quanto
+  // a parede se afastou ali, para o Devorador passar (morder).
   const bloco = attribute('bloco', 'float');
-  // Quanto a parede se afastou ali, para o Devorador passar (morder).
-  const afastes = new THREE.InstancedBufferAttribute(new Float32Array(total * 3), 3);
-  afastes.setUsage(THREE.DynamicDrawUsage);
-  geometria.setAttribute('afasta', afastes);
   const afasta = attribute('afasta', 'vec3');
 
   // A posição: a cópia no lugar dela, o deslize ao longo da rua, a deriva de
@@ -432,6 +450,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   // As janelas (Yh do original): na região das janelas da textura, cada uma
   // acende num instante da noite, piscando enquanto acende; de longe, a média.
   const original = malhaOriginal.material;
+  [original.map, original.normalMap, original.roughnessMap, original.metalnessMap].forEach(soltarDepoisDeSubir);
   const janelas = (() => {
     if (!original.metalnessMap) return vec3(0);
     const k = uv();
@@ -446,7 +465,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     const forca = mix(0.35, 1, hash(n.add(104729)));
     const quando = hash(n.add(65537)).mul(float(0.08).oneMinus());
     const ligando = noite.sub(quando).div(0.08).saturate();
-    const piscar = step(ligando.oneMinus(), hash(n.add(floor(relogio.mul(12)).mul(7919))));
+    const piscar = step(ligando.oneMinus(), hash(n.add(floor(relogio.mul(pisca).mul(12)).mul(7919))));
     const vidro = texture(original.metalnessMap).b.remapClamp(0.04, 0.62);
     return corJanela.mul(piscar).mul(regiao.x.mul(regiao.y)).mul(vidro).mul(mix(0.4 * 0.675, acesa.mul(forca), nitido));
   })();
@@ -462,6 +481,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     resto: uniform(1),
     posicao: uniform(new THREE.Vector3()),
     cor: uniform(new THREE.Color()),
+    corDosSoltos: uniform(new THREE.Color()), // a do Devorador: quem voa para ele perde o verde da rua
     forca: uniform(0),
     // 1/raio² e 1/alcance²: as divisões ficam fora do shader.
     raioInverso2: uniform(1),
@@ -525,15 +545,34 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   material.aoNode = contato;
   material.roughnessNode = materialRoughness.max(asperezaMinima);
 
-  const copias = new THREE.InstancedMesh(geometria, material, total);
-  copias.frustumCulled = false;
-  grupo.add(copias);
+  // Uma malha de cópias por distância (LEVEZA), com o mesmo material. Sem as versões
+  // leves no arquivo, todas usam o prédio inteiro.
+  const versoes = [null, 'Medio', 'Longe'].map((nome) => {
+    const geometria = ((nome && modelo.scene.getObjectByName(nome)) || malhaOriginal).geometry.clone();
+    const numeros = new THREE.InstancedBufferAttribute(new Float32Array(total), 1);
+    const afastes = new THREE.InstancedBufferAttribute(new Float32Array(total * 3), 3);
+    numeros.setUsage(THREE.DynamicDrawUsage);
+    afastes.setUsage(THREE.DynamicDrawUsage);
+    geometria.setAttribute('bloco', numeros);
+    geometria.setAttribute('afasta', afastes);
+    const malha = new THREE.InstancedMesh(geometria, material, total);
+    malha.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    malha.frustumCulled = false; // cada cópia é escolhida aqui (escolherVisiveis)
+    grupo.add(malha);
+    return { malha, numeros, afastes, n: 0 };
+  });
+  // Só a parte usada de cada lista vai para a placa.
+  function enviar(atributo, quantos) {
+    atributo.clearUpdateRanges();
+    atributo.addUpdateRange(0, quantos * atributo.itemSize);
+    atributo.needsUpdate = true;
+  }
 
   // Os prédios arrancados, numa malha à parte: voam rígidos, com a matriz feita aqui,
   // a luz dele e mais nada. A ordem deles (ARRANCAR.naBorda) não mexe na luz, que é
   // calculada com a posição de verdade.
   const geometriaSolta = malhaOriginal.geometry.clone();
-  const ordens = new THREE.InstancedBufferAttribute(new Float32Array(ARRANCAR.cabem * 2).fill(1), 2); // a ordem, e o quanto já acendeu
+  const ordens = new THREE.InstancedBufferAttribute(new Float32Array(ARRANCAR.cabem * 3).fill(1), 3); // a ordem, o quanto já acendeu e o quanto já tem a cor dele
   ordens.setUsage(THREE.DynamicDrawUsage);
   geometriaSolta.setAttribute('ordem', ordens);
   // (Sem mistura e com alfa 0, como a fera: o puxão da engolida, pos/erro.js, não os
@@ -541,7 +580,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   const materialSolto = new THREE.MeshBasicNodeMaterial({ transparent: false, blending: THREE.NoBlending });
   materialSolto.opacityNode = float(0);
   materialSolto.fog = false;
-  const ordem = attribute('ordem', 'vec2');
+  const ordem = attribute('ordem', 'vec3');
   const vistaDoSolto = varyingProperty('vec3', 'vVistaDoSolto');
   materialSolto.vertexNode = Fn(() => {
     const v = positionView.toVar();
@@ -557,7 +596,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     const d2 = ate.dot(ate).max(1e-6);
     const meio = normalView.dot(ate).mul(d2.inverseSqrt()).mul(0.5).add(0.5);
     const luz = tom.forca.mul(LUZ_NOS_SOLTOS.ganho).mul(meio.mul(meio)).div(d2.div(LUZ_NOS_SOLTOS.raio ** 2).add(1));
-    return vec4(cor.mul(tom.cor).mul(luz.min(TOM.teto)).mul(ordem.y), 0);
+    return vec4(cor.mul(mix(tom.cor, tom.corDosSoltos, ordem.z)).mul(luz.min(TOM.teto)).mul(ordem.y), 0);
   })();
   const soltos = new THREE.InstancedMesh(geometriaSolta, materialSolto, ARRANCAR.cabem);
   soltos.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -626,7 +665,10 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   // A fome do Devorador (morder): onde a boca está na rua, sem a torção (acima do
   // olho, distância dele), quanto ela arranca e engole, e o corpo dele em esferas;
   // em unidades do original.
-  const fome = { arranca: 0, engole: 0, acima: 0, distancia: 0, corpo: [] };
+  const fome = { arranca: 0, engole: 0, acima: 0, distancia: 0, corpo: [], rua: null };
+  const olhoDaVista = new THREE.Vector3();
+  const paraEle = new THREE.Vector3();
+  let ateEle = 0;
   const bocaDele = new THREE.Vector3();
   const frenteDaBoca = new THREE.Vector3();
   const daVista = new THREE.Matrix4();
@@ -644,30 +686,66 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     return saida;
   }
   const daBoca = { n: 0, r: 0, l: 0 };
+  const doLadoDele = { n: 0, r: 0, l: 0 };
   // O que o Devorador faz com a rua neste quadro, ou nada. Tudo na vista da câmera e
   // em unidades da cena: "boca" e "frente", o fundo dela e um ponto na frente;
-  // "corpo", as esferas dele (x, y, z e raio); "arranca", de 0 a 1; "engole", até
-  // onde a engolida já chegou. Vale a partir do quadro seguinte.
+  // "ele", o escolhido, em volta de quem os prédios soltos passam;
+  // "corpo", as esferas dele (devorador.js, corpoNaVista); "arranca", de 0 a 1; "engole", até
+  // onde a engolida já chegou; "cor", a dos prédios que voam para ele; "rua", como ela cede
+  // na entrada (queda/entrada.js), ou null: aí é ABRIR. Vale para escolherPredios, a seguir.
   function morder(camera, dele = null) {
     fome.arranca = dele?.arranca ?? 0;
     fome.engole = (dele?.engole ?? 0) / OLHO.escala;
     fome.corpo.length = 0;
+    fome.rua = dele?.rua ?? null;
     if (!dele) return;
+    tom.corDosSoltos.value.copy(dele.cor);
     daVista.copy(grupo.matrixWorld).invert().multiply(camera.matrixWorld);
     bocaDele.copy(dele.boca).applyMatrix4(daVista);
     frenteDaBoca.copy(dele.frente).applyMatrix4(daVista);
+    olhoDaVista.set(0, 0, 0).applyMatrix4(daVista);
+    paraEle.copy(dele.ele).applyMatrix4(daVista).sub(olhoDaVista);
+    ateEle = paraEle.length();
+    paraEle.divideScalar(Math.max(ateEle, 1e-3));
     naRua(bocaDele, daBoca);
     fome.distancia = daBoca.n;
     fome.acima = daBoca.r;
     for (let i = 0; i < dele.corpo.length; i += 1) {
-      const { x, y, z, w } = dele.corpo[i];
-      corpos[i] ??= { n: 0, r: 0, l: 0, raio: 0, onde: new THREE.Vector3() };
-      naRua(corpos[i].onde.set(x, y, z).applyMatrix4(daVista), corpos[i]);
-      corpos[i].raio = w / OLHO.escala;
-      if (w > 0.05) fome.corpo.push(corpos[i]);
+      const { x, y, z, w, largo, outro, alto, lado: paraLa } = dele.corpo[i];
+      corpos[i] ??= { n: 0, r: 0, l: 0, raio: 0, ate: [0, 0], cheio: 0, alto: 0, peso: 0, longe2: 0, onde: new THREE.Vector3() };
+      const c = corpos[i];
+      naRua(c.onde.set(x, y, z).applyMatrix4(daVista), c);
+      const raio = w / OLHO.escala;
+      c.raio = raio; // (o prédio que voa para a boca dá a volta nele por aqui: voar)
+      // Até onde ele vai para cada lado da rua ("ate"), no outro sentido ("alto"), e onde a
+      // parede já cedeu de todo ("cheio"): uma esfera.
+      c.ate[0] = raio;
+      c.ate[1] = raio;
+      c.cheio = raio * 0.6;
+      c.alto = raio;
+      const naMedida = fome.rua?.naMedida ?? 0;
+      if (naMedida > 0) {
+        // Ou a medida exata dele, desfeito o aperto da rua. "largo" é para o lado "paraLa".
+        const aperto = 1 - limitar(c.n / TORCAO.fundo) * progressoTorcao(estado.viagem) * APERTO;
+        lugarDele.set(x, y, z).addScaledVector(paraLa, 0.1).applyMatrix4(daVista);
+        const trocado = naRua(lugarDele, doLadoDele).l <= c.l;
+        c.ate[0] += ((trocado ? largo : outro) / OLHO.escala / aperto - raio) * naMedida;
+        c.ate[1] += ((trocado ? outro : largo) / OLHO.escala / aperto - raio) * naMedida;
+        c.cheio += (alto / OLHO.escala - c.cheio) * naMedida;
+        c.alto += (alto / OLHO.escala - raio) * naMedida;
+      }
+      c.peso = degrau(w, 0.08, 0.35); // (o rabo, que é um fio, não empurra ninguém)
+      // O mais longe que ela pode mexer com um prédio, ao quadrado: além disso, nem se faz a conta.
+      const maisAndaria = Math.abs(c.l) + Math.max(c.ate[0], c.ate[1]) + (fome.rua ?? ABRIR).folga - maisDentro;
+      const larga = Math.max((fome.rua ?? ABRIR).alcance, fome.rua?.cede > 0 ? maisAndaria * c.peso * FRESTA.zona : 0);
+      c.longe2 = (c.alto + larga + ABRIR.bloco) ** 2;
+      if (w > 0.05) fome.corpo.push(c);
     }
   }
   const corpos = [];
+  // A face de dentro mais perto do meio da rua, de todos os prédios.
+  const maisDentro = blocos.reduce((menor, { centro: c, tamanho }) => Math.min(menor, Math.abs(lugar.subVectors(c, origem).dot(lado)) - (FUNDO / 2) * tamanho), Infinity);
+  const lugarDele = new THREE.Vector3();
   // Quanto do voo do bloco já foi: 0, na parede; 1, engolido. "n" e "r": onde ele
   // está em relação à boca, para o fundo e para cima, sem a torção.
   function arrancado(n, r, s) {
@@ -685,16 +763,40 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   }
   // Quanto a parede se afasta ali (unidades do original): o que falta para o corpo
   // dele passar sem atravessar o bloco. "n", "r" e "l": o centro do bloco na rua.
-  function afastado(n, r, l, tamanho) {
+  function afastado(n, r, l, tamanho, s) {
+    const { rua } = fome;
+    const folga = rua ? rua.folga : ABRIR.folga;
+    const alcance = rua ? rua.alcance : ABRIR.alcance;
+    const cede = rua ? rua.cede : 0;
+    const raspa = rua ? rua.raspa : 0;
     const para = Math.sign(l);
+    const paraLa = l > 0 ? 1 : 0;
     const dentro = Math.abs(l) - (FUNDO / 2) * tamanho;
     let falta = 0;
+    let encosta = 0;
     for (let i = 0; i < fome.corpo.length; i += 1) {
       const c = fome.corpo[i];
-      const longe = Math.max(Math.hypot(n - c.n, r - c.r) - ABRIR.bloco, 0);
-      if (longe > c.raio + ABRIR.alcance) continue;
-      const precisa = (para * c.l + c.raio + ABRIR.folga - dentro) * (1 - degrau(longe, c.raio * 0.6, c.raio + ABRIR.alcance));
+      // (São uns 38 mil pares por quadro, e quase nenhum está perto: a raiz só para esses.)
+      const dn = n - c.n;
+      const dr = r - c.r;
+      const ao2 = dn * dn + dr * dr;
+      if (ao2 > c.longe2) continue;
+      // O que ela andaria com ele bem ali.
+      const tudo = para * c.l + c.ate[paraLa] + folga - dentro;
+      if (tudo <= 0 || (tudo <= falta && raspa === 0)) continue;
+      const larga = cede > 0 ? Math.max(alcance, tudo * c.peso * FRESTA.zona) : alcance;
+      const ate = c.alto + larga + ABRIR.bloco;
+      if (ao2 > ate * ate) continue;
+      const longe = Math.max(Math.sqrt(ao2) - ABRIR.bloco, 0);
+      let precisa = cede < 1 ? tudo * (1 - degrau(longe, c.cheio, c.alto + alcance)) : 0;
+      if (cede > 0) precisa += cede * (tudo * c.peso * (1 - degrau(longe, c.cheio, c.alto + larga)) - precisa);
       if (precisa > falta) falta = precisa;
+      // (O maior contato, e não o de quem mais empurra: o tremor pulava quando ele trocava.)
+      if (raspa > 0) encosta = Math.max(encosta, (1 - degrau(longe, c.cheio, c.cheio + FRESTA.contato)) * degrau(tudo, 0, 3));
+    }
+    if (raspa > 0 && encosta > 0) {
+      const vez = degrau(ruido1d(rua.segundos * FRESTA.vez + s * 3.7, 109), 0.02, 0.35);
+      falta += raspa * encosta * vez * (0.6 + ruido1d(rua.segundos * FRESTA.treme + s * 9.1, 113));
     }
     return falta;
   }
@@ -707,6 +809,9 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   const eixoDoGiro = new THREE.Vector3();
   const lugarDoVoo = new THREE.Vector3();
   const desvio = new THREE.Vector3();
+  const rumo = new THREE.Vector3();
+  const deLado = new THREE.Vector3();
+  const lados = new Int8Array(total); // por onde cada um dá a volta nele (0: na parede, ou já engolido)
   function voar(s, foi, onde, gira) {
     const anda = foi * foi * (0.55 + 0.45 * foi);
     const volta = 1 - anda;
@@ -723,6 +828,25 @@ export function criarCidade(modelo, { sombra = null } = {}) {
       const falta = (c.raio + ABRIR.bloco - longe) * porFora;
       if (falta > 0) lugarDoVoo.addScaledVector(desvio.subVectors(lugarDoVoo, c.onde).divideScalar(Math.max(longe, 1e-3)), falta);
     }
+    // E dá a volta nele, na tela: em volta da reta que vai do olho até ele.
+    // De que lado ele passa se escolhe ao se soltar e não muda mais ("lados"): escolhido a cada
+    // quadro, quem ia passar bem atrás dele estalava de um lado para o outro.
+    const respira = degrau(foi, 0.03, 0.2) * (1 - degrau(foi, 0.85, 1));
+    const adiante = desvio.subVectors(lugarDoVoo, olhoDaVista).dot(paraEle);
+    if (respira > 0 && adiante > 0) {
+      const largura = (ARRANCAR.respiro * adiante) / Math.max(ateEle * OLHO.escala, 1e-3);
+      // Na tela, em volta dele: "rumo", do lugar de onde saiu para a boca, e "deLado", o outro eixo.
+      desvio.addScaledVector(paraEle, -adiante);
+      rumo.subVectors(bocaDele, onde);
+      rumo.addScaledVector(paraEle, -rumo.dot(paraEle)).normalize();
+      deLado.crossVectors(paraEle, rumo);
+      const v = desvio.dot(deLado);
+      if (lados[s] === 0) lados[s] = v < 0 ? -1 : 1;
+      const u = desvio.dot(rumo) / (largura * 2);
+      const cede = Math.abs(u) < 1 ? (1 - u * u) ** 2 : 0;
+      const falta = largura - v * lados[s];
+      if (falta > 0) lugarDoVoo.addScaledVector(deLado, falta * lados[s] * cede * respira);
+    }
     eixoDoGiro.set(sorteio(s, 23.1) - 0.5, sorteio(s, 37.7) - 0.5, sorteio(s, 51.3) - 0.5).normalize();
     voo.makeRotationAxis(eixoDoGiro, foi * (0.3 + 0.7 * foi) * (0.9 + 2.2 * sorteio(s, 11.9)));
     voo.multiply(pedaco.makeRotationAxis(eixo, gira));
@@ -733,60 +857,132 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   }
 
   // Só as cópias que caem na tela (com a torção e uma folga para a deriva). As que
-  // voam para a boca dele vão para a outra malha; as engolidas, para nenhuma.
+  // voam para a boca dele vão para a outra malha; as engolidas, para nenhuma. As outras
+  // vão, do perto para o longe, para a malha da distância delas (LEVEZA).
+  const teste = { leve: true, ordenada: true }; // ?debug: __medicao.opcao('queda', { cidade: 'cheia' })
+  const de = new THREE.Vector3();
+  const escolhidos = new Int32Array(total);
+  const distancias = new Float32Array(total);
+  const faixas = new Int32Array(LEVEZA.degraus + 1);
+  const { medio, longe: fim, folga = 0 } = APARELHO.leve ? LEVEZA_LEVE : LEVEZA;
+  const versaoDe = folga ? new Int8Array(blocos.length).fill(-1) : null; // a malha que cada um tinha
+  const versaoEm = (longe) => (longe < medio ? 0 : longe < fim ? 1 : 2);
+  function escolherVersao(s, longe) {
+    if (!versaoDe) return versaoEm(longe);
+    const tinha = versaoDe[s];
+    if (tinha < 0 || (versaoEm(longe / (1 + folga)) !== tinha && versaoEm(longe / (1 - folga)) !== tinha)) versaoDe[s] = versaoEm(longe);
+    return versaoDe[s];
+  }
+  const ordenados = new Int32Array(total);
+  const afastados = new Float32Array(total * 3);
   function escolherVisiveis(camera) {
     vista.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(grupo.matrixWorld);
     tela.setFromProjectionMatrix(vista);
     const progresso = progressoTorcao(estado.viagem);
     const folga = DERIVA * estado.viagem;
     const passo = deslizeRua.value;
+    const naEsteira = esteira.value > 0;
+    const comFome = fome.arranca > 0 || fome.engole > 0;
+    const a = progresso / TORCAO.fundo;
+    // A caixa em volta do corpo inteiro: a parede fora dela não se afasta, e nem se pergunta a cada pedaço dele.
+    let fundoDe = Infinity;
+    let fundoAte = -Infinity;
+    let rDe = Infinity;
+    let rAte = -Infinity;
+    for (let i = 0; i < fome.corpo.length; i += 1) {
+      const pedaco = fome.corpo[i];
+      const alcanca = Math.sqrt(pedaco.longe2) + 0.001;
+      fundoDe = Math.min(fundoDe, pedaco.n - alcanca);
+      fundoAte = Math.max(fundoAte, pedaco.n + alcanca);
+      rDe = Math.min(rDe, pedaco.r - alcanca);
+      rAte = Math.max(rAte, pedaco.r + alcanca);
+    }
     let n = 0;
     let voando = 0;
-    const naEsteira = esteira.value > 0;
-    blocos.forEach(({ matriz, centro: c, raio, meio, tamanho }, s) => {
+    faixas.fill(0);
+    for (let s = 0; s < total; s += 1) {
+      const { centro: c, raio, meio, tamanho } = blocos[s];
       centro.copy(c);
       if (naEsteira) centro.x += noLaco(meio, andouNaEsteira.value) + ESTEIRA.de - meio;
       else centro.addScaledVector(RUA, passo);
       // A esfera cresce com o quanto a torção pode mover o bloco (Gm de lá).
-      const de = centro.clone().sub(origem);
+      de.subVectors(centro, origem);
       const r = de.dot(atraves);
       const l = de.dot(lado);
       const fundo = de.dot(eixo);
-      const foi = arrancado(fundo - fome.distancia, r - fome.acima, s);
-      if (foi >= 1) return;
-      const abre = fome.corpo.length > 0 ? afastado(fundo, r, l, tamanho) * Math.sign(l) : 0;
-      const a = progresso / TORCAO.fundo;
-      const cresce = Math.abs(TORCAO.quanto) * a * (Math.hypot(r, l) + raio) + APERTO * a * (Math.abs(l) + raio);
+      const foi = comFome ? arrancado(fundo - fome.distancia, r - fome.acima, s) : 0;
+      if (foi === 0 || foi >= 1) lados[s] = 0; // (engolido, volta por onde a rua estiver agora)
+      if (foi >= 1) continue;
+      const perto = fundo > fundoDe && fundo < fundoAte && r > rDe && r < rAte;
+      const abre = perto ? afastado(fundo, r, l, tamanho, s) * Math.sign(l) : 0;
       // Para o lado, no ângulo em que a rua está ali.
       const gira = limitar(fundo / TORCAO.fundo) * progresso * TORCAO.quanto;
-      paraOLado.copy(lado).multiplyScalar(abre * Math.cos(gira)).addScaledVector(atraves, -abre * Math.sin(gira));
+      if (abre === 0) paraOLado.set(0, 0, 0);
+      else paraOLado.copy(lado).multiplyScalar(abre * Math.cos(gira)).addScaledVector(atraves, -abre * Math.sin(gira));
       torcer(centro, progresso).add(paraOLado);
       if (foi > 0) {
         if (voando < ARRANCAR.cabem) {
           soltos.setMatrixAt(voando, voar(s, foi, centro, gira));
           // Só passa à frente da fera depois de aceso: apagado, era um buraco preto.
           const naFrente = THREE.MathUtils.lerp(1, ARRANCAR.naBorda, degrau(foi, 0.2, LUZ_NOS_SOLTOS.acende));
-          ordens.setXY(voando, THREE.MathUtils.lerp(naFrente, ARRANCAR.naGoela, degrau(foi, 0.5, 0.8)), 0.12 + 0.88 * degrau(foi, 0, LUZ_NOS_SOLTOS.acende));
+          ordens.setXYZ(
+            voando,
+            THREE.MathUtils.lerp(naFrente, ARRANCAR.naGoela, degrau(foi, 0.5, 0.8)),
+            0.12 + 0.88 * degrau(foi, 0, LUZ_NOS_SOLTOS.acende),
+            degrau(foi, 0.05, 0.45),
+          );
           voando += 1;
         }
-        return;
+        continue;
       }
+      const cresce = Math.abs(TORCAO.quanto) * a * (Math.hypot(r, l) + raio) + APERTO * a * (Math.abs(l) + raio);
       esfera.set(centro, (raio + folga) * (1 + cresce));
-      if (!tela.intersectsSphere(esfera)) return;
-      copias.setMatrixAt(n, matriz);
-      numeros.array[n] = s;
-      afastes.setXYZ(n, paraOLado.x, paraOLado.y, paraOLado.z);
+      if (!tela.intersectsSphere(esfera)) continue;
+      const longe = Math.hypot(fundo, r, l);
+      distancias[s] = longe;
+      afastados[s * 3] = paraOLado.x;
+      afastados[s * 3 + 1] = paraOLado.y;
+      afastados[s * 3 + 2] = paraOLado.z;
+      escolhidos[n] = s;
       n += 1;
-    });
-    copias.count = n;
-    copias.instanceMatrix.needsUpdate = true;
-    numeros.needsUpdate = true;
-    afastes.needsUpdate = true;
+      faixas[degrauDe(longe) + 1] += 1;
+    }
+    // Do perto para o longe: conta quantos há em cada faixa e põe cada um no lugar.
+    for (let i = 1; i <= LEVEZA.degraus; i += 1) faixas[i] += faixas[i - 1];
+    for (let i = 0; i < n; i += 1) {
+      const s = escolhidos[i];
+      const faixa = degrauDe(distancias[s]);
+      ordenados[faixas[faixa]] = s;
+      faixas[faixa] += 1;
+    }
+    versoes.forEach((v) => (v.n = 0));
+    for (let i = 0; i < n; i += 1) {
+      const s = teste.ordenada ? ordenados[i] : escolhidos[i];
+      const longe = distancias[s];
+      const v = versoes[teste.leve ? escolherVersao(s, longe) : 0];
+      v.malha.setMatrixAt(v.n, blocos[s].matriz);
+      v.numeros.array[v.n] = s;
+      v.afastes.setXYZ(v.n, afastados[s * 3], afastados[s * 3 + 1], afastados[s * 3 + 2]);
+      v.n += 1;
+    }
+    for (const { malha, numeros, afastes, n: quantos } of versoes) {
+      malha.count = quantos;
+      // (Ao menos um, mesmo vazia: sem dizer quanto mandar, o three manda a lista inteira a cada quadro.)
+      enviar(malha.instanceMatrix, Math.max(quantos, 1));
+      enviar(numeros, Math.max(quantos, 1));
+      enviar(afastes, Math.max(quantos, 1));
+    }
     if (voando === 0) soltos.setMatrixAt(0, nada);
-    soltos.count = Math.max(voando, 1);
-    soltos.instanceMatrix.needsUpdate = true;
-    ordens.needsUpdate = true;
+    if (voando > 0 || soltos.count > 1 || !semVoo) {
+      soltos.count = Math.max(voando, 1);
+      enviar(soltos.instanceMatrix, soltos.count);
+      enviar(ordens, soltos.count);
+    }
+    semVoo = voando === 0;
   }
+  let semVoo = false;
+  let mostra = true;
+  const degrauDe = (longe) => Math.min(Math.floor((longe / LEVEZA.ate) * LEVEZA.degraus), LEVEZA.degraus - 1);
 
   // viagem: 0 a 1 ao longo da seção (abaixo de 0 na cortina que vem do
   // corredor); segundos: o relógio da página.
@@ -802,7 +998,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
   // caiuAMais: com um número, liga a esteira, e a cidade anda esse tanto a
   // mais (em unidades da cena) além do deslize da rolagem: é a queda que
   // anda no relógio (scenes/queda.js). Com null, a cidade de sempre.
-  function atualizar(v, segundos, camera, reduzirMovimento = false, fundoDasFiguras = 0, atrasoDoMundo = 0, caiuAMais = null) {
+  function atualizar(v, segundos, camera, reduzirMovimento = false, fundoDasFiguras = 0, atrasoDoMundo = 0, caiuAMais = null, calmo = false) {
     const primeiro = estado.antes === null;
     const dt = primeiro ? 0 : limitar(segundos - estado.antes, 0, 0.1);
     estado.antes = segundos;
@@ -816,6 +1012,7 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     if (Math.abs(v - estado.camera) < 0.001) estado.camera = v;
     viagem.value = v;
     relogio.value += reduzirMovimento ? 0 : dt;
+    pisca.value = calmo ? 0 : 1;
     noite.value = degrau(v, ...TOM.noite);
     deslizeRua.value = deslize(v - atrasoDoMundo) * AVANCO.distancia;
     esteira.value = caiuAMais === null ? 0 : 1;
@@ -830,7 +1027,6 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     grupo.matrixWorldNeedsUpdate = true;
     grupo.updateMatrixWorld(true);
     camera.updateMatrixWorld();
-    escolherVisiveis(camera);
     // O sol e o ambiente vão para a noite e, com o tom novo, para o escuro. O
     // sol apaga de todo antes do ambiente (com 0,1 de resto já é zero): mesmo
     // fraco, o reflexo dele numa vidraça lisa é um ponto que estoura em branco
@@ -914,13 +1110,25 @@ export function criarCidade(modelo, { sombra = null } = {}) {
     noite,
     ajustarTom,
     morder,
+    // A cena saiu da tela: na volta, a câmera nasce onde a rolagem pede. Depois de um salto (o nome no topo, o menu), a
+    // cidade entrava deitada e girava até o lugar.
+    esquecer: () => (estado.antes = null),
+    // Os prédios que se veem, e onde: uma vez por quadro, depois de atualizar e de morder (antes
+    // dela, a parede abria um quadro atrasada em relação ao Devorador).
+    escolherPredios: (camera) => {
+      if (mostra) escolherVisiveis(camera);
+    },
     // Esconde só os prédios (quando o Devorador já comeu a tela inteira,
     // scenes/queda.js). O grupo todo, não: as luzes estão nele, e sem elas o
     // three refaz os shaders da cena, uma travada de meio segundo.
+    // (Antes de "escolherPredios": escondidos, ninguém os escolhe.)
     mostrarPredios: (visivel) => {
-      copias.visible = visivel;
+      mostra = visivel;
+      versoes.forEach(({ malha }) => (malha.visible = visivel));
       soltos.visible = visivel;
     },
+    // Só ?debug: sem as malhas leves ou sem a ordem, para comparar.
+    testar: (novo) => Object.assign(teste, novo),
     ondeAbreOPortal,
     // Se a cidade tem o fim (o portal): a brasa da queda só vai até ele se ele
     // existe.

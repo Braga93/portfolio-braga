@@ -1,4 +1,4 @@
-# A última luz, Q4 (docs/queda/A última luz.md): a ponta da massa, em contraluz.
+# A última luz, Q4 (docs/portfolio/queda/A última luz.md): a ponta da massa, em contraluz.
 #
 # A Q1 trocou a sombra nas fachadas por contraluz: os braços e as mãos dos
 # clones entram pelas bordas da tela, pretos contra a luz dele. Aqui eles são

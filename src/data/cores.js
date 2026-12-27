@@ -5,7 +5,7 @@
 //   projetos  Construto branco         o arquivo das máquinas: estéril, quase sem cor
 //   corredor  Máquinas no gelo         frio, fundo, infinito; colossos no escuro
 //   queda     Batalha final na chuva   a cidade sob chuva; o escolhido é a única luz verde
-//   pilulas   Mundo real, escurecido   a esperança está morta: só as pílulas têm cor
+//   pilulas   Escuro neutro            o gigante no escuro: cinza como as pranchas; só as pílulas têm cor
 //
 // Cada paleta tem cinco camadas de luz e matéria, da que cobre mais a tela
 // para a que cobre menos:
@@ -36,7 +36,7 @@
 
 // Constantes do site, iguais em qualquer seção.
 export const VERDE_CODIGO = '#00d639'; // a assinatura do código e o escolhido
-export const PILULA_VERMELHA = '#c8102e';
+export const PILULA_VERMELHA = '#d11417'; // as duas são as da luz delas na cena (VERMELHA e AZUL, em render/scenes/pilulas.js)
 export const PILULA_AZUL = '#1f4fd8';
 
 export const PALETAS = {
@@ -75,6 +75,16 @@ export const PALETAS = {
     cores: { sombra: '#030508', atmosfera: '#0e171d', recorte: '#46596a', brilho: '#8eaebe', pico: '#d4e3ea' },
     grade: { exposicao: 0.85, saturacao: 0.9, sombras: ['#0e171d', 0.5], luzes: ['#8eaebe', 0.1], vinheta: 0.7, brilho: 0.9 },
   },
+  neutro: {
+    titulo: 'Escuro neutro',
+    obra: 'proposta própria',
+    // A do gigante no escuro (E5 das pílulas, escolhida pelo Braga em
+    // 2026-12-21: "B"): sem tingir nem escurecer, porque a cor da cena já é a
+    // das pranchas aprovadas (o vazio e as linhas da varredura, em
+    // scenes/pilulas.js). Só o brilho fica, como na "real".
+    cores: { sombra: '#040505', atmosfera: '#0e1110', recorte: '#5c6260', brilho: '#a9b0ae', pico: '#e6eae8' },
+    grade: { exposicao: 1, saturacao: 1, sombras: ['#ffffff', 0], luzes: ['#ffffff', 0], vinheta: 0, brilho: 0.9 },
+  },
 };
 
 // A paleta de cada seção. Uma lista por seção, para voltar a comparar opções
@@ -84,7 +94,7 @@ export const OPCOES_CORES = {
   projetos: ['construto'],
   corredor: ['gelo'],
   queda: ['chuva'],
-  pilulas: ['real'],
+  pilulas: ['neutro', 'real'],
 };
 
 // A paleta de uma seção: a escolhida, se for uma das opções dela, ou a primeira.

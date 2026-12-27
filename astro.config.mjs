@@ -14,5 +14,8 @@ export default defineConfig({
     // O render usa import dinâmico dentro do worker, o que exige módulos ES.
     worker: { format: 'es' },
     build: { target: 'es2022' },
+    // Só no `npm run dev`: estas pastas têm uns 50 mil arquivos que o site não usa, e vigiar todos fazia a
+    // primeira página levar 30 s para abrir (sem eles, 6 s).
+    server: { watch: { ignored: ['**/material/**', '**/videos_pilulas/**', '**/dist/**', '**/.venv-retrato/**', '**/_to_delete/**', '**/bonecos/**', '**/docs/**'] } },
   },
 });

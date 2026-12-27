@@ -1,4 +1,4 @@
-// O roteiro da queda (docs/queda/Plano da sessão 4.md, E2: a blocagem): o que a
+// O roteiro da queda (docs/portfolio/queda/Plano da sessão 4.md, E2: a blocagem): o que a
 // câmera e o tempo fazem em cada ponto da rolagem, em funções puras (sem
 // three), como a coreografia do escolhido (scenes/queda-coreografia.js).
 // scenes/queda.js desenha com elas. Os números são ponto de partida: quem
@@ -8,9 +8,9 @@
 // foi comparado até lá e saiu na limpeza do portão (a câmera de base, com o
 // olhar e a órbita; os efeitos de dolly zoom, bullet time e paralaxe; a
 // câmera que mergulhava depois da passagem; a chuva em função da rolagem; a
-// queda sem o relógio) está em docs/Tentativas.md e na tag queda-e2 do Git.
+// queda sem o relógio) está em docs/portfolio/Tentativas.md e na tag queda-e2 do Git.
 //
-// Quem o persegue é o Devorador (docs/queda/Perseguidores.md), desde
+// Quem o persegue é o Devorador (docs/portfolio/queda/Perseguidores.md), desde
 // 2026-12-15: as curvas dele são DEVORADOR, CAMINHO, MORDIDA e ERRO_DA_TELA. Os de
 // antes (os homens de terno, as mãos, a sombra da mão e as máscaras dos
 // clarões), que o Braga reprovou, estão na tag queda-pronta do Git.
@@ -55,11 +55,34 @@ export function chaves(pontos, p) {
   }
   return pontos[pontos.length - 1][1];
 }
+// O mesmo, mas sem parar em cada chave: passa por elas na inclinação do caminho, sem nunca
+// voltar atrás entre duas (Hermite monótona); só para na primeira e na última.
+export function semParar(pontos) {
+  const n = pontos.length - 1;
+  const h = [];
+  const d = [];
+  for (let i = 0; i < n; i += 1) {
+    h.push(pontos[i + 1][0] - pontos[i][0]);
+    d.push((pontos[i + 1][1] - pontos[i][1]) / h[i]);
+  }
+  const m = pontos.map((_, i) =>
+    i === 0 || i === n || d[i - 1] * d[i] <= 0 ? 0 : (3 * (h[i - 1] + h[i])) / ((2 * h[i] + h[i - 1]) / d[i - 1] + (h[i] + 2 * h[i - 1]) / d[i]),
+  );
+  return (p) => {
+    if (p <= pontos[0][0]) return pontos[0][1];
+    if (p >= pontos[n][0]) return pontos[n][1];
+    let i = 0;
+    while (p > pontos[i + 1][0]) i += 1;
+    const u = (p - pontos[i][0]) / h[i];
+    const v = 1 - u;
+    return (1 + 2 * u) * v * v * pontos[i][1] + u * v * v * h[i] * m[i] + u * u * (3 - 2 * u) * pontos[i + 1][1] - u * u * v * h[i] * m[i + 1];
+  };
+}
 
 // A lente, em graus (campo de visão vertical): aberta como a da cidade do
 // original até o dono chegar; daí fecha devagar, com a ameaça, em dois
-// movimentos longos que se encostam (uma pausa curta em 0,76, antes do
-// agarrar), até a luz dele no apagar. Em 0,65 ela está perto de 52° e em 0,71,
+// movimentos longos que se encostam (uma pausa curta em 0,76, antes da
+// mordida), até a luz dele no apagar. Em 0,65 ela está perto de 52° e em 0,71,
 // de 45°. A última chave é do fim com o portal (cidade.js, COM_FIM): o avanço
 // até ele foi feito para a lente aberta, e ela reabre no escuro do silêncio,
 // sem ninguém ver. Sem o portal, a lente fica onde estava no corte
@@ -86,7 +109,7 @@ export const LENTE = [
 // (Até 2026-12-14 ela seguia descendo depois do perfil, até vê-lo 40° de cima
 // em 0,50, e voltava em 0,64, com uma órbita de 22° por baixo: o Braga viu
 // "uma curva muito estranha". Um eixo por vez, e sem desfazer:
-// docs/aprendizado/Câmera do site e geometria.md, que também diz até onde a
+// docs/portfolio/aprendizado/Câmera do site e geometria.md, que também diz até onde a
 // cidade deixa a câmera ir.)
 export const ARCO = [
   [0.03, 0],
@@ -194,19 +217,24 @@ export const CLAROES = [{ ponto: 0.33, tipo: 'raio' }];
 // "pende, no relógio"). De "ponto" em diante ele está preso: o clipe dele
 // pendendo (public/queda/escolhido-agarrado.glb: 5 s, do quadro em que o
 // seguram até os membros assentarem) entra por cima do laço da queda.
-// Ao cruzar o ponto, o clipe toca uma vez, no tempo real, como os clarões: o
+// Ao cruzar o ponto, o clipe toca uma vez, no relógio, como os clarões: o
 // peso de uma queda é o tempo dela, e a rolagem o esticaria ou encolheria.
 // Voltando para antes do ponto, desfaz-se "volta" vezes mais depressa.
-// "entra" e "sai": o tempo (s) da mistura com o laço.
+// "entra" e "sai": o tempo (s) da mistura com o laço, em curva; "pesa": até quanto ele
+// cobre o laço (o resto segue vivo por baixo, quando o clipe acaba); "ritmo": quantas
+// vezes o tempo real. O ponto é quando a boca tapa a fresta de onde vinha o ar: ele
+// amolece à vista (em 0,80, até 2026-12-23, ela já o tinha escondido).
 // Com reduzir movimento: a pose assentada entra em fusão ("fusaoParado", para
 // os dois lados do ponto), sem tocar o clipe.
 // (Comparados no ?debug e deixados de fora: o clipe preso à rolagem, 3 s por
 // tela, que parava os membros no ar com a rolagem parada; e um tranco de mola
 // no quadro ao ser agarrado.)
 export const AGARRADO = {
-  ponto: 0.8,
-  entra: 0.12,
-  sai: 0.2,
+  ponto: 0.645,
+  entra: 1.5,
+  sai: 0.7,
+  pesa: 0.45,
+  ritmo: 0.8,
   volta: 2.5,
   fusaoParado: 0.02,
 };
@@ -271,23 +299,24 @@ export function brasaEm(p, comPortal = true) {
   return estadoDaBrasa;
 }
 
-// A luz dele abre na cidade de 0,37 a 0,60 ("aberta", de 0 a 1), até o raio e a
+// A luz dele abre na cidade de 0,37 a 0,65 ("aberta", de 0 a 1), até o raio e a
 // força daqui, e os raios baixam. Nasceu com a sombra na parede (E3.3, em
 // 2026-12-14: sombra só se vê em parede acesa) e fica sem ela: faz parte do
-// cenário que o Braga aprovou, e é onde a sombra do Devorador vai passar.
+// cenário que o Braga aprovou. Desde 2026-12-23 dura mais (apagava de 0,505 a 0,60), com o sim
+// dele: é a rua acesa que mostra o Devorador se arrastando pela fresta (entrada.js).
 export const LUZ_NA_PAREDE = {
   aberta: [
     [0.37, 0],
     [0.465, 1],
-    [0.505, 1],
-    [0.6, 0],
+    [0.59, 1],
+    [0.65, 0],
   ],
   raioNaTela: 0.42,
   pintada: 1.5,
   raios: 0.5,
 };
 
-// O Devorador (docs/queda/Perseguidores.md): onde está a boca dele, o tamanho e
+// O Devorador (docs/portfolio/queda/Perseguidores.md): onde está a boca dele, o tamanho e
 // o que ela faz, em função da rolagem. O quadro é o da queda: +y é de onde ele
 // vem (a câmera rola e o bicho rola junto: em 0,58 é o alto, em 0,86 é a
 // esquerda), x é de lado, +z é para quem olha; a origem é o escolhido, e uma
@@ -304,20 +333,24 @@ export const LUZ_NA_PAREDE = {
 // O tamanho dela é sempre o mesmo, do horizonte até ele: quem a faz crescer na
 // tela é a distância (o Braga, 2026-12-15: "ele sempre foi grande, apenas estava
 // longe"). Só ao fechar ela se aperta em volta dele.
-// Os momentos: um ponto ao longe que vem (0,45 a 0,74, faltaEm; de 0,70 em diante
-// já quase parada); de boca aberta em volta dele, e nada mais acontece (até
-// 0,76); passa por cima dele e fecha
-// de todo (0,76 a 0,82). Uma mordida só.
+// Os momentos: ele se arrasta pela fresta, no alto, entre as duas paredes acesas (0,45 a
+// 0,55); força a passagem e a boca se vira para quem olha, abrindo aos poucos (até 0,64); a
+// borda dela alcança o escolhido e se abre em volta dele (0,70); de boca aberta, e nada mais
+// acontece (até 0,76); passa por cima dele e fecha de todo (0,76 a 0,82). Uma mordida só.
 export const DEVORADOR = {
   atras: [[0.76, 0.7], [0.82, 0.62]],
   lado: [[0.7, 0.05], [0.8, 0]],
   fundo: [[0.755, -2.1], [0.82, -0.1]],
   olhar: [[0.75, 56], [0.825, 30]],
   raio: [[0.762, 1.5], [0.9, 0.95]],
-  petala: [[0.58, -6], [0.725, 27], [0.755, 28], [0.812, 4]],
-  ponta: [[0.58, -30], [0.725, 15], [0.755, 16], [0.82, -62]],
+  petala: [[0.545, -5], [0.59, 14], [0.64, 18], [0.7, 31], [0.735, 27], [0.757, 29], [0.816, 4]],
+  ponta: [[0.55, -28], [0.6, -14], [0.64, -8], [0.71, 20], [0.745, 15], [0.757, 17], [0.824, -62]],
   alonga: [[0.74, 0.4], [0.812, 1]],
   fecha: [[0.77, 0], [0.82, 1]],
+  // A luz dele na borda da boca enquanto ela vem (some na chegada, quando ele já está
+  // dentro dela), e até onde as janelas dela já acenderam, da raiz para a ponta.
+  aro: [[0.5, 0.3], [0.58, 1.3], [0.645, 1.5], [0.72, 0.35], [0.765, 0]],
+  acende: [[0.6, 0], [0.705, 1]],
   existe: [[0.449, 0], [0.45, 1]],
 };
 // O caminho dela, dentro da rua: a trincheira estreita por onde ele cai. Ela nasce
@@ -325,6 +358,8 @@ export const DEVORADOR = {
 // sentido da queda dele (Braga, 2026-12-15: "a fera não deve sair do absoluto
 // nada"). As paredes a escondem de verdade (devorador.js, maisPerto): de longe só
 // se vê o que a fresta deixa ver.
+// (Na entrada, até 0,765, o caminho é outro, pelo meio da fresta, e volta a este aos poucos:
+// entrada.js.)
 // Cada ponto é [quanto acima dele, a que distância da câmera], no meio da rua, em
 // unidades da cena, do mais perto ao mais longe. A rua se torce com a distância
 // (cidade.js, TORCAO), e o caminho torce junto: lá no fundo ela já virou para
@@ -337,8 +372,9 @@ export const DEVORADOR = {
 // O rabo fica preso lá no fundo, e a cabeça avança pela curva: é o pescoço que
 // estica e cresce atrás dela, e é ele que diz o tamanho e a distância. "afina":
 // nas últimas unidades da curva ele vira um fio.
-// (Para mexer neles sem ir no escuro: material/queda/devorador/ver_corpo.py desenha
-// a rua torcida e o corpo na tela, com o que as paredes tapam em cinza.)
+// (Para mexer no da entrada, entrada.js, sem ir no escuro: material/queda/entrada/
+// ver_caminho.py desenha a rua torcida e o corpo na tela, com os números de
+// ENTRADA.caminho. Vale até 0,575, onde começa a volta para este.)
 export const CAMINHO = {
   pontos: [[10, 16], [10.5, 23], [10.5, 28], [13, 36]],
   pescoco: 3,
@@ -352,24 +388,24 @@ export const CAMINHO = {
   cabe: 1.6,
   menos: 0.6,
 };
-// Quanto falta para ela chegar, em unidades, ao longo da curva (no começo, mais que
-// o comprimento dela: ainda atrás das paredes, e não se vê). De longe ela anda
-// muito e quase não cresce; perto, anda pouco e cresce muito, e freia o caminho
-// todo até parar nele.
-const VINDA = { de: 0.45, ate: 0.742, falta: 46, freia: 2.6 };
-export const faltaEm = (p) => VINDA.falta * (1 - trecho(p, VINDA.de, VINDA.ate)) ** VINDA.freia;
+// Quanto falta para ela chegar, em unidades, ao longo da curva. Entra depressa (0,46), quase
+// espera entalada na fresta (perto de 0,54), força (0,57), espera de novo (0,60), agora perto,
+// e avança até parar nele, em 0,70. São dois esforços: a uma tela por segundo não cabem mais.
+// (A curva não para nas chaves: ela nunca fica parada no caminho.
+// Parada, e depois o bote, era o defeito que o Braga reprovou nas mãos do gigante.)
+const FALTA = semParar([[0.445, 22], [0.48, 13], [0.512, 10.3], [0.548, 9.4], [0.586, 6.5], [0.612, 5.3], [0.645, 3.2], [0.7, 0]]);
+export const faltaEm = (p) => FALTA(p);
 // O desabamento (cidade.js, morder):
 // - ARRANCA: quanto os prédios em volta da boca se soltam e voam para dentro dela
 //   (0 a 1);
 // - ENGOLE: na engolida, até onde ela já levou a rua, em unidades da cena.
 // (A rua abre para ela passar sozinha, na medida do corpo.)
-const ARRANCA = [[0.54, 0], [0.68, 1]];
+const ARRANCA = [[0.585, 0], [0.7, 1]];
 const ENGOLE = [[0.765, 0], [0.822, 52]];
 // Onde a boca bate (o baque e a engolida, no relógio).
 export const MORDIDA = 0.812;
-// Onde ela pulsa, além da mordida: quando o pescoço inteiro aparece, e de boca
-// aberta em volta dele, antes de morder. Só indo para a frente (devorador.js).
-const PULSOS = [0.635, 0.725];
+// Onde ela pulsa, além da mordida: ao chegar, quando a boca se abre em volta dele. Só indo para a frente (devorador.js).
+const PULSOS = [0.7];
 // Daqui em diante não resta imagem: a cidade e a chuva nem se desenham.
 export const ENGOLIU = 0.826;
 // Depois do corte da luz (APAGAR) não sobra nada dele na tela: não se desenha.
@@ -462,12 +498,15 @@ export const QUEDA_VIVA = {
   mola: { frequencia: 1.1, amortecimento: 0.55 },
   tremor: { giro: 0.35, olhar: 0.12 },
   tremorPeriodo: 0.23,
-  balanco: { x: 0.1, y: 0.14, giro: 2.5, volta: 4, arco: 3 },
+  // (O giro do corpo está na gravação, onde os membros o sentem: aqui fica só um resto, no
+  // tempo dele, "giroPeriodo". "balancoPeriodo" é também o da brasa, que as pílulas continuam.)
+  balanco: { x: 0.1, y: 0.14, giro: 1.5, volta: 2.5, arco: 1.5 },
   balancoPeriodo: 2.3,
+  giroPeriodo: 3.2,
   balancoComVento: 1.8,
   // O corpo no relógio (Braga, 2026-12-14: "sim, vá de A" e, rolando, "o de
   // 0,3"): a gravação dele, em laço, anda sozinha, como a cidade e a chuva. Ela
-  // não tem história dentro (são 19 s da mesma queda), então não precisa da
+  // não tem história dentro (são 18,5 s da mesma queda), então não precisa da
   // rolagem; o que é história (onde ele está, o tombo, a luz, as mãos) segue
   // nela. "parado": o ritmo com a rolagem parada, em vezes o tempo real;
   // "ganho": quanto a rolagem acelera (por seção por segundo: a uma tela por
@@ -479,6 +518,8 @@ export const QUEDA_VIVA = {
   // ele só oscilava 0,12 s. Comparados no ?debug: 0,2, 0,3 e 0,45.)
   corpo: {
     parado: 0.3,
+    rajada: 0.45,
+    rajadaPeriodo: 5,
     ganho: 7.5,
     maximo: 1.7,
     minimo: -1.2,

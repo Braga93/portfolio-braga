@@ -1,6 +1,7 @@
 // Posição e velocidade do mouse ou do toque, normalizadas para a tela.
 
 import { estado } from './store.js';
+import { alturaDaTela } from './scroll.js';
 
 // Constante de tempo da suavização da velocidade, em segundos: 0,058 s dá os
 // 25% por quadro de antes a 60 Hz e o mesmo resultado em qualquer taxa de
@@ -14,7 +15,7 @@ let anteriorY = 0;
 
 function registrar(evento) {
   alvoX = (evento.clientX / window.innerWidth) * 2 - 1;
-  alvoY = -((evento.clientY / window.innerHeight) * 2 - 1);
+  alvoY = -((evento.clientY / alturaDaTela()) * 2 - 1);
   estado.ponteiro.toque = evento.pointerType === 'touch';
   estado.ponteiro.dentro = true;
 }

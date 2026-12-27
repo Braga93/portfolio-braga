@@ -1,11 +1,11 @@
 // Lê os qps da queda no painel ?debug, do mesmo jeito em toda etapa do plano
-// (docs/queda/Plano da queda.md, F0 a F6). Abre um Chrome à parte, com perfil
+// (docs/portfolio/queda/Plano da queda.md, F0 a F6). Abre um Chrome à parte, com perfil
 // temporário, em 1920 × 1080, vai a 0,20 · 0,50 · 0,80 · 0,95 da queda, em
 // WebGPU e em ?webgl, e imprime a média das leituras do painel em cada ponto.
 // Com "preso", lê os mesmos pontos outra vez com o clarão preso no pico (a
 // opção do painel, F3): é o quanto custam os dois tons e as silhuetas.
 // Com "corredor", lê o corredor dos braços em vez da queda, nos dois pontos de
-// comparação do porte (docs/corredor/Porte do corredor.md): as rolagens de
+// comparação do porte (docs/portfolio/corredor/Porte do corredor.md): as rolagens de
 // 4992 e 5453 px numa janela de 768 px de altura, 0,254 e 0,762 da seção.
 // Com "controle", lê cada ponto da queda três vezes seguidas, trocando as
 // opções do painel: o escolhido em 3D, o atlas no lugar dele e o 3D sem a luz
@@ -22,7 +22,7 @@
 // A janela que abre tem de ficar na frente, e a máquina parada, até o fim. Com
 // outra janela na frente a leitura trava perto de 92 qps, e usar a máquina
 // durante a leitura muda os números (medido em 2/12/2026; ver
-// docs/queda/Linha de base.md).
+// docs/portfolio/queda/Linha de base.md).
 // O Chrome vem da variável CHROME ou do caminho padrão; o site, de SITE.
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';

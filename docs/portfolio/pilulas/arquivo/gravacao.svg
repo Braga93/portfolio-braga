@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="620" fill="#0b100d"/>
+  <g fill="#e8fff0" font-size="20" font-weight="700">
+    <text x="36" y="44">Visto de cima</text>
+    <text x="420" y="44">Quadro deitado (16:9)</text>
+    <text x="960" y="44">Quadro em pé (9:16)</text>
+  </g>
+
+  <!-- planta -->
+  <g stroke="#4c6f58" stroke-width="2" fill="none">
+    <path d="M50 92H350" stroke-width="8" stroke="#26332b"/>
+    <path d="M200 100V262" stroke-dasharray="5 6"/>
+    <path d="M200 318V498" stroke-dasharray="5 6"/>
+  </g>
+  <text x="50" y="80" fill="#9fb8a7" font-size="15">parede ou pano preto, sem luz nenhuma</text>
+  <text x="212" y="185" fill="#b4dcc1" font-size="16">2 m ou mais</text>
+  <ellipse cx="200" cy="290" rx="54" ry="22" fill="#1b241f" stroke="#b4dcc1" stroke-width="2"/>
+  <circle cx="200" cy="288" r="17" fill="#2c3a32" stroke="#b4dcc1" stroke-width="2"/>
+  <text x="264" y="296" fill="#e8fff0" font-size="16">você</text>
+  <circle cx="168" cy="338" r="8" fill="#d23b3b"/><circle cx="232" cy="338" r="8" fill="#3b6fd2"/>
+  <path d="M200 375L120 318H280Z" fill="#f5f2d8" opacity=".13"/>
+  <circle cx="200" cy="378" r="14" fill="#f5f2d8"/>
+  <text x="222" y="376" fill="#f5f2d8" font-size="16">luz 1: acima da cabeça,</text>
+  <text x="222" y="396" fill="#f5f2d8" font-size="16">um pouco à frente</text>
+  <text x="212" y="446" fill="#b4dcc1" font-size="16">1,5 m</text>
+  <rect x="182" y="500" width="36" height="22" rx="4" fill="#b4dcc1"/>
+  <path d="M200 522L180 560M200 522L220 560M200 522V562" stroke="#b4dcc1" stroke-width="2"/>
+  <text x="230" y="518" fill="#e8fff0" font-size="16">celular no tripé,</text>
+  <text x="230" y="538" fill="#e8fff0" font-size="16">altura do queixo</text>
+  <circle cx="150" cy="512" r="6" fill="#f5f2d8" opacity=".7"/>
+  <text x="36" y="500" fill="#f5f2d8" font-size="15">luz 2: fraca,</text>
+  <text x="36" y="519" fill="#f5f2d8" font-size="15">só para o brilho</text>
+  <text x="36" y="538" fill="#f5f2d8" font-size="15">nos olhos</text>
+
+  <!-- deitado -->
+  <rect x="420" y="70" width="500" height="281" fill="#000" stroke="#4c6f58" stroke-width="2"/>
+  <rect x="445" y="84" width="450" height="253" fill="none" stroke="#4c6f58" stroke-dasharray="5 6"/>
+  <ellipse cx="670" cy="152" rx="37" ry="50" fill="#1b241f" stroke="#b4dcc1" stroke-width="2"/>
+  <path d="M586 337C590 250 628 222 670 218C712 222 750 250 754 337" fill="#121815" stroke="#33483b" stroke-width="2"/>
+  <circle cx="657" cy="147" r="3" fill="#fff"/><circle cx="684" cy="147" r="3" fill="#fff"/>
+  <g fill="#1b241f" stroke="#b4dcc1" stroke-width="2"><rect x="510" y="248" width="92" height="50" rx="22"/><rect x="738" y="248" width="92" height="50" rx="22"/></g>
+  <rect x="541" y="262" width="30" height="13" rx="6.5" fill="#d23b3b"/><rect x="769" y="262" width="30" height="13" rx="6.5" fill="#3b6fd2"/>
+  <g fill="#9fb8a7" font-size="15">
+    <text x="420" y="380">Nada encosta na linha tracejada.</text>
+    <text x="420" y="402">Mãos na altura do peito, longe do rosto.</text>
+    <text x="420" y="424">A mão direita fica à esquerda da tela: é a vermelha.</text>
+  </g>
+
+  <!-- em pé -->
+  <rect x="960" y="70" width="200" height="356" fill="#000" stroke="#4c6f58" stroke-width="2"/>
+  <rect x="972" y="88" width="176" height="320" fill="none" stroke="#4c6f58" stroke-dasharray="5 6"/>
+  <ellipse cx="1060" cy="178" rx="42" ry="57" fill="#1b241f" stroke="#b4dcc1" stroke-width="2"/>
+  <path d="M978 408C982 300 1018 260 1060 254C1102 260 1138 300 1142 408" fill="#121815" stroke="#33483b" stroke-width="2"/>
+  <circle cx="1045" cy="172" r="3" fill="#fff"/><circle cx="1076" cy="172" r="3" fill="#fff"/>
+  <g fill="#1b241f" stroke="#b4dcc1" stroke-width="2"><rect x="980" y="304" width="74" height="44" rx="20"/><rect x="1066" y="304" width="74" height="44" rx="20"/></g>
+  <rect x="1004" y="317" width="26" height="11" rx="5.5" fill="#d23b3b"/><rect x="1090" y="317" width="26" height="11" rx="5.5" fill="#3b6fd2"/>
+  <text x="960" y="452" fill="#9fb8a7" font-size="15">Mãos quase juntas,</text>
+  <text x="960" y="472" fill="#9fb8a7" font-size="15">perto do queixo.</text>
+
+  <!-- tempo -->
+  <text x="420" y="486" fill="#e8fff0" font-size="17" font-weight="700">A tomada principal, em segundos</text>
+  <g font-size="14" fill="#e8fff0">
+    <g fill="#1b241f" stroke="#4c6f58"><rect x="420" y="502" width="80" height="34"/><rect x="500" y="502" width="60" height="34" fill="#2f4a3a"/><rect x="560" y="502" width="100" height="34"/><rect x="660" y="502" width="90" height="34" fill="#2f4a3a"/><rect x="750" y="502" width="90" height="34"/><rect x="840" y="502" width="90" height="34" fill="#2f4a3a"/><rect x="930" y="502" width="230" height="34"/></g>
+    <g fill="#9fb8a7" font-size="13"><text x="420" y="553">0</text><text x="496" y="553">3</text><text x="556" y="553">5</text><text x="656" y="553">9</text><text x="744" y="553">11</text><text x="834" y="553">14</text><text x="924" y="553">16</text><text x="1144" y="553">28</text></g>
+    <text x="423" y="524" font-size="11">olhos fechados</text><text x="509" y="524" font-size="12">abre</text><text x="572" y="524" font-size="12">parado, olha</text><text x="667" y="524" font-size="12">mãos sobem</text><text x="770" y="524" font-size="12">parado</text><text x="848" y="524" font-size="12">mãos abrem</text><text x="958" y="524" font-size="12">parado, só respira (vira o laço)</text>
+  </g>
+  <text x="420" y="590" fill="#9fb8a7" font-size="15">Verde: movimento, na velocidade natural. Escuro: parado de verdade, sem ajeitar nada.</text>
+</svg>

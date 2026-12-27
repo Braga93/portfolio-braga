@@ -1,4 +1,4 @@
-# A queda dele para a E3 (docs/queda/Plano da sessão 4.md, bloco E3.1, a
+# A queda dele para a E3 (docs/portfolio/queda/Plano da sessão 4.md, bloco E3.1, a
 # passagem): a gravação de tools/ultima_luz_q3_queda.py (a v7) refeita para a
 # queda de hoje, sem mexer na v7.
 #
@@ -12,9 +12,9 @@
 #   src/render/queda/roteiro.js). A gravação começa na pose da queda, com o ar
 #   entrando aos poucos, acima da tela.
 # - A pose em arco (a variante "arco", a B): escolhida pelo Braga em 2026-12-14,
-#   na imagem parada e rolando. É a gravação do site desde então:
-#   material/queda/e3-1-passagem/escolhido-bruto-arco.glb, comprimida por
-#   node tools/gerar_escolhido.mjs para public/queda/escolhido.glb.
+#   na imagem parada e rolando. Foi a gravação do site até 2026-12-23
+#   (material/queda/e3-1-passagem/escolhido-bruto-arco.glb). A de agora parte
+#   dela, com a coluna solta: tools/queda_corpo_solto.py.
 #
 # Tudo o mais (os segmentos, as molas, as abas, os dedos, a lapela) é o da v7.
 # Grava em arquivos próprios: material/blender/ultima-luz-e3.blend e

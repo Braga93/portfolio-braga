@@ -28,7 +28,7 @@ Velocidades resultantes: mão 2,6 m/s, dedos 3,3 m/s, peito 1,2 m/s. Antes da ca
 - **desesperado**: tempo × 0,8, dois braços, investida × 1,2.
 - **cansado**: tempo × 1,4, força × 0,85, o braço cede na pausa, dedos a 60%.
 - **final "segura"**: treme, recua em 12 quadros, solta.
-- **final "falha"**: fecha sobre o nada no contato, recolhe 15 cm em 9 quadros, pausa 8, tenta de novo menor (sino de 14 quadros a 80%), recua e solta.
+- **final "falha"**: fecha sobre o nada no contato, recolhe 15 cm em 9 quadros, pausa 6, tenta de novo menor (sino de 14 quadros a 80%), recua e solta.
 - Espelhamento (lado L) e deslocamentos de início de 3 a 15 quadros entre vizinhos.
 
 ## As regras de tempo
@@ -60,7 +60,8 @@ Todo pedido deve sair com: duração de cada fase, amplitude, direção, velocid
 ## Tempos de referência do site
 
 - Scroll: Lenis com lerp 0,08 (a rolagem mostrada persegue a real); encaixe 500 ms depois do último giro da roda.
-- Câmera do corredor pelo mouse: amortecida (tau em `CAMERA.suavizar`); abertura dos painéis: 8 por segundo (tau 0,125 s).
+- Câmera do corredor pelo mouse: amortecida, 5 por segundo (tau 0,2 s; `PARALAXE`, em `scenes/corredor.js`); abertura dos painéis: 8 por segundo (tau 0,125 s).
 - Fita VHS: 30 quadros por segundo próprios, laço de 12 s (ruído determinístico por quadro de fita, não por quadro de tela).
-- Relâmpagos: dois clarões em menos de 0,6 s, no máximo um por ciclo de 7 s.
-- Queda (ensaio): 440 quadros gravados mapeados no progresso (0,12 → 0; 0,40 → 130; 0,65 → 250; 0,77 → 345; 0,80 → 375; 0,90 → 440).
+- Relâmpagos da queda: dois golpes em 0,34 s. Os de fundo, no máximo um por ciclo de 7 s; mais um marcado, em 0,33 da rolagem (`CLAROES`). Nunca mais de 3 golpes em 1 s, e nenhum com reduzir movimento.
+- Queda (`queda/roteiro.js`): a rua passa no relógio, a até 2,2 unidades por segundo com a rolagem parada e até 12 rolando; arranca com tau 0,25 s e freia com 0,9 s (`QUEDA_VIVA`). Câmeras lentas de 0,19 a 0,34, de 0,68 a 0,79 e de 0,81 a 0,93 da rolagem (`CAMERAS_LENTAS`). O corpo do escolhido é um laço de 18,5 s, a 0,3 do tempo real com a rolagem parada; a reação dele à boca dispara em 0,645, entra em 1,5 s e cobre 45% do laço. O Devorador vem em quatro tempos: o sinal, de 0,50 a 0,56; a descida, até 0,64; a chegada, até 0,70; e a boca respira, cede e morde até 0,82.
+- Pílulas (só com `?pilulas`): a entrada toca uma vez, no relógio, desde que a passagem da queda começa. A frase do fim some em 2 s, a brasa fica 2 s sozinha, e o clipe de 13 s anda 3,4 s atrás desse relógio. No clipe: o olho em 0,6 s, a cabeça em 2,0, as mãos em 5,5, a oferta em 9,5 e a espera em 12,0. A respiração tem ciclo de 6,8 s (`VIDA`, em `render/pilulas/vida.js`).

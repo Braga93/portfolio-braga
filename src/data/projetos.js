@@ -6,6 +6,8 @@
 // imagem: o que o painel mostra (como no original, o print da página inicial
 // do projeto), em public/, na proporção do painel: 1,58 por 1 (1600 × 1012).
 // As de agora são neutras (cor lisa, número e título).
+// Cada uma tem um par para o celular, com o mesmo nome e "-leve" no fim (render/recursos.js): em
+// pé, a tela só mostra o meio do painel. Sem o par, o painel fica vazio no celular.
 // funcao: o que o Braga fez no projeto (aparece na sala do projeto).
 
 import { noSite } from './base.js';

@@ -4,6 +4,8 @@ import { noSite } from '../data/base.js';
 import Embaralhado from '../components/Embaralhado.astro';
 import { CREDITO_NO_FIM, SECOES } from '../data/secoes.js';
 import { PROJETOS } from '../data/projetos.js';
+import { QUADROS, telasSimples } from '../data/simples.js';
+import Quadros from '../components/Quadros.astro';
 
 // Uma seção para cada etapa de scroll do mapa do site (src/data/secoes.js).
 // Os blocos de texto ficam num "palco" do tamanho da tela, preso no topo
@@ -20,7 +22,7 @@ import { PROJETOS } from '../data/projetos.js';
         data-secao={nome}
         data-encaixes={comProjetos ? PROJETOS.length : undefined}
         data-transicao={transicao}
-        style={`--altura: ${altura}`}
+        style={`--telas: ${Number.parseFloat(altura) / 100}${QUADROS[nome] ? `; --telas-simples: ${telasSimples(QUADROS[nome])}` : ''}`}
         aria-labelledby={`titulo-${nome}`}
       >
         {comProjetos ? (
@@ -35,10 +37,14 @@ import { PROJETOS } from '../data/projetos.js';
             <div class="lista-projetos__itens">
               <span class="lista-projetos__ponto" aria-hidden="true">•</span>
               <ol>
-                {PROJETOS.map(({ slug, titulo: tituloProjeto }, i) => (
+                {PROJETOS.map(({ slug, titulo: tituloProjeto, resumo, imagem, funcao }, i) => (
                   <li data-projeto={i}>
                     <a href={noSite(`/projetos/${slug}`)}>
+                      {/* (Só no site simples do celular: styles/simples.css.) */}
+                      <img class="so-simples" src={imagem} alt="" width="1600" height="1012" loading="lazy" decoding="async" />
                       [{String(i + 1).padStart(2, '0')}] {tituloProjeto}
+                      <span class="so-simples cartao__resumo">{resumo}</span>
+                      <span class="so-simples cartao__funcao">{funcao}</span>
                     </a>
                   </li>
                 ))}
@@ -47,9 +53,10 @@ import { PROJETOS } from '../data/projetos.js';
           </div>
         ) : (
           <div class="secao__palco">
+            {QUADROS[nome] && <Quadros {...QUADROS[nome]} />}
             {intro && (
-              // A abertura, no arranjo do original: o nome com "// portfólio" e o
-              // ano embaixo, à esquerda; a frase à direita.
+              // A abertura, no arranjo do original: o nome com uma linha
+              // embaixo, à esquerda; a frase à direita.
               <div class="intro">
                 <div class="intro__marca">
                   <h2 id={`titulo-${nome}`} class="intro__nome">
@@ -57,7 +64,6 @@ import { PROJETOS } from '../data/projetos.js';
                   </h2>
                   <p class="intro__linha">
                     <Embaralhado texto={intro.rotulo} />
-                    <Embaralhado texto={intro.ano} />
                   </p>
                 </div>
                 <p class="intro__frase">
@@ -65,10 +71,10 @@ import { PROJETOS } from '../data/projetos.js';
                 </p>
               </div>
             )}
-            {blocos.map(({ canto, titulo: tituloBloco, texto, seta, trilho, de, ate }, i) => (
+            {blocos.map(({ canto, titulo: tituloBloco, texto, seta, trilho, de, ate, fim }, i) => (
               // data-de e data-ate: o trecho da seção em que o bloco fica na
               // tela (scripts/textos.js); sem eles, a seção inteira.
-              <div class={`bloco bloco--${canto}`} data-de={de} data-ate={ate}>
+              <div class={`bloco bloco--${canto}`} data-de={de} data-ate={ate} data-fim={fim}>
                 {trilho && <span class="bloco__trilho" aria-hidden="true" />}
                 {i === 0 ? (
                   <h2 id={`titulo-${nome}`} class="bloco__titulo">
@@ -106,7 +112,7 @@ import { PROJETOS } from '../data/projetos.js';
     // worker desenha, o nome, o resumo e a função, e o botão de fechar
     // (scripts/sala.js). Rolar a página também fecha.
     PROJETOS.map(({ titulo, resumo, funcao }, i) => (
-      <div class="sala" data-sala={i} aria-hidden="true" role="dialog" aria-label={titulo}>
+      <div class="sala" data-sala={i} tabindex="-1" aria-hidden="true" role="dialog" aria-label={titulo}>
         <button class="sala__fechar" type="button">&gt; FECHAR &lt;</button>
         <div class="sala__info">
           <p>

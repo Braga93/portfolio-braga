@@ -1,4 +1,4 @@
-// O corredor do original (docs/corredor/Porte do corredor.md): feito dos
+// O corredor do original (docs/portfolio/corredor/Porte do corredor.md): feito dos
 // arquivos do próprio site de Dominik Fojcik, em public/corredor/original/, e
 // sombreado como lá, com o código dele portado peça por peça
 // (/_astro/scene-BiZHmtcy.js e as constantes do render-app-BuNcj5sy.js, lidos
@@ -85,6 +85,7 @@ import {
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VERDE_CODIGO } from '../../data/cores.js';
+import { APARELHO, soltarDepoisDeSubir } from '../aparelho.js';
 
 // As constantes do original (render-app), em unidades do pedaço.
 export const PEDACO = { comprimento: 0.56, olhoZ: 0.17 };
@@ -93,6 +94,21 @@ export const ATRASO_POR_PAR = 0.125;
 const PARES = 32; // (tv) corridorPairs no nível alto
 const COPIAS = PARES * 2; // (JO)
 const PASSO = [0, 0, -0.56]; // (t3) de um par ao seguinte
+// Nosso (docs/portfolio/Desempenho.md): do par "medio" em diante, e do "longe", as malhas usam
+// listas de triângulos mais curtas (tools/gerar_corredor_leve.mjs). São os pares
+// pequenos na tela e na névoa: a imagem não muda, e o corredor desenha um terço.
+const LEVEZA = { medio: 7, longe: 14 };
+// Num aparelho leve (render/aparelho.js), mais cedo, e sem os últimos pares, que a névoa já apagou (0,5% deles passa).
+const LEVEZA_LEVE = { medio: 4, longe: 9, pares: 24 };
+const distancias = ({ medio, longe }) => [
+  { nome: null, de: 0, ate: medio },
+  { nome: 'Medio', de: medio, ate: longe },
+  { nome: 'Longe', de: longe, ate: Infinity },
+];
+const teste = { leve: true }; // ?debug: __medicao.opcao('corredor', { malhas: 'antes' })
+export const testarCorredor = ({ malhas }) => {
+  if (malhas) teste.leve = malhas !== 'antes';
+};
 const FAIXA_X = 0.75; // (n3) as faixas do teto, em x ±
 const TETO = 2.4; // (r3)
 const MEIA_FAIXA = 0.175; // (a3) meia largura da faixa
@@ -111,6 +127,7 @@ const LED_MAX = [-0.116, 0.077, 0.031]; // (f3)
 // (m3), tamanho de cada quadrinho (g3 × x3), alturas (y3) e quadrinhos por
 // linha (_3).
 const SOMBRA = { z: -0.06, alcance: 1.5, largura: 85, altura: 84, camadas: 8, porLinha: 48 };
+const SOMBRA_LEVE = { largura: 43, altura: 42 }; // um quarto do atlas, que são 34 MB
 // (wL) As cápsulas de cada braço: o osso, as pontas na pose do arquivo e o raio.
 const CAPSULAS = [
   { bone: 'Upper', start: [-1.2473, 0.3652, 1.3613], end: [-1.3231, 0.4972, 1.2568], radius: 0.0662 },
@@ -232,10 +249,13 @@ function lerMaterial(material) {
   const { map, roughnessMap, metalnessMap, emissiveMap } = material;
   const cor = color(material.color).rgb;
   const emissivo = color(material.emissive).rgb.mul(material.emissiveIntensity);
+  // (Os dois costumam vir na mesma imagem: uma leitura só.)
+  const aspero = roughnessMap && texture(roughnessMap);
+  const metal = metalnessMap && (metalnessMap === roughnessMap ? aspero : texture(metalnessMap));
   return {
     albedo: map ? recolorir(texture(map).rgb.mul(cor)) : cor,
-    roughness: roughnessMap ? texture(roughnessMap).g.mul(material.roughness) : float(material.roughness),
-    metalness: metalnessMap ? texture(metalnessMap).b.mul(material.metalness) : float(material.metalness),
+    roughness: aspero ? aspero.g.mul(material.roughness) : float(material.roughness),
+    metalness: metal ? metal.b.mul(material.metalness) : float(material.metalness),
     emissive: emissiveMap ? recolorir(texture(emissiveMap).rgb.sub(preto).max(0).div(1 - preto).mul(emissivo)) : emissivo,
   };
 }
@@ -881,8 +901,23 @@ function caixaDoBraco(geometria, ossos) {
 
 // (Up, Li) Uma malha desenhada nas 64 cópias, com o atributo copyIndex. A
 // cada desenho, só as cópias que a câmera vê entram (a caixa de cada lado,
-// no lugar do par), dos primeiros "pares" pares (corridorPairs).
-function desenharNasCopias(geometria, material, alcance, pares) {
+// no lugar do par), dos primeiros "pares" pares (corridorPairs). Com as listas curtas
+// ("indices", uma por faixa de "distancias"), são três malhas sobre os mesmos vértices, cada
+// uma com os pares da faixa dela.
+function desenharNasCopias(geometria, material, alcance, pares, curtas = {}) {
+  const grupo = new THREE.Group();
+  for (const faixa of distancias(APARELHO.leve ? LEVEZA_LEVE : LEVEZA)) {
+    const lista = faixa.nome ? curtas[faixa.nome] : geometria.index;
+    if (!lista) continue;
+    const propria = new THREE.BufferGeometry();
+    for (const [nome, atributo] of Object.entries(geometria.attributes)) propria.setAttribute(nome, atributo);
+    propria.setIndex(lista);
+    const vale = (par) => (teste.leve && curtas.Longe ? par >= faixa.de && par < faixa.ate : !faixa.nome);
+    grupo.add(desenharNaFaixa(propria, material, alcance, pares, vale));
+  }
+  return grupo;
+}
+function desenharNaFaixa(geometria, material, alcance, pares, vale) {
   const indices = new THREE.InstancedBufferAttribute(Float32Array.from({ length: COPIAS }, (_, i) => i), 1);
   geometria.setAttribute('copyIndex', indices);
   const malha = new THREE.Mesh(geometria, material);
@@ -897,6 +932,7 @@ function desenharNasCopias(geometria, material, alcance, pares) {
   // As matrizes do último recorte, para só refazer quando algo mudou.
   const antes = new Float64Array(48).fill(NaN);
   let diferente = false;
+  let leveAntes = null;
   const guardar = (elementos, k) => {
     for (let i = 0; i < 16; i += 1) {
       if (antes[k + i] !== elementos[i]) diferente = true;
@@ -904,7 +940,8 @@ function desenharNasCopias(geometria, material, alcance, pares) {
     }
   };
   const mudou = () => {
-    diferente = false;
+    diferente = leveAntes !== teste.leve;
+    leveAntes = teste.leve;
     guardar(camera.projectionMatrix.elements, 0);
     guardar(camera.matrixWorldInverse.elements, 16);
     guardar(malha.matrixWorld.elements, 32);
@@ -918,6 +955,7 @@ function desenharNasCopias(geometria, material, alcance, pares) {
     visao.setFromProjectionMatrix(recorte, camera.coordinateSystem, camera.reversedDepth);
     let n = 0;
     for (let c = 0; c < pares * 2; c += 1) {
+      if (!vale(Math.floor(c / 2))) continue;
       const deslocado = PASSO[2] * Math.floor(c / 2);
       caixa.copy(lados[c % 2]);
       caixa.min.z += deslocado;
@@ -940,6 +978,7 @@ function texturaCrua(imagem) {
   textura.flipY = false;
   textura.colorSpace = THREE.NoColorSpace;
   textura.needsUpdate = true;
+  soltarDepoisDeSubir(textura);
   return textura;
 }
 
@@ -947,11 +986,22 @@ function texturaCrua(imagem) {
 // máscara; sonda: a textura HDR (meio float); exposicao: a luz toda (fora o
 // emissivo), 1 como no original. Devolve o grupo (em unidades do
 // pedaço; o olho do original fica em (0; 0,7; PEDACO.olhoZ)), aquecer(renderer)
-// (assa o atlas das sombras inteiro) e atualizar(segundos, renderer, opções).
+// (assa mais um pedaço do atlas das sombras) e atualizar(segundos, renderer, opções).
 export function criarCorredorOriginal(gltf, { luz, mascara, sonda, pares = PARES, repouso = 0, exposicao = 1 }) {
   gltf.scene.updateMatrixWorld(true);
   U.exposicao.value = exposicao;
-  const malhas = gltf.scene.getObjectsByProperty('isMesh', true);
+  if (APARELHO.leve) Object.assign(SOMBRA, SOMBRA_LEVE);
+  const aVista = APARELHO.leve ? Math.min(pares, LEVEZA_LEVE.pares) : pares;
+  // As listas curtas vêm como malhas à parte, "<malha>_Medio" e "<malha>_Longe".
+  const todas = gltf.scene.getObjectsByProperty('isMesh', true);
+  const faixaDe = (malha) => /_(Medio|Longe)(_\d+)?$/.exec(malha.name)?.[1] ?? null;
+  const malhas = todas.filter((malha) => !faixaDe(malha));
+  // As da malha pedida: { Medio, Longe }, cada uma o índice dela.
+  const curtasDe = (malha) => {
+    const peca = malha.isSkinnedMesh ? 'Robot_Arm' : 'Corridor_Static';
+    const dela = todas.filter((m) => faixaDe(m) && m.name.startsWith(peca) && m.material.name === malha.material.name);
+    return Object.fromEntries(dela.map((m) => [faixaDe(m), m.geometry.index]));
+  };
   const ehCasca = (malha) => malha.material.name === 'Arm_White_Shell';
   const comPele = malhas.filter((malha) => malha.isSkinnedMesh);
   const fixas = malhas.filter((malha) => !malha.isSkinnedMesh);
@@ -987,7 +1037,11 @@ export function criarCorredorOriginal(gltf, { luz, mascara, sonda, pares = PARES
       : luzDoPedaco(m, mapas);
     const geometria = malha.geometry;
     geometria.computeBoundingBox();
-    grupo.add(desenharNasCopias(geometria, material, geometria.boundingBox.clone(), pares));
+    const copias = desenharNasCopias(geometria, material, geometria.boundingBox.clone(), aVista, curtasDe(malha));
+    // Num aparelho leve, do que está por cima para o que está por baixo: os braços, o pé deles e só então o chão, que é
+    // o mais caro por ponto e fica metade tapado.
+    if (APARELHO.leve) copias.renderOrder = ehCasca(malha) ? 1 : 2;
+    grupo.add(copias);
   });
 
   // (Gp) O braço: as duas malhas numa só (o atlas primeiro), com o osso de
@@ -1016,7 +1070,15 @@ export function criarCorredorOriginal(gltf, { luz, mascara, sonda, pares = PARES
       shadow: varying(sombraNoBraco(colunas, ponto), 'vArmShadow'),
     },
   );
-  grupo.add(desenharNasCopias(braco, material, caixaDoBraco(braco, ossos), pares));
+  // As duas listas curtas numa só, como as malhas: a da casca conta depois do atlas.
+  const [doAtlas, daCasca] = [atlasDoBraco, cascaDoBraco].map(curtasDe);
+  const vertices = partes[0].getAttribute('position').count;
+  const curtas = {};
+  for (const nome of ['Medio', 'Longe']) {
+    if (!doAtlas[nome] || !daCasca[nome]) continue;
+    curtas[nome] = new THREE.BufferAttribute(Uint16Array.from([...doAtlas[nome].array, ...Array.from(daCasca[nome].array, (i) => i + vertices)]), 1);
+  }
+  grupo.add(desenharNasCopias(braco, material, caixaDoBraco(braco, ossos), aVista, curtas));
 
   // O relógio: segundos da cena, em laço; parado (reduzir movimento) ou
   // instante fixo (banco de comparação): todos os pares juntos.
@@ -1030,10 +1092,8 @@ export function criarCorredorOriginal(gltf, { luz, mascara, sonda, pares = PARES
     escritor.escreverLimites(pontosCapsulas, limitesBracos, pares);
   }
 
-  // O atlas inteiro de uma vez (na carga, antes do primeiro quadro).
-  function aquecer(renderer) {
-    while (sombras.passo(renderer, 300));
-  }
+  // Mais um pedaço do atlas (na carga, antes do primeiro quadro); false quando já está inteiro.
+  const aquecer = (renderer) => sombras.passo(renderer, 300);
 
   atualizar(0);
   return { grupo, atualizar, aquecer };

@@ -24,6 +24,7 @@ const SORTEIO = [
   ...'!%#_',
 ];
 const ASSENTAR = 300; // ms que cada letra fica sorteando
+const PASSO = 50; // ms, no máximo, por quadro
 const sortear = () => SORTEIO[Math.floor(Math.random() * SORTEIO.length)];
 const linear = (x) => x;
 const saida = (p) => (x) => 1 - (1 - x) ** p;
@@ -73,11 +74,16 @@ function animar(elemento, { duracao = 700, trocas = 30, antes = ' ', curva = lin
     assenta[i] = Math.ceil((comeca[i] + fracaoAssentar) / quantum) * quantum;
   }
   const sorteados = Array.from({ length: n }, sortear);
-  const inicio = performance.now();
+  // O tempo anda por quadro, no máximo PASSO por vez: se a página engasga, a palavra
+  // continua de onde estava, em vez de aparecer pronta.
+  let passou = 0;
+  let antesDele = performance.now();
   let ultimoQuantum = -1;
 
   const quadro = (agora) => {
-    const f = Math.min((agora - inicio) / duracao, 1);
+    passou += Math.min(Math.max(agora - antesDele, 0), PASSO);
+    antesDele = agora;
+    const f = Math.min(passou / duracao, 1);
     if (f >= 1) {
       elemento.textContent = alvo;
       animacoes.delete(elemento);
@@ -105,14 +111,18 @@ function animar(elemento, { duracao = 700, trocas = 30, antes = ' ', curva = lin
     animacoes.set(elemento, requestAnimationFrame(quadro));
   };
   // O primeiro quadro já mostra o começo (os espaços, na entrada).
-  quadro(inicio);
+  quadro(antesDele);
 }
 
 // A entrada da abertura: 700 ms, espaços antes, 15 trocas por segundo.
+const ENTRADA = { duracao: 700, trocas: 15, antes: ' ' };
 export function entrarEmbaralhando(elementos) {
   if (!liberado) return;
-  elementos.forEach((elemento) => animar(elemento, { duracao: 700, trocas: 15, antes: ' ' }));
+  elementos.forEach((elemento) => animar(elemento, ENTRADA));
 }
+
+// O "Loading" do preloader entra do mesmo jeito, antes de o resto ser liberado.
+export const embaralharNoPreloader = (elemento) => animar(elemento, ENTRADA);
 
 // O mouse num link ou botão: 700 ms, freando no fim, com as letras de verdade.
 function aoEntrar(evento) {

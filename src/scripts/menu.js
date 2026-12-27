@@ -2,25 +2,27 @@
 // ou ao trocar de página. Aberto, o scroll e o conteúdo atrás ficam parados
 // (o conteúdo fica "inert": nem o teclado nem a leitura de tela chegam nele).
 //
-// Os links de seção (data-secao-alvo) na página inicial rolam até a seção; em
-// outra página, abrem a inicial e ela rola até lá. O item ativo ganha
+// Os links de seção (data-secao-alvo) não mostram a viagem até lá: a tela apaga e acende na seção
+// pedida, também vindo de outra página; no começo (o nome no topo e "Início"), com a abertura de novo
+// (recomeco.js). O contato, sem a seção das pílulas, abre direto (contato.js). O item ativo ganha
 // aria-current (a barra, no CSS).
 
-import { navigate } from 'astro:transitions/client';
-import { irParaSecao, secaoAtual, pausarScroll, retomarScroll } from './scroll.js';
-import { noSite } from '../data/base.js';
+import { nomesSecoes, secaoAtual, pausarScroll, retomarScroll } from './scroll.js';
+import { recomecar, irPeloPreto } from './recomeco.js';
+import { abrirContato } from './contato.js';
 
 let botao = null;
 let menu = null;
 let aberto = false;
 let marcado = null;
+let levar = null; // no site simples do celular, quem leva à seção (scripts/simples.js)
 
 function abrir() {
   aberto = true;
   menu.hidden = false;
   botao.setAttribute('aria-expanded', 'true');
   document.getElementById('conteudo')?.setAttribute('inert', '');
-  pausarScroll();
+  pausarScroll('menu');
   menu.querySelector('a')?.focus();
 }
 
@@ -30,20 +32,32 @@ function fechar({ devolverFoco = true } = {}) {
   menu.hidden = true;
   botao.setAttribute('aria-expanded', 'false');
   document.getElementById('conteudo')?.removeAttribute('inert');
-  retomarScroll();
+  retomarScroll('menu');
   if (devolverFoco) botao.focus();
 }
 
-// Um link para uma seção da página inicial, em qualquer lugar do site.
+// Um link para uma seção da página inicial, em qualquer lugar do site. Ouvido na
+// descida do evento (captura): o roteador do Astro ouve os cliques no mesmo
+// documento e, chegando antes, trocava a página por ela mesma ou saltava para a
+// âncora, e a rolagem até a seção não acontecia.
 function aoClicarEmSecao(evento) {
-  const link = evento.target.closest('a[data-secao-alvo]');
+  const link = evento.target instanceof Element ? evento.target.closest('a[data-secao-alvo]') : null;
   if (!link) return;
+  // Abrir noutra aba ou janela é com o navegador.
+  if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
   evento.preventDefault();
   fechar({ devolverFoco: false });
-  if (!irParaSecao(link.dataset.secaoAlvo)) navigate(noSite('/'));
+  const { secaoAlvo } = link.dataset;
+  if (secaoAlvo === 'pilulas' && (levar || !nomesSecoes().includes('pilulas'))) {
+    pausarScroll('contato');
+    abrirContato({ quandoFechar: () => retomarScroll('contato') });
+  } else if (levar) levar(secaoAlvo);
+  else if (secaoAlvo === 'hero') recomecar();
+  else irPeloPreto(secaoAlvo);
 }
 
-export function iniciarMenu() {
+export function iniciarMenu({ irPara = null } = {}) {
+  levar = irPara;
   botao = document.getElementById('botao-menu');
   menu = document.getElementById('menu');
   if (!botao || !menu) return;
@@ -52,16 +66,15 @@ export function iniciarMenu() {
   document.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape' && aberto) fechar();
   });
-  document.addEventListener('click', aoClicarEmSecao);
-  // Os outros links do menu (créditos) trocam de página: o menu fecha antes.
+  document.addEventListener('click', aoClicarEmSecao, true);
+  // Ao trocar de página, o menu fecha antes.
   document.addEventListener('astro:before-preparation', () => fechar({ devolverFoco: false }));
 }
 
 // Chamado a cada quadro: marca o item da seção na tela ou da página aberta.
-export function atualizarMenu() {
+export function atualizarMenu(secao = secaoAtual()) {
   if (!menu) return;
   const pagina = document.getElementById('conteudo')?.dataset.pagina;
-  const secao = secaoAtual();
   const chave = pagina === 'inicio' ? `secao:${secao}` : `pagina:${pagina}`;
   if (chave === marcado) return;
   marcado = chave;

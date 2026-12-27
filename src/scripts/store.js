@@ -25,5 +25,10 @@ export const estado = {
     pressionado: false,
   },
   reduzirMovimento: false,
+  // Num celular que pede menos movimento (render-bridge.js): tudo vive, sem clarão, sem tremor e sem balanço de câmera.
+  calmo: false,
+  // A história das pílulas, que anda no relógio do worker (render/pilulas/gatilho.js): { frase: a do fim da queda
+  // está acesa; some: em quantos segundos ela apaga; assenta: a página pode ir sozinha para o fim }. null: não há.
+  historia: null,
   projetoAberto: -1, // a sala aberta (scripts/sala.js), -1 = nenhuma
 };

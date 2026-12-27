@@ -1,7 +1,7 @@
 # Queda (B7), F1: as poses-chave do escolhido e do clone, posadas a partir das
 # referências (material/queda/referencias, ver o LEIAME de lá), e os dois
 # cortes. Cada pose sai como um quadro com o material de identificação do
-# plano (docs/queda/Plano da queda.md): R escolhido, G clones, B luz de trás,
+# plano (docs/portfolio/queda/Plano da queda.md): R escolhido, G clones, B luz de trás,
 # A silhueta. Quem pinta sobre as capturas é tools/queda_animatic.py.
 #
 # As poses se descrevem por direções: para onde aponta a cabeça, para onde

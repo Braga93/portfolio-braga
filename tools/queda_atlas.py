@@ -4,7 +4,7 @@
 #
 #   .venv-retrato/Scripts/python.exe -I tools/queda_atlas.py
 #
-# F3 do plano (docs/queda/Plano da queda.md, "F3 · Um clarão no site"): dois
+# F3 do plano (docs/portfolio/queda/Plano da queda.md, "F3 · Um clarão no site"): dois
 # quadros parados, as poses da F1 que tools/queda_poses.py renderizou
 # (material/queda/animatic/poses, 544 px a 160 px por metro; A é a silhueta):
 # 'desfalecido-a', fora dos clarões, e 'quase', a pose dele na imagem aprovada

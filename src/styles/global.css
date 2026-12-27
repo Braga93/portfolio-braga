@@ -2,7 +2,7 @@
    lá, que serve também aos títulos em 400. Arquivo do dafont (Power Type
    Foundry, "free for personal use"; a licença comercial é paga), reduzido ao
    latim (pt-BR incluso) e salvo em WOFF. Escolha do Braga, 2026-12-06, ciente
-   da licença; ver docs/Decisões.md. */
+   da licença; ver docs/portfolio/Decisões.md. */
 @font-face {
   font-family: 'OffBit';
   src: url('../fontes/OffBit-DotBold.woff') format('woff');
@@ -10,11 +10,25 @@
   font-display: block;
 }
 
+/* As maiúsculas acentuadas da Doto com o corpo inteiro (na fonte, "Ó", "Í" e "Ú" são menores que as outras, e o "Ê" tem um
+   ponto só em cima). Vale por cima dela, só nestas letras; sem o arquivo, ficam as de sempre. Feito por
+   tools/gerar_doto_acentos.mjs, na mesma licença (OFL). Pedido do Braga, 2026-12-23. */
+@font-face {
+  font-family: 'Doto';
+  src: url('../fontes/doto-acentos.woff') format('woff');
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+C0-C3, U+C9-CA, U+CD, U+D3-D5, U+DA;
+}
+
 :root {
   --cor-fundo: #010703;
   /* Fontes: Doto nos textos; OffBit nos títulos e no nome, com a Doto atrás,
-     como no original. Tamanhos, pesos, entrelinhas e espaçamentos seguem o
-     original (lido com a permissão do autor, 2026-12-06). */
+     como no original. Tamanhos, entrelinhas e espaçamentos são os do original, medidos
+     nele em sete larguras de tela (com a permissão do autor, 2026-12-15): tudo em rem,
+     com a base que cresce com a tela (no html, abaixo). Só o peso da Doto é nosso: ela é
+     feita de pontos, e nos pesos de lá (400 a 800) o fundo aparece entre eles. Aqui ela é
+     sempre 900. */
   --fonte-texto: 'Doto', ui-monospace, monospace;
   --fonte-titulo: 'OffBit', 'Doto', ui-monospace, monospace;
   /* Cores da camada de HTML: mudam com a seção na tela (data-tema no <html>,
@@ -41,6 +55,12 @@ html[data-tema='projetos'] {
   --cor-texto: #1a211e;
   --cor-acento: #7e8782;
   --sombra-texto: none;
+}
+
+/* Escuro no claro, os pontos da Doto encolhem para o olho: um fio de contorno na
+   mesma cor os devolve. */
+html[data-tema='projetos'] :is(.cabecalho__contato, .lista-projetos ol) {
+  -webkit-text-stroke: 0.45px currentColor;
 }
 
 /* Corredor, Máquinas no gelo. */
@@ -74,8 +94,50 @@ body {
   background: var(--cor-fundo);
   color: var(--cor-texto);
   font-family: var(--fonte-texto);
-  font-weight: 400;
+  font-weight: 900;
   transition: color 0.4s ease;
+}
+
+/* Como no original: com mouse, a barra de rolagem não aparece (a rolagem, o teclado e
+   o menu seguem iguais), e a página não estica ao bater no fim. Onde houver barra, o
+   lugar dela fica guardado: sem isto ela sumia quando a rolagem trava (o
+   carregamento, o menu, a sala de um projeto), a página alargava 15 px, o topo andava
+   para o lado e a cena 3D era refeita no tamanho novo. */
+/* Uma tela, a medida das seções e de tudo o que fica preso à cena. No computador é a altura da janela. Num celular,
+   scripts/scroll.js põe aqui uma altura firme, em pixels, que não muda quando a barra do navegador some ou volta. */
+:root {
+  --tela: 100vh;
+}
+
+@supports (height: 100lvh) {
+  :root {
+    --tela: 100lvh;
+  }
+}
+
+html {
+  scrollbar-gutter: stable;
+  /* A base do original: 16px até 1200px de largura, 20px em 1920, 32px no máximo. Todo
+     texto do site e o espaço em volta dele seguem esta base. (Até 2026-12-15 a nossa
+     cópia tinha os tamanhos fixos da base 16, e num monitor de 1920 o texto ficava 20%
+     menor que o do original.) */
+  font-size: clamp(16px, 9.33333px + 0.555556vw, 32px);
+  overscroll-behavior: none;
+  /* (O navegador corrigia a rolagem em 90 px quando a barra dele voltava, no meio do gesto. Aqui só a cena decide.) */
+  overflow-anchor: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html {
+    scrollbar-width: none;
+  }
+
+  /* (O Safari antigo não conhece a linha de cima.) */
+  html::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 #cena {
@@ -83,7 +145,9 @@ body {
   inset: 0;
   display: block;
   width: 100%;
-  height: 100dvh;
+  /* A tela inteira, com a barra do endereço por cima quando ela aparece. Se a altura seguisse a barra, a cada vez o
+     celular apagaria a cena e refaria uns 200 MB de imagem. */
+  height: var(--tela);
 }
 
 #conteudo {
@@ -91,11 +155,21 @@ body {
   z-index: 1;
 }
 
+/* A cena não veio (erro, navegador sem suporte ou demora: data-render, em
+   scripts/render-bridge.js): atrás dos projetos não há o branco deles, e o texto escuro
+   sumia no fundo escuro. Fica o claro. */
+html:is([data-render='erro'], [data-render='indisponivel'], [data-render='espera'])[data-tema='projetos'] {
+  --cor-texto: #e9f1ea;
+  --cor-acento: #00d639;
+}
+
 #aviso-render {
   position: fixed;
   inset: auto 16px 16px;
   z-index: 4;
   margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
 }
 
 /* Preloader (A6): tela preta, LOADING e a barra em pílula. --progresso vai de
@@ -113,7 +187,7 @@ body {
   color: #e9f1ea;
   /* "Loading" como no original: OffBit, 36px, entrelinha 1,4, em caixa alta e
      com o brilho de tubo (text-shadow em .preloader__texto). */
-  font: 700 36px/1.4 var(--fonte-titulo);
+  font: 700 2.25rem/1.4 var(--fonte-titulo);
   text-transform: uppercase;
   transition: opacity 0.3s ease;
 }
@@ -127,9 +201,18 @@ body {
   pointer-events: none;
 }
 
+/* Escondido até o script fazer as letras entrarem embaralhando (preloader.js):
+   sem isto a palavra pronta piscava antes. Se o script demorar, aparece sozinha. */
 .preloader__texto {
   margin: 0;
   text-shadow: 0 0 3.3px rgb(255 255 255 / 0.81);
+  animation: espera-do-loading 0.4s step-end backwards;
+}
+
+@keyframes espera-do-loading {
+  from {
+    visibility: hidden;
+  }
 }
 
 .preloader__barra {
@@ -150,11 +233,11 @@ body {
   transition: width 0.15s linear;
 }
 
-/* Seções do mapa. A altura vem de --altura (index.astro) e dá o tamanho
+/* Seções do mapa. A altura vem de --telas (index.astro) e dá o tamanho
    do scroll de cada cena. */
 .secao {
   position: relative;
-  min-height: var(--altura, 200vh);
+  min-height: calc(var(--telas, 2) * var(--tela));
 }
 
 /* O palco: uma tela presa no topo enquanto a seção passa, com os blocos de
@@ -163,50 +246,58 @@ body {
 .secao__palco {
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: var(--tela);
   pointer-events: none;
 }
 
-/* Os blocos de texto, no estilo do "about" do original: título em Doto 800 e
-   texto em Doto 700, 16px, em maiúsculas, com a sombra escura embaixo. */
+/* Os blocos de texto, no estilo do "about" do original: Doto em maiúsculas, com
+   uma sombra escura em volta que segura o branco sobre o que é claro na cena (os
+   braços do corredor, o vão aceso da rua). */
 .bloco {
   position: absolute;
+  /* (Aqui também, para o 42ch acompanhar a letra.) */
+  font-size: 1rem;
   max-width: min(42ch, calc(100vw - 112px));
   color: var(--cor-texto);
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  text-shadow:
+    0 0 3px rgb(0 0 0 / 0.8),
+    0 0 12px rgb(0 0 0 / 0.75),
+    0 0 28px rgb(0 0 0 / 0.6);
   text-transform: uppercase;
   pointer-events: auto;
 }
 
-/* No celular, o texto da queda passa por cima do vão aceso da rua: a sombra de
-   sempre não segura o branco sobre o verde claro (a E4 da queda). */
+/* No celular, o texto da queda passa por cima do vão aceso da rua: um escuro macio
+   atrás dele segura o branco sobre o verde claro. */
 @media (max-width: 640px) {
-  #queda .bloco {
-    text-shadow:
-      0 0 2px rgb(0 0 0 / 0.75),
-      0 0 10px rgb(0 0 0 / 0.75),
-      0 0 24px rgb(0 0 0 / 0.6);
+  #queda .bloco--superior-esquerdo::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    /* (40px é a margem da tela: mais que isso alarga a página.) */
+    inset: -56px -40px;
+    background: radial-gradient(closest-side, rgb(1 10 5 / 0.62) 35%, transparent);
   }
 }
 
 .bloco--inferior-esquerdo {
-  left: 40px;
+  left: 2.5rem;
   bottom: 48px;
 }
 
 .bloco--inferior-direito {
-  right: 40px;
+  right: 2.5rem;
   bottom: 48px;
   text-align: right;
 }
 
 .bloco--superior-esquerdo {
-  left: 40px;
+  left: 2.5rem;
   top: 96px;
 }
 
 .bloco--superior-direito {
-  right: 40px;
+  right: 2.5rem;
   top: 96px;
   text-align: right;
 }
@@ -217,7 +308,7 @@ body {
    aberto e some em 150 ms. Sempre claro, como na cena. */
 .bloco--cena {
   position: fixed;
-  left: 72px;
+  left: 4.5rem;
   bottom: 200px;
   color: #e3f4f7;
   opacity: 0;
@@ -233,6 +324,21 @@ html[data-rota='ultima'] .bloco--cena {
   transition:
     opacity var(--duracao-entrada) var(--curva-saida),
     visibility 0s;
+}
+
+/* Num celular, mais embaixo: o alto do texto passava por cima do nome do site antes de a cortina o levar. Deitado, a
+   tela é baixa, e ele começa quase no pé. */
+@media (max-aspect-ratio: 1 / 1) {
+  .bloco--cena {
+    /* (Preso à cena, e não ao pé da janela: ele pulava quando a barra do navegador sumia no meio da rolagem.) */
+    bottom: calc(100% - var(--tela) + 88px);
+  }
+}
+
+@media (pointer: coarse) and (max-height: 500px) {
+  .bloco--cena {
+    bottom: 16px;
+  }
 }
 
 /* Os blocos da queda: aparecem em 0,5 s depois da cortina e somem em 150 ms. */
@@ -254,17 +360,83 @@ html[data-rota='ultima'] .bloco--cena {
 
 .bloco__titulo {
   margin: 0;
-  font: 800 16px/1.1 var(--fonte-texto);
+  font: 900 1rem/1.1 var(--fonte-texto);
   letter-spacing: -0.02em;
 }
 
 .bloco__titulo + .bloco__texto {
-  margin-top: 12px;
+  margin-top: 0.8rem;
 }
 
 .bloco__texto {
   margin: 0;
-  font: 700 16px/1.4 var(--fonte-texto);
+  font: 900 1rem/1.4 var(--fonte-texto);
+}
+
+/* O fim da queda (FINAIS, em src/data/secoes.js; scripts/textos.js), em teste. Nada se
+   mexe: o texto só aparece. */
+/* B, o registro: uma linha fria no canto, de uma vez, sem clarear, como a leitura de um
+   aparelho. */
+#queda .bloco--registro {
+  left: 2.5rem;
+  bottom: 48px;
+  color: #c6d3ca;
+  text-shadow: none;
+  transition: none;
+}
+
+/* C, abra os olhos: no meio, debaixo da brasa, e é ela que o ilumina: claro perto dela,
+   morrendo no escuro para as pontas. Clareia devagar. Fica presa na tela: na passagem para
+   as pílulas (?pilulas) ela não sobe com a queda, e some devagar no relógio delas
+   (data-apaga, scripts/textos.js). */
+#queda .bloco--olhos {
+  position: fixed;
+  /* A brasa fica onde ele estava, a 52% da largura (a 57%, com a tela em pé): o meio do
+     texto vai para debaixo dela. */
+  left: 4.6%;
+  right: 0;
+  top: calc(var(--tela) * 0.7);
+  max-width: none;
+  text-align: center;
+  text-shadow: none;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  #queda .bloco--olhos {
+    left: 14%;
+    top: calc(var(--tela) * 0.7);
+  }
+
+  #queda .bloco--olhos .bloco__titulo {
+    margin-right: -0.1em;
+    font-size: 1.3125rem;
+    letter-spacing: 0.1em;
+  }
+}
+
+#queda .bloco--olhos[data-ativo] {
+  transition:
+    opacity var(--clareia, 2.4s) cubic-bezier(0.3, 0, 0.1, 1) var(--demora, 0.4s),
+    visibility 0s;
+}
+
+/* Some sem tranco no começo nem no fim (--clareia, --demora e --some: scripts/textos.js). */
+#queda .bloco--olhos[data-apaga]:not([data-ativo]) {
+  transition:
+    opacity var(--some, 1.5s) cubic-bezier(0.45, 0, 0.55, 1),
+    visibility 0s linear var(--some, 1.5s);
+}
+
+.bloco--olhos .bloco__titulo {
+  display: inline-block;
+  /* (O espaço depois da última letra sai da conta do meio.) */
+  margin-right: -0.22em;
+  font-size: 1.5rem;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+  background: radial-gradient(ellipse 62% 420% at 49% -150%, #f0fff4 40%, #b4dcc1 75%, #7fa68c 100%);
+  background-clip: text;
+  color: transparent;
 }
 
 /* O trilho do original: um fio tracejado (2px e 2px) à esquerda do bloco,
@@ -273,7 +445,7 @@ html[data-rota='ultima'] .bloco--cena {
   position: absolute;
   top: 15px;
   bottom: 14px;
-  left: -32px;
+  left: -2rem;
   width: 1px;
   background: repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 4px);
 }
@@ -297,10 +469,10 @@ html[data-rota='ultima'] .bloco--cena {
 }
 
 /* A abertura do hero, no arranjo do original: o nome à esquerda, com
-   "// portfólio" e o ano embaixo, e a frase à direita, no meio da altura. */
+   uma linha embaixo, e a frase à direita, no meio da altura. */
 .intro {
   position: absolute;
-  inset-inline: 40px;
+  inset-inline: 2.5rem;
   top: 51%;
   translate: 0 -50%;
   display: flex;
@@ -326,48 +498,104 @@ html[data-rota='ultima'] .bloco--cena {
 }
 
 .intro__marca {
-  width: 212px;
+  width: 13.25rem;
   opacity: 0.9;
   text-shadow: 0 0 6px color-mix(in srgb, currentColor 70%, transparent);
 }
 
 .intro__nome {
   margin: 0;
-  font: 700 32px/0.72 var(--fonte-titulo);
+  font: 700 2rem/0.72 var(--fonte-titulo);
   white-space: nowrap;
 }
 
 .intro__linha {
-  display: flex;
-  justify-content: space-between;
-  margin: 10px 0 0;
-  font: 500 14px/0.66 var(--fonte-texto);
+  margin: 0.625rem 0 0;
+  font: 900 max(14px, 0.75rem)/0.66 var(--fonte-texto);
 }
 
 .intro__frase {
-  width: 235px;
+  width: 14.6875rem;
   margin: 0;
-  font: 800 14px/1.1 var(--fonte-texto);
+  font: 900 0.875rem/1.1 var(--fonte-texto);
   letter-spacing: -0.02em;
   text-shadow: 0 0 4px color-mix(in srgb, currentColor 70%, transparent);
 }
 
-@media (max-width: 640px) {
+/* (Na tela de celular do original, como a da lista dos projetos, abaixo.) */
+@media not all and (min-width: 48rem), not (min-aspect-ratio: 4 / 3) {
   .intro {
     top: 62%;
     flex-direction: column;
     align-items: flex-start;
   }
 
-  /* Como a frase do original no celular: Doto 700, 5,3% da largura (no
-     máximo 24px), entrelinha 1,1, sem apertar as letras. */
+  /* Como a frase do original no celular: 5,3% da largura (no máximo 24px), sem
+     apertar as letras. */
   .intro__frase {
     width: auto;
-    font-size: min(5.3vw, 24px);
-    font-weight: 700;
+    font-size: min(5.3vw, 1.5rem);
     line-height: 1.1;
     letter-spacing: normal;
   }
+}
+
+/* As pílulas: um link por cima de cada mão do gigante, no lugar que a cena diz (scripts/escolha.js). Não se veem: a
+   cena é que responde, com luz. Só o teclado ganha um contorno. */
+.escolha {
+  position: fixed;
+  inset: 0;
+  height: var(--tela);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.escolha[data-pode] {
+  visibility: visible;
+}
+
+.escolha__pilula {
+  position: absolute;
+  border-radius: 1rem;
+  outline: 1px solid transparent;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.escolha:not([data-escolhida]) .escolha__pilula:focus-visible {
+  outline-color: rgb(212 227 234 / 0.45);
+}
+
+/* Com reduzir movimento, a escolha é só a cena apagando e o começo acendendo. */
+.escolha-apaga #cena,
+/* A carga que demora demais solta a página: as cenas que ainda se preparam, uma por quadro, não se veem. E a cena que
+   caiu não deixa o último quadro parado atrás dos textos. */
+html:is([data-render='espera'], [data-render='erro']) #cena {
+  opacity: 0;
+}
+
+/* (O topo e os textos da abertura vão na mesma fusão: no tempo deles, surgiam de estalo sobre o preto.) */
+.escolha-funde :is(#cena, .intro, .cabecalho__nome, .cabecalho__contato, .botao-menu) {
+  transition: opacity 0.5s linear;
+}
+
+/* De volta ao começo do site (scripts/recomeco.js): a tela inteira apaga, a página salta para o topo e ela acende. O
+   preto fica por baixo até o fim, para o branco dos projetos não aparecer no meio. */
+.tela-funde,
+.tela-funde body {
+  background: #000;
+}
+
+/* (O nome e o MENU, e não o topo inteiro: apagado como um grupo, ele deixa de inverter sobre o fundo.) */
+.tela-funde :is(#cena, #conteudo, .cabecalho__nome, .cabecalho__contato, .botao-menu) {
+  transition: opacity 0.5s linear;
+}
+
+.tela-apaga :is(#cena, #conteudo, .cabecalho__nome, .cabecalho__contato, .botao-menu) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* O crédito ao Dominik Fojcik, no pé da última seção: aparece na última tela
@@ -378,7 +606,7 @@ html[data-rota='ultima'] .bloco--cena {
   bottom: 20px;
   margin: 0;
   color: var(--cor-texto);
-  font: 700 12px/1.3 var(--fonte-texto);
+  font: 900 max(12px, 0.6875rem)/1.3 var(--fonte-texto);
   text-align: center;
   text-transform: uppercase;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
@@ -407,10 +635,10 @@ html[data-rota='ultima'] .bloco--cena {
    e some em 150 ms, só no carrossel (scripts/textos.js). */
 .lista-projetos {
   position: fixed;
-  top: 49.2%;
-  left: 40px;
+  top: calc(var(--tela) * 0.492);
+  left: 2.5rem;
   z-index: 1;
-  max-width: 260px;
+  max-width: 16.25rem;
   color: var(--cor-texto);
   opacity: 0;
   visibility: hidden;
@@ -427,11 +655,11 @@ html[data-rota='carrossel'] .lista-projetos {
     visibility 0s;
 }
 
-/* Como no original: o título em 28px, entrelinha curta; os itens em Doto 800,
-   14px, apertados. */
+/* Como no original: o título grande, entrelinha curta; os itens em Doto, um
+   pouco apertados. */
 .lista-projetos h2 {
-  margin: 0 0 14px;
-  font: 400 28px/0.72 var(--fonte-titulo);
+  margin: 0 0 0.875rem;
+  font: 400 1.75rem/0.72 var(--fonte-titulo);
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
@@ -440,7 +668,7 @@ html[data-rota='carrossel'] .lista-projetos {
    que 4:3), o título sobe para 32px. */
 @media not all and (min-width: 48rem), not (min-aspect-ratio: 4 / 3) {
   .lista-projetos h2 {
-    font-size: 32px;
+    font-size: 2rem;
   }
 }
 
@@ -448,9 +676,30 @@ html[data-rota='carrossel'] .lista-projetos {
   margin: 0;
   padding: 0;
   list-style: none;
-  font: 800 14px/1.25 var(--fonte-texto);
+  font: 900 max(14px, 0.75rem)/1.25 var(--fonte-texto);
   letter-spacing: -0.04em;
   text-transform: uppercase;
+}
+
+/* Com a tela em pé o painel ocupa o meio dela, e o título e a lista ficavam escritos em
+   cima do nome do projeto: vão para a faixa branca entre um painel e outro. */
+@media (max-aspect-ratio: 1 / 1) {
+  .lista-projetos {
+    top: calc(var(--tela) * 0.713); /* (como a cena: sem isto ele andava com a barra do endereço, e subia em cima do painel) */
+  }
+}
+
+/* No celular só cabe o título; a lista fica para quem usa leitor de tela: o nome já
+   está no painel, e o toque nele abre o projeto. */
+@media (max-width: 640px) {
+  .lista-projetos__itens {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* A sala do projeto aberta (B5, scripts/sala.js): o fundo fica escuro, então o
@@ -467,9 +716,11 @@ html[data-sala='aberta'] .lista-projetos {
 
 /* O texto da sala aparece quando o portal termina de abrir e some logo ao
    fechar. */
+/* (Recebe o foco ao abrir; quem se mostra focado é o FECHAR.) */
 .sala {
   position: fixed;
   inset: 0;
+  outline: none;
   z-index: 2;
   color: var(--cor-texto);
   pointer-events: none;
@@ -492,7 +743,7 @@ html[data-sala='aberta'] .lista-projetos {
 
 .sala__fechar {
   position: absolute;
-  top: 28px;
+  top: 1.5rem;
   left: 50%;
   translate: -50% 0;
   padding: 0;
@@ -500,10 +751,22 @@ html[data-sala='aberta'] .lista-projetos {
   background: none;
   color: inherit;
   /* Como o "> close <" do original: Doto, 14px, em caixa alta. */
-  font: 400 14px/1.2 var(--fonte-texto);
+  font: 900 0.875rem/1.2 var(--fonte-texto);
   text-transform: uppercase;
   cursor: pointer;
   pointer-events: auto;
+}
+
+/* A área de clique maior que o texto, como a dos botões do topo. */
+.sala__fechar::before {
+  content: '';
+  position: absolute;
+  inset: -16px -20px;
+}
+
+.sala__fechar:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 6px;
 }
 
 .sala__fechar:hover,
@@ -513,15 +776,16 @@ html[data-sala='aberta'] .lista-projetos {
 
 .sala__info {
   position: absolute;
-  top: 69%;
+  /* (Presa à cena, debaixo da imagem; com a barra do celular à vista, sobe só o que falta para caber.) */
+  top: min(calc(var(--tela) * 0.69), 100% - 5.5rem);
   left: 15%;
   right: 15%;
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;
   gap: 32px;
-  /* Como o painel do projeto do original: Doto 700, 14px, entrelinha 1,1, um
+  /* Como o painel do projeto do original: Doto, um
      quase nada mais justo, e a sombra preta que destaca o texto da cena. */
-  font: 700 14px/1.1 var(--fonte-texto);
+  font: 900 0.875rem/1.1 var(--fonte-texto);
   letter-spacing: -0.01rem;
   text-transform: uppercase;
   text-shadow:
@@ -537,8 +801,8 @@ html[data-sala='aberta'] .lista-projetos {
 
 .sala__rotulo {
   display: block;
-  margin-bottom: 5px;
-  font-weight: 400;
+  margin-bottom: 0.5rem;
+  opacity: 0.72;
   line-height: 0.954;
 }
 
@@ -551,14 +815,14 @@ html[data-sala='aberta'] .lista-projetos {
    equilibradas; 30px abaixo de 1024 px e 23px, mais justo, daí para cima. */
 .sala__titulo {
   display: block;
-  font: 400 30px/0.954 var(--fonte-titulo);
+  font: 400 1.875rem/0.954 var(--fonte-titulo);
   letter-spacing: normal;
   text-wrap: balance;
 }
 
 @media (min-width: 64rem) {
   .sala__titulo {
-    font-size: 23px;
+    font-size: 1.4375rem;
     letter-spacing: -0.03em;
   }
 }
@@ -567,11 +831,24 @@ html[data-sala='aberta'] .lista-projetos {
    entrelinha 1,2. */
 @media not all and (min-width: 64rem) {
   .sala__info {
-    line-height: 1.2;
+    font-size: 0.75rem;
+    line-height: 1.4;
   }
 
   .sala__rotulo {
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
+  }
+}
+
+/* No celular em pé as três colunas não cabem: a da função saía pela direita. Uma
+   embaixo da outra, logo abaixo do painel. */
+@media (max-width: 640px) {
+  .sala__info {
+    top: calc(var(--tela) * 0.56);
+    left: 40px;
+    right: 40px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
 }
 
@@ -588,14 +865,14 @@ html[data-sala='aberta'] .lista-projetos {
   position: absolute;
   top: 0;
   left: 0;
-  font-size: 14px;
+  font-size: max(14px, 0.75rem);
   line-height: 1.25;
   translate: 0 calc(var(--ativo) * 1.25em);
   transition: translate 0.25s ease-in-out;
 }
 
 .lista-projetos li {
-  opacity: 0.7;
+  opacity: 0.9;
   transition:
     opacity 0.25s ease-in-out,
     padding-left 0.25s ease-in-out;
@@ -603,7 +880,7 @@ html[data-sala='aberta'] .lista-projetos {
 
 .lista-projetos li[aria-current='true'] {
   opacity: 1;
-  padding-left: 12px;
+  padding-left: 0.75rem;
 }
 
 .lista-projetos a {
@@ -618,15 +895,15 @@ html[data-sala='aberta'] .lista-projetos {
 
 /* Cabeçalho (B1), como na referência: o nome no topo à esquerda; à direita,
    o link de contato e o botão MENU. Texto puro, na cor do tema. */
-/* Como no original: o nome no título, 16px bold; os links em Doto 700, 14px. */
+/* Como no original: o nome na fonte dos títulos; os links em Doto. */
 .cabecalho__nome,
 .cabecalho__contato,
 .botao-menu {
   position: fixed;
-  top: 26px;
+  top: 1.625rem;
   z-index: 4;
   color: var(--cor-texto);
-  font: 700 14px/0.72 var(--fonte-texto);
+  font: 900 0.875rem/0.72 var(--fonte-texto);
   text-transform: uppercase;
   text-decoration: none;
   /* Como no original: clareia em 1 s, depois de 0,5 s, quando o preloader
@@ -650,18 +927,18 @@ html[data-pronto] :is(.cabecalho__nome, .cabecalho__contato, .botao-menu) {
 }
 
 .cabecalho__nome {
-  top: 22px;
-  left: 40px;
-  font: 700 16px/0.72 var(--fonte-titulo);
+  top: 1.375rem;
+  left: 2.5rem;
+  font: 700 1rem/0.72 var(--fonte-titulo);
 }
 
-/* Abaixo de 1024 px, como no original: o cabeçalho todo em Doto 700, 15px; o
+/* Abaixo de 1024 px, como no original: o cabeçalho todo em Doto; o
    nome só usa a OffBit de 1024 px para cima. */
 @media not all and (min-width: 64rem) {
   .cabecalho__nome,
   .cabecalho__contato,
   .botao-menu {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   .cabecalho__nome {
@@ -670,7 +947,7 @@ html[data-pronto] :is(.cabecalho__nome, .cabecalho__contato, .botao-menu) {
 }
 
 .cabecalho__contato {
-  right: 112px;
+  right: 7rem;
 }
 
 .cabecalho__contato::after {
@@ -696,67 +973,13 @@ html[data-pronto] :is(.cabecalho__nome, .cabecalho__contato, .botao-menu) {
   transition: opacity 0.5s;
 }
 
-/* As letras que o Devorador come na queda (scripts/erro-pagina.js): as cópias
-   voam nesta camada; o link fica no lugar, invisível e funcionando. No toque,
-   em que não há mouse para trazer as letras de volta, o link comido não
-   responde: um toque ali seria às cegas (o MENU leva aos mesmos lugares). */
-.letras-comidas {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  overflow: hidden;
-  pointer-events: none;
-  color: #fff;
-}
-
-.letras-comidas span {
-  position: absolute;
-  text-align: center;
-  will-change: transform;
-}
-
-[data-comido] [data-embaralhar],
-[data-comido]::after {
-  visibility: hidden;
-}
-
-@media (hover: none) {
-  [data-comido] {
-    pointer-events: none;
-  }
-}
-
-/* A frase do fim da queda: as letras que ele comeu, acesas e tortas, e o resto
-   apagado. */
-.frase-roubada__palavra {
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.frase-roubada__palavra span {
-  display: inline-block;
-  opacity: 0.68;
-}
-
-.frase-roubada__palavra span[data-roubada] {
-  color: #fff;
-  margin-inline: 0.06em;
-  font-family: var(--fonte-titulo);
-  opacity: 0;
-}
-
-.frase-roubada[hidden],
-.embaralhado [data-embaralhar][hidden] {
-  display: none;
-}
-
 /* Menu (A7): botão MENU no canto e o menu sobreposto. O item ativo ganha a
    barra à esquerda. Design final na B9. */
 .botao-menu {
-  right: 40px;
+  right: 2.5rem;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   padding: 0;
   border: 0;
   background: none;
@@ -768,10 +991,29 @@ html[data-pronto] :is(.cabecalho__nome, .cabecalho__contato, .botao-menu) {
   outline-offset: 4px;
 }
 
+/* A área de clique dos três do topo: o texto tem só 10 a 12 px de altura, e o
+   clique errava por pouco, ainda mais com o dedo. Cresce sem mudar o desenho (o
+   espaço entre o contato e o MENU é de 16 px: metade para cada um). */
+.cabecalho__nome::before,
+.cabecalho__contato::before,
+.botao-menu::before {
+  content: '';
+  position: absolute;
+  inset: -17px -8px;
+}
+
+.cabecalho__nome::before {
+  inset-inline: -16px;
+}
+
+.botao-menu::before {
+  inset-inline-end: -16px;
+}
+
 /* O ícone de três traços. */
 .botao-menu__icone {
-  width: 14px;
-  height: 10px;
+  width: 0.875rem;
+  height: 0.625rem;
   border-block: 2px solid currentColor;
   background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
 }
@@ -812,9 +1054,8 @@ body:has(#painel-debug) .botao-menu {
   margin: 0;
   padding: 0;
   list-style: none;
-  /* Como os itens do menu do original: Doto 700, 16px, entrelinha 24px, em
-     caixa alta; o número no mesmo tamanho. */
-  font: 700 16px/1.5 var(--fonte-texto);
+  /* Como os itens do menu do original, em caixa alta; o número no mesmo tamanho. */
+  font: 900 1rem/1.5 var(--fonte-texto);
   text-transform: uppercase;
 }
 
@@ -824,7 +1065,20 @@ body:has(#painel-debug) .botao-menu {
   border-left: 3px solid transparent;
   color: inherit;
   text-decoration: none;
-  opacity: 0.6;
+  opacity: 0.75;
+}
+
+/* Para o dedo: 44 px por item, com a mesma letra. */
+@media (pointer: coarse) {
+  .menu a {
+    padding-block: 10px;
+  }
+
+  /* (O Safari do iPhone só faz um clique do toque onde há esta mãozinha.) */
+  #projetos {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 .menu a:hover,
@@ -837,12 +1091,15 @@ body:has(#painel-debug) .botao-menu {
   opacity: 1;
 }
 
-/* Páginas de projeto e de créditos (A7): texto por cima da cena, num fundo
+/* Páginas de projeto (A7): texto por cima da cena, num fundo
    escuro para ler. Design final na B9. */
 .pagina {
   position: relative;
-  max-width: 640px;
+  max-width: 760px;
   margin: 18vh auto 10vh;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.5;
   padding: 28px 32px;
   background: rgb(5 12 9 / 0.85);
   color: #e9f1ea;
@@ -850,7 +1107,8 @@ body:has(#painel-debug) .botao-menu {
 
 .pagina h1 {
   margin: 0 0 12px;
-  font-size: 28px;
+  font-size: 1.75rem;
+  line-height: 1.1;
   text-transform: uppercase;
 }
 
@@ -860,13 +1118,284 @@ body:has(#painel-debug) .botao-menu {
 
 .pagina__numero,
 .pagina__provisorio {
-  opacity: 0.6;
-  font-size: 12px;
+  opacity: 0.8;
+  font-size: 0.875rem;
 }
 
-.pagina__lista {
-  padding-left: 18px;
-  line-height: 1.7;
+/* O contato que a pílula vermelha abre (components/Contato.astro, scripts/contato.js): a queda na toca do coelho. O
+   vermelho é o da pílula (data/cores.js), e os riscos são os do gigante. */
+.contato {
+  --vermelho: 209 20 23;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: #000;
+  color: #f3e6e4;
+  opacity: 0;
+  transition: opacity 0.5s linear;
+}
+
+.contato::backdrop {
+  background: none;
+}
+
+.contato[data-aberto] {
+  opacity: 1;
+}
+
+/* Da pílula, a tela já está preta e continua preta: só o que há nela aparece e some. */
+.contato[data-da-pilula] {
+  opacity: 1;
+  transition: none;
+}
+
+.contato[data-da-pilula] > * {
+  opacity: 0;
+  transition: opacity 0.5s linear;
+}
+
+.contato[data-da-pilula][data-aberto] > * {
+  opacity: 1;
+}
+
+.contato[data-da-pilula][data-aberto] > .contato__toca {
+  transition-duration: 1.8s;
+}
+
+/* A toca: anéis que nascem no fundo e passam por quem olha. */
+.contato__toca {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 72% 48%, rgb(var(--vermelho) / 0.5), rgb(var(--vermelho) / 0.12) 16%, transparent 44%);
+}
+
+.contato__toca::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.62) 3px 6px);
+}
+
+.contato__toca span {
+  position: absolute;
+  top: 48%;
+  left: 72%;
+  width: 150vmax;
+  height: 138vmax;
+  margin: -69vmax 0 0 -75vmax;
+  border: 1.1vmax solid rgb(var(--vermelho));
+  border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%;
+  box-shadow: inset 0 0 9vmax rgb(var(--vermelho) / 0.55);
+  opacity: 0;
+  animation: toca 13s linear infinite;
+  animation-delay: calc(var(--i) * -13s);
+}
+
+/* (Quem cai por um túnel em velocidade constante vê cada anel crescer como 1/distância.) */
+@keyframes toca {
+  0% { transform: scale(0.035) rotate(0deg); opacity: 0; }
+  20% { transform: scale(0.044) rotate(7deg); opacity: 0.55; }
+  40% { transform: scale(0.058) rotate(14deg); opacity: 0.8; }
+  60% { transform: scale(0.086) rotate(21deg); opacity: 0.8; }
+  75% { transform: scale(0.135) rotate(26deg); opacity: 0.7; }
+  87% { transform: scale(0.25) rotate(31deg); opacity: 0.5; }
+  95% { transform: scale(0.55) rotate(33deg); opacity: 0.26; }
+  100% { transform: scale(1.2) rotate(35deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contato__toca span {
+    animation-play-state: paused;
+  }
+}
+
+.contato__fechar,
+.contato__copiar {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 900 0.875rem/1.2 var(--fonte-texto);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.contato__fechar {
+  position: fixed;
+  z-index: 1;
+  top: 1.5rem;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.contato__fechar::before,
+.contato__copiar::before {
+  content: '';
+  position: absolute;
+  inset: -16px -20px;
+}
+
+.contato__texto {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+  box-sizing: border-box;
+  min-height: 100%;
+  max-width: 42rem;
+  margin-left: 2.5rem;
+  padding: 5rem 0;
+  font: 900 1.125rem/1.4 var(--fonte-texto);
+  text-shadow: 0 0 6px #000, 0 0 18px #000, 0 0 36px #000;
+}
+
+.contato__texto p,
+.contato__titulo,
+.contato__meios,
+.contato__meios dd {
+  margin: 0;
+}
+
+.contato__rotulo {
+  color: rgb(255 92 88);
+  font-size: 0.875rem;
+}
+
+.contato__titulo {
+  outline: none;
+  font: 400 3.25rem/0.98 var(--fonte-titulo);
+  text-wrap: balance;
+}
+
+.contato__meios {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.contato__meios dt {
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+.contato__meios dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem 1.5rem;
+}
+
+.contato__meios a {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.contato :is(a, button):is(:hover, :focus-visible) {
+  color: rgb(255 92 88);
+}
+
+.contato :is(a, button):focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 6px;
+}
+
+@media (max-width: 640px) {
+  .contato__toca {
+    background: radial-gradient(circle at 50% 30%, rgb(var(--vermelho) / 0.5), rgb(var(--vermelho) / 0.12) 26%, transparent 60%);
+  }
+
+  .contato__toca span {
+    top: 30%;
+    left: 50%;
+  }
+
+  .contato__texto {
+    align-content: end;
+    margin-inline: 1.5rem;
+    font-size: 1rem;
+  }
+
+  .contato__titulo {
+    font-size: 2.375rem;
+  }
+}
+
+/* Sem script (desligado, bloqueado ou que não baixou; layouts/Base.astro): o site é uma
+   página de texto, com tudo à vista, uma coisa embaixo da outra. Sem cena, sem tela de
+   carregamento e sem o menu, que não abriria. */
+html:not([data-script]) :is(#cena, #preloader, .botao-menu, .menu, .sala, .bloco__trilho, .lista-projetos__ponto, .bloco[data-fim='b']) {
+  display: none;
+}
+
+html:not([data-script]) .cabecalho__nome,
+html:not([data-script]) .cabecalho__contato {
+  position: absolute;
+  opacity: 1;
+}
+
+html:not([data-script]) .cabecalho__contato {
+  right: 2.5rem;
+}
+
+html:not([data-script]) #conteudo[data-pagina='inicio'] {
+  padding: 6rem 0 3rem;
+}
+
+html:not([data-script]) .secao {
+  min-height: 0;
+  padding: 1.5rem 2.5rem;
+}
+
+html:not([data-script]) .secao__palco {
+  position: static;
+  height: auto;
+}
+
+html:not([data-script]) :is(.intro, .lista-projetos, .secao .bloco) {
+  position: static;
+  max-width: 42ch;
+  margin-bottom: 1.5rem;
+  translate: none;
+  text-align: left;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+
+html:not([data-script]) #queda .bloco--olhos {
+  position: static;
+  text-align: left;
+}
+
+html:not([data-script]) #queda .bloco::before {
+  display: none;
+}
+
+html:not([data-script]) .intro {
+  flex-wrap: wrap;
+}
+
+html:not([data-script]) .lista-projetos__itens {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
 }
 
 #painel-debug {

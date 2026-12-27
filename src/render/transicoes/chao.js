@@ -15,8 +15,8 @@
 // cena dela, só a divisa entre as duas fica reta.
 
 import { texture, uniform, uv, mix, step, float } from 'three/tsl';
-import { criarQuadro, desenharAmbas } from './comum.js';
-import { telaDaBusca } from '../pos/lente.js';
+import { criarQuadro } from './comum.js';
+import { buscarNaTela, telaDaBusca } from '../pos/lente.js';
 
 // De −1..1 (centro em 0) para uv de 0..1, e o contrário.
 const paraUv = (p) => p.mul(0.5).add(0.5);
@@ -34,11 +34,26 @@ export function criarChao({ texA, texB }) {
   const corB = texture(texB, uv());
   const quadro = criarQuadro(mix(corA, corB, abaixo));
 
+  // Até onde cada imagem aparece (0 no alto, 1 no pé): a linha da tela, levada à imagem pela lente, é uma curva.
+  const janelaA = { x0: 0, y0: 0, x1: 1, y1: 1 };
+  const janelaB = { x0: 0, y0: 0, x1: 1, y1: 1 };
+  function medirJanelas(t) {
+    janelaA.y1 = 0;
+    janelaB.y0 = 1;
+    for (let x = -1; x <= 1; x += 0.25) {
+      const y = buscarNaTela(x, 1 - 2 * t)[1] * 0.5 + 0.5;
+      janelaA.y1 = Math.max(janelaA.y1, y);
+      janelaB.y0 = Math.min(janelaB.y0, y);
+    }
+  }
+
   return {
     redimensionar() {},
-    compor(renderer, t, contexto) {
+    compor(renderer, t, { a, b, alvoA, alvoB, desenhar }) {
       subida.value = t;
-      desenharAmbas(contexto);
+      medirJanelas(t);
+      desenhar(a, alvoA, janelaA);
+      desenhar(b, alvoB, janelaB);
       quadro.render(renderer);
     },
   };

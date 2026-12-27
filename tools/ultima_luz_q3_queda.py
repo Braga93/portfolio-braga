@@ -1,4 +1,4 @@
-# A última luz, Q3 (docs/queda/A última luz.md): a queda dele por física.
+# A última luz, Q3 (docs/portfolio/queda/A última luz.md): a queda dele por física.
 #
 # Ele cai de costas, desfalecido. No quadro de quem cai, a gravidade some e o
 # ar vem de baixo: o vento empurra os membros soltos para cima e a turbulência

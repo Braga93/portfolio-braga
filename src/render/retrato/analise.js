@@ -74,13 +74,20 @@ export function analisarRetrato(quadros, dados, profundidade = null) {
   const tons = new Float32Array(256);
   for (let v = 0; v < 256; v += 1) tons[v] = Math.min(Math.max(((v / 255 - 0.5) * P.CONTRASTE + 0.5) * P.BRILHO, 0), 1) * 255;
 
+  // O lugar de um quadro na grade, em pontos do arquivo (num aparelho leve ele é menor).
+  const fileiras = Math.ceil(dados.total / dados.colunas);
+  const lugarDe = (q, { width, height }) => {
+    const [ladoX, ladoY] = [width / dados.colunas, height / fileiras];
+    return [(q % dados.colunas) * ladoX, Math.floor(q / dados.colunas) * ladoY, ladoX, ladoY];
+  };
+
   // Silhueta de cada quadro, um valor por bloco.
   const tela = new OffscreenCanvas(BX, BY);
   const g = tela.getContext('2d', { willReadFrequently: true });
   const mascaras = [];
   for (let q = 0; q < dados.total; q += 1) {
     g.clearRect(0, 0, BX, BY);
-    g.drawImage(quadros, (q % dados.colunas) * dados.ladoX, Math.floor(q / dados.colunas) * dados.ladoY, dados.ladoX, dados.ladoY, 0, 0, BX, BY);
+    g.drawImage(quadros, ...lugarDe(q, quadros), 0, 0, BX, BY);
     const px = g.getImageData(0, 0, BX, BY).data;
     const m = new Uint8Array(BX * BY);
     for (let k = 0; k < m.length; k += 1) m[k] = px[k * 4 + 3] >= 128 ? 1 : 0;
@@ -165,7 +172,7 @@ export function analisarRetrato(quadros, dados, profundidade = null) {
   function blocosDoQuadro(q) {
     if (blocos.has(q)) return blocos.get(q);
     g.clearRect(0, 0, BX, BY);
-    g.drawImage(quadros, (q % dados.colunas) * dados.ladoX, Math.floor(q / dados.colunas) * dados.ladoY, dados.ladoX, dados.ladoY, 0, 0, BX, BY);
+    g.drawImage(quadros, ...lugarDe(q, quadros), 0, 0, BX, BY);
     const px = g.getImageData(0, 0, BX, BY).data;
     const alfa = new Uint8Array(BX * BY);
     const tom = new Uint8Array(BX * BY);
@@ -179,9 +186,9 @@ export function analisarRetrato(quadros, dados, profundidade = null) {
       dentro[k] = mascaras[q][k] ? 1e9 : 0;
     }
     if (profundidade) {
-      const { ladoX, ladoY, faixa = [0, 1] } = dados.profundidade;
+      const { faixa = [0, 1] } = dados.profundidade;
       g.clearRect(0, 0, BX, BY);
-      g.drawImage(profundidade, (q % dados.colunas) * ladoX, Math.floor(q / dados.colunas) * ladoY, ladoX, ladoY, 0, 0, BX, BY);
+      g.drawImage(profundidade, ...lugarDe(q, profundidade), 0, 0, BX, BY);
       const pp = g.getImageData(0, 0, BX, BY).data;
       const passo = (faixa[1] - faixa[0]) / 254;
       for (let k = 0; k < perto.length; k += 1) perto[k] = pp[k * 4] ? faixa[0] + (pp[k * 4] - 1) * passo : 0;

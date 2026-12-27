@@ -1,4 +1,4 @@
-"""A última luz, Q1 (docs/queda/A última luz.md): as três imagens paradas e a prancha.
+"""A última luz, Q1 (docs/portfolio/queda/A última luz.md): as três imagens paradas e a prancha.
 
 Método da F2c (a colagem aprovada), com a luz dele no lugar do clarão:
 - o fundo é a captura real do site (tools/ultima_luz_q1_capturar.py, com a deriva

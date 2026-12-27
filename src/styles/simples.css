@@ -1,0 +1,280 @@
+/* O site simples do celular (data/simples.js, scripts/simples.js): sem a cena 3D. Cada seção é uma tela presa com imagens
+   das nossas cenas, que se fundem enquanto se rola; os projetos são cartões. Tudo aqui vale só com data-simples no <html>,
+   que o <head> põe antes de a página se desenhar (layouts/Base.astro). No computador nada disto existe. */
+
+.quadros,
+.so-simples {
+  display: none;
+}
+
+html[data-simples] {
+  --vista: 100svh; /* o que se vê com a barra do navegador; scripts/simples.js põe as duas alturas em pixels */
+}
+
+html[data-simples]
+  :is(#cena, #preloader, #aviso-render, .sala, .cabecalho__contato, .lista-projetos__ponto, .pagina__provisorio, .bloco[data-fim='b']) {
+  display: none;
+}
+
+html[data-simples]:has(.menu:not([hidden])) {
+  overflow: hidden;
+}
+
+html[data-simples] .secao {
+  min-height: calc(var(--telas-simples, 0) * var(--tela));
+}
+
+/* O trecho de rolagem de cada imagem (scripts/simples.js), em telas. */
+html[data-simples] .trecho {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  top: calc(var(--de) * var(--tela));
+  height: calc((var(--ate) - var(--de)) * var(--tela));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html[data-simples] .secao__palco {
+  overflow: hidden;
+  background: var(--cor-fundo);
+}
+
+html[data-simples] .quadros,
+html[data-simples] .quadros picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+html[data-simples] .quadros picture {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+html[data-simples] .quadros picture:is([data-veio], :first-child) {
+  opacity: 1;
+}
+
+html[data-simples] .quadros img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* O rosto sobe um pouco, para o nome e a frase não taparem a boca. */
+@media (max-aspect-ratio: 1 / 1) {
+  html[data-simples] #hero .quadros picture {
+    translate: 0 -11%;
+  }
+}
+
+/* A imagem da vez se aproxima bem devagar. (Fora de quem pede menos movimento.) */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-simples] .quadros:not([data-juntos]) img {
+    transition: scale 12s cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+
+  html[data-simples] .quadros [data-veio] img {
+    scale: 1.06;
+  }
+
+  html[data-simples] .quadros[data-juntos] [data-veio] img {
+    scale: none;
+  }
+}
+
+/* Um escuro no pé da tela, atrás dos textos. */
+html[data-simples] :is(#hero, #corredor) .quadros::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(transparent, rgb(1 7 3 / 0.85) 55%);
+}
+
+/* (O rosto subiu 11%: o escuro fecha antes do pé dele.) */
+@media (max-aspect-ratio: 1 / 1) {
+  html[data-simples] #hero .quadros::after {
+    background: linear-gradient(transparent, rgb(1 7 3 / 0.85) 55%, rgb(1 7 3) 77%);
+  }
+}
+
+/* A abertura, no pé do que se vê. */
+html[data-simples] #hero {
+  --cor-texto: #d8ffe3;
+}
+
+html[data-simples] .intro {
+  inset-inline: 1.5rem;
+  top: auto;
+  bottom: calc(100% - var(--vista) + 2rem);
+  translate: none;
+}
+
+html[data-simples] .intro__frase {
+  text-wrap: balance;
+}
+
+@media not all and (min-width: 48rem), not (min-aspect-ratio: 4 / 3) {
+  html[data-simples] .intro {
+    gap: 1rem;
+  }
+
+  html[data-simples] .intro__nome {
+    font-size: 2.5rem;
+  }
+
+  html[data-simples] .intro__marca {
+    width: 16rem;
+  }
+
+  html[data-simples] .intro__frase {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+}
+
+/* Os projetos: branco, como na cena, e um cartão para cada. */
+html[data-simples] #projetos {
+  --cor-texto: #1a211e;
+  --sombra-texto: none;
+  padding: 6.5rem 1.5rem 6rem;
+  background: #fff;
+}
+
+/* Uma faixa branca atrás do nome e do MENU: os textos dos cartões passavam por baixo deles, preto sobre preto. */
+html[data-simples] #projetos::before {
+  content: '';
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: block;
+  height: 4rem;
+  margin: -6.5rem -1.5rem 2.5rem;
+  background: linear-gradient(#fff 68%, rgb(255 255 255 / 0));
+  pointer-events: none;
+}
+
+html[data-simples] .lista-projetos {
+  position: static;
+  max-width: none;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+
+html[data-simples] .lista-projetos h2 {
+  margin-bottom: 2.5rem;
+  line-height: 0.95; /* (numa tela estreita são duas linhas) */
+}
+
+html[data-simples] .lista-projetos__itens {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+
+html[data-simples] .lista-projetos ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 3.5rem 2rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 0.45px currentColor;
+}
+
+html[data-simples] .lista-projetos li {
+  padding: 0;
+  opacity: 1;
+}
+
+html[data-simples] .lista-projetos a {
+  display: block;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-simples] img.so-simples {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+html[data-simples] .lista-projetos img {
+  margin-bottom: 1.125rem;
+}
+
+html[data-simples] .lista-projetos a:active img {
+  opacity: 0.8;
+}
+
+html[data-simples] span.so-simples {
+  display: block;
+  margin-top: 0.625rem;
+  font-size: 1rem;
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+
+html[data-simples] .cartao__funcao {
+  color: #57605b;
+}
+
+/* O "sobre", no pé da tela, com o trilho ao lado. */
+html[data-simples] .bloco--cena {
+  position: absolute;
+  left: 3.5rem;
+  bottom: calc(100% - var(--vista) + 3.5rem);
+  max-width: min(42ch, calc(100vw - 5rem));
+  opacity: 1;
+  visibility: visible;
+}
+
+/* A queda: o texto da abertura sai com a primeira imagem, e o do fim entra com a última. */
+html[data-simples] #queda {
+  --cor-texto: #e8fff0;
+}
+
+html[data-simples] #queda .bloco--superior-esquerdo {
+  isolation: isolate; /* (sem isto o escuro atrás do texto ficava atrás da imagem) */
+  left: 1.5rem;
+  max-width: min(42ch, calc(100vw - 3rem));
+}
+
+html[data-simples] #queda .bloco--superior-esquerdo::before {
+  inset: -56px -24px;
+}
+
+html[data-simples] #queda .bloco--olhos {
+  position: absolute;
+}
+
+/* O topo: a margem dele é a dos textos, e o nome fica na linha do MENU. */
+html[data-simples] .cabecalho__nome {
+  top: 1.625rem;
+  left: 1.5rem;
+}
+
+html[data-simples] .botao-menu {
+  right: 1.5rem;
+}
+
+/* A página de um projeto. */
+html[data-simples] .pagina {
+  margin: 0 auto;
+  padding: 5.5rem 1.5rem 5rem;
+  background: none;
+}
+
+html[data-simples] .pagina__imagem {
+  margin-bottom: 1.75rem;
+}
+
+html[data-simples] p.so-simples {
+  display: block;
+}

@@ -1,4 +1,4 @@
-# A última luz, Q1 (docs/queda/A última luz.md): a cena do Blender para as três
+# A última luz, Q1 (docs/portfolio/queda/A última luz.md): a cena do Blender para as três
 # imagens paradas. Reproduz a conta da cidade do site (src/render/cidade/cidade.js:
 # os blocos, o deslize, a torção e o giro) no espaço da câmera do three.js, para
 # a luz e a sombra caírem nas mesmas fachadas da captura. A deriva fica de fora:

@@ -18,8 +18,8 @@ export function criarEntradaNaCena() {
 export function criarSaidaNaCena() {
   return {
     redimensionar() {},
-    compor(renderer, t, { a, b, alvoB, desenhar }) {
-      desenhar(b, alvoB);
+    compor(renderer, t, { a, b, alvoB, desenhar, janelaDeB }) {
+      desenhar(b, alvoB, janelaDeB);
       desenhar(a, null);
     },
   };

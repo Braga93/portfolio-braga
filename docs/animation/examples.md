@@ -4,7 +4,7 @@ Código deste projeto (ou do que já foi corrigido nele), com o porquê. Os util
 
 ## 1. "Vida" com uma senoide
 
-Ruim (`scenes/queda.js`, a cena de produção ainda provisória):
+Ruim (`scenes/queda.js` de antes, com cápsulas no lugar dos corpos; já saiu do site e está na tag `queda-f1`):
 
 ```js
 escolhido.rotation.z = Math.sin(segundos * 2) * 0.2 * movimento;
@@ -13,7 +13,7 @@ const balanco = Math.sin(segundos * 3 + i) * 0.08 * movimento;
 
 Por quê: período fixo, amplitude fixa, simétrico. O olho reconhece o relógio em dois ciclos. Todos os clones balançam com a mesma frequência, só com fase diferente.
 
-Bom (a física do vento em `tools/conceito_adao.py`, e o equivalente no site):
+Bom (a física do vento em `tools/conceito_adao.py`, e como escrever o mesmo no site):
 
 ```js
 const pendulo = new Mola({ frequencia: 1 / 1.2, amortecimento: 0.3, valor: 12 });
@@ -32,7 +32,7 @@ Ruim (como estava em `scripts/pointer.js`):
 p.vx += (vxAgora - p.vx) * 0.25; // por quadro
 ```
 
-Por quê: a 120 Hz suaviza o dobro do que a 60 Hz. O mesmo gesto do mouse abre o buraco do retrato com força diferente conforme o monitor.
+Por quê: a 120 Hz suaviza o dobro do que a 60 Hz. O mesmo gesto do mouse dá uma velocidade diferente conforme o monitor.
 
 Bom (como ficou):
 
@@ -73,7 +73,7 @@ Bom (`scenes/particulas.js`):
 
 ```js
 const dt = anterior === null ? 0 : Math.min(segundos - anterior, 0.1);
-if (!reduzirMovimento) tempo.value += dt; // a posição é função do tempo acumulado
+if (!reduzirMovimento) tempo.value += dt * ritmo; // a posição é função do tempo acumulado (ritmo: a câmera lenta da queda)
 ```
 
 Por quê: o tempo acumula em segundos, limitado a 0,1 s (uma aba que ficou escondida não salta), e respeita reduzir movimento.
@@ -117,7 +117,7 @@ Ruim:
 objeto.rotation.y = anguloAlvo; // de 179° para −179° o objeto gira 358°
 ```
 
-Bom (`scenes/ensaio-queda.js` e `animacao/quaternion.js`):
+Bom (`scenes/ensaio-queda.js`, que saiu do site e está na tag `queda-e0`, e `animacao/quaternion.js`):
 
 ```js
 rotacao.identity().slerp(deitado, t).premultiply(giroChato); // quaternions
@@ -136,7 +136,7 @@ function atualizar() {
 }
 ```
 
-Bom (`scenes/queda.js`):
+Bom (`scenes/queda.js` de antes, na tag `queda-f1`; hoje o mesmo padrão está em `queda/devorador.js`):
 
 ```js
 const matriz = new THREE.Matrix4();
@@ -147,7 +147,7 @@ function atualizar() {
 }
 ```
 
-Por quê: os objetos são criados uma vez; o laço só escreve neles. Cores só mudam em `pintar`, que roda ao trocar a paleta, não por quadro.
+Por quê: os objetos são criados uma vez; o laço só escreve neles. As cores da paleta só se leem em `pintar`, que roda ao trocar a paleta; no laço, a cor só é copiada para um objeto que já existe.
 
 ## 9. Câmera que copia
 

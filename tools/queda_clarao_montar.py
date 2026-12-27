@@ -1,4 +1,4 @@
-# Queda (B7), F2c: monta o quadro do clarão de 0,80 (docs/queda/Plano da
+# Queda (B7), F2c: monta o quadro do clarão de 0,80 (docs/portfolio/queda/Plano da
 # queda.md, "F2c · O quadro do clarão"): uma imagem só, parada, sem código no
 # site.
 #
@@ -334,7 +334,7 @@ def comparar():
 
 
 def conferir(caminho, nome):
-    """As contas de uma imagem de clarão (docs/queda/Plano da queda.md,
+    """As contas de uma imagem de clarão (docs/portfolio/queda/Plano da queda.md,
     "Orçamentos e testes"): quanto do quadro é escuro e quanto é claro, o
     branco e o preto médios e a cor fora dele. Imprime e devolve a imagem."""
     im = Image.open(caminho).convert('RGB')

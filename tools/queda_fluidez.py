@@ -1,6 +1,6 @@
 # Queda (B7), F2b: a mesa de fluidez, o portão que todo movimento novo passa
 # antes de chegar ao Braga (docs/animation/receita-da-fluidez.md, "A mesa de
-# fluidez"; docs/queda/Plano da queda.md, "F2b · Protótipo da massa"). Mede a
+# fluidez"; docs/portfolio/queda/Plano da queda.md, "F2b · Protótipo da massa"). Mede a
 # velocidade de cada parte ao longo do tempo e reprova:
 #   1. duas partes do mesmo grupo que começam ou param na mesma chave;
 #   2. um trecho com o pico de velocidade fora da faixa de 35% a 65%, ou que

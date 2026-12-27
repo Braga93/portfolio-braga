@@ -1,0 +1,16 @@
+---
+// As imagens de uma cena, no site simples do celular (data/simples.js): uma por cima da outra, e a da vez acende
+// (scripts/simples.js). No computador elas não aparecem nem são baixadas (display: none, com loading="lazy").
+const { imagens, juntos = false } = Astro.props;
+---
+
+<div class="quadros" data-juntos={juntos ? '' : undefined} aria-hidden="true">
+  {
+    imagens.map(({ emPe, deitado }) => (
+      <picture data-veio={juntos ? '' : undefined}>
+        <source media="(min-aspect-ratio: 1 / 1)" srcset={deitado} width="1280" height="720" />
+        <img src={emPe} alt="" width="828" height="1740" loading="lazy" decoding="async" />
+      </picture>
+    ))
+  }
+</div>

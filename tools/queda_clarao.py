@@ -1,4 +1,4 @@
-# Queda (B7), F2c: as silhuetas do quadro do clarão (docs/queda/Plano da
+# Queda (B7), F2c: as silhuetas do quadro do clarão (docs/portfolio/queda/Plano da
 # queda.md, "F2c · O quadro do clarão"). Renderiza no Blender o clone de
 # clone-agente-rig.blend com um braço estendido e a mão aberta, só a forma
 # (o canal A), bem de perto: no quadro as mãos entram grandes, por um lado da

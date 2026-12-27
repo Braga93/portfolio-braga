@@ -1,7 +1,7 @@
 // Copia os decodificadores que vêm com o three.js para public/decodificadores/,
-// de onde o worker de render os baixa: Draco (geometria comprimida dos glTF) e
-// Basis (texturas KTX2). O decodificador do Meshopt é um módulo e entra no
-// código, sem arquivo à parte.
+// de onde o worker de render os baixa: Basis (texturas KTX2). O decodificador do
+// Meshopt é um módulo e entra no código, sem arquivo à parte. (O de Draco saiu em
+// 2026-12-15: nenhum modelo do site usa.)
 //
 // Roda sozinho no começo de "astro dev" e "astro build" (astro.config.mjs).
 // A pasta de destino fica fora do git: sai sempre da versão do three.js
@@ -16,7 +16,6 @@ const libs = join(raiz, 'node_modules', 'three', 'examples', 'jsm', 'libs');
 const destino = join(raiz, 'public', 'decodificadores');
 
 const ARQUIVOS = {
-  draco: ['draco_decoder.wasm', 'draco_wasm_wrapper.js', 'draco_decoder.js'],
   basis: ['basis_transcoder.wasm', 'basis_transcoder.js'],
 };
 

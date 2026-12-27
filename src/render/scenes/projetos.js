@@ -46,7 +46,8 @@ import {
   cameraPosition,
 } from 'three/tsl';
 import { suave } from './trilho.js';
-import { MARGEM, buscarNaTela, ehCelular } from '../pos/lente.js';
+import { MARGEM, TELA, buscarNaTela } from '../pos/lente.js';
+import { APARELHO, soltarDepoisDeSubir } from '../aparelho.js';
 import { PROJETOS } from '../../data/projetos.js';
 import { ABERTURA_CORREDOR, SAIDA_HERO } from '../../data/secoes.js';
 
@@ -144,7 +145,8 @@ function texturaDoTerminal(colunas) {
   const linhas = Math.max(...colunas.map((c) => c.length));
   const tela = new OffscreenCanvas(colunas.length * coluna, linhas * linha);
   const g = tela.getContext('2d');
-  g.font = `${fonte}px monospace`;
+  // (No iPhone, a "monospace" é a Courier, fina demais: as linhas quase sumiam. A Menlo tem o traço da que se vê no Windows.)
+  g.font = `${fonte}px ${APARELHO.leve ? 'Menlo, ' : ''}monospace`;
   g.fillStyle = '#ffffff';
   g.textBaseline = 'middle';
   colunas.forEach((c, i) => c.forEach((texto, k) => g.fillText(texto, i * coluna + margem, (k + 0.5) * linha)));
@@ -166,6 +168,7 @@ function imagemDoProjeto(bitmap) {
   textura.flipY = false;
   textura.anisotropy = 8;
   textura.needsUpdate = true;
+  soltarDepoisDeSubir(textura);
   return (ponto) => texture(textura, vec2(ponto.x, float(1).sub(ponto.y))).rgb;
 }
 
@@ -212,7 +215,7 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
   let celular = false;
   // A câmera fica parada; quem se move é a espiral.
   function posicionar(cam) {
-    celular = typeof window !== 'undefined' && ehCelular(window.innerWidth, window.innerHeight);
+    celular = TELA.celular;
     cam.position.set(0, 0, celular ? CAMERA.zCelular : CAMERA.z);
     cam.rotation.set(0, 0, 0);
     if (cam.fov !== CAMERA.fov) {
@@ -297,6 +300,7 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
   let abertura = 0; // da sala, de 0 a 1
   let aberturaHero = 1; // a mostrada (amortecida ao fechar)
   let aberturaCorredor = 0; // a mostrada (amortecida)
+  let voltou = true; // a cena não estava na tela no quadro de antes: as aberturas nascem no lugar
   let projetoDaSala = -1;
   let segundosAntes = null;
   let mostraHero = false;
@@ -437,6 +441,15 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     const amortece = (taxa) => (estado.reduzirMovimento ? 1 : 1 - Math.exp(-taxa * dt));
     aberturaHero = heroAberto >= aberturaHero ? heroAberto : misturar(aberturaHero, heroAberto, amortece(SAIDA_HERO.amortecer));
     aberturaCorredor = misturar(aberturaCorredor, corredorAberto, amortece(ABERTURA_CORREDOR.amortecer));
+    // Quem volta à cena a encontra como a rolagem pede: com o valor de antes, o corredor aberto virava uma faixa no meio do
+    // branco e crescia de novo. (Vindo do hero, ele estava aberto na tela, e fecha amortecido, como sempre.) E no fim da
+    // passagem o painel já cobre a tela, por mais depressa que se role.
+    if (voltou) {
+      if (transicao.entrada === undefined) aberturaHero = heroAberto;
+      aberturaCorredor = corredorAberto;
+      voltou = false;
+    }
+    if (transicao.saida !== undefined) aberturaCorredor = Math.max(aberturaCorredor, corredorAberto * trecho(transicao.saida, 0.3, 0.92));
     lente.retrato = heroAberto;
     lente.aberto = Math.min(1, heroAberto + corredorAberto);
 
@@ -455,7 +468,17 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
       // Aberto, o painel fica na distância que cobre, PORTAL.sobra maior.
       const tg = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
       const k = (0.5 * PORTAL.sobra) / (distanciaQueCobre(camera) * tg);
-      escalaCorredor.value.set((k * PAINEL.largura) / camera.aspect, (k * PAINEL.altura) / MARGEM.y);
+      const escalaImagem = escalaCorredor.value.set((k * PAINEL.largura) / camera.aspect, (k * PAINEL.altura) / MARGEM.y);
+      // Com a tela em pé, a imagem da cena é bem mais estreita que o painel, e os lados dele
+      // esticavam a última coluna em listras. Fechado, ela cobre o painel; conforme ele cresce
+      // na tela, ela vai ao tamanho de sempre, e o que falta fica fora da tela.
+      const falta = Math.max(escalaImagem.x, escalaImagem.y);
+      if (falta > 1.02) {
+        janelaCorredor.updateWorldMatrix(true, false);
+        ponto.setFromMatrixPosition(janelaCorredor.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        const naTela = distanciaQueCobre(camera) / Math.max(-ponto.z, 1e-3);
+        escalaImagem.multiplyScalar(Math.min(Math.max(naTela ** 1.15, 1 / falta), 1));
+      }
     }
 
     // A sala do projeto aberto (estado.projetoAberto, da página) abre ou
@@ -464,7 +487,8 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     if (pedido >= 0 && abertura === 0) projetoDaSala = pedido;
     const duracao = estado.reduzirMovimento ? DURACAO_PORTAL_REDUZIDO : DURACAO_PORTAL;
     const alvo = pedido >= 0 && pedido === projetoDaSala ? 1 : 0;
-    abertura = alvo > abertura ? Math.min(abertura + dt / duracao, 1) : Math.max(abertura - dt / duracao, 0);
+    // (Até o alvo, e não até 0 ou 1: aberta, ela perdia um passo num quadro e o ganhava no outro, e a imagem tremia.)
+    abertura = alvo > abertura ? Math.min(abertura + dt / duracao, alvo) : Math.max(abertura - dt / duracao, alvo);
     const sala = suave(abertura);
     paineis.forEach((painel, k) => {
       const aqui = k === projetoDaSala ? sala : 0;
@@ -506,10 +530,12 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
   // Clique na tela (x e y de -1 a 1, y para cima, como estado.ponteiro): devolve
   // o projeto, se o clique caiu no painel de frente e parado; senão, -1. O
   // ponto da tela é levado ao painel como a lente faz.
+  // Num aparelho leve vale o painel mais perto do meio, parado onde estiver: lá a página não se encaixa em cada um, e
+  // quem o leva ao meio antes de abrir a sala é ela (scripts/sala.js).
   function clicar(x, y) {
-    if (pose.transicao || abertura > 0) return -1;
+    if ((pose.transicao && !APARELHO.leve) || abertura > 0) return -1;
     const k = Math.round(pose.giro) - 1;
-    if (k < 0 || k >= QUANTIDADE_PROJETOS || Math.abs(pose.giro - (k + 1)) > 0.12) return -1;
+    if (k < 0 || k >= QUANTIDADE_PROJETOS || Math.abs(pose.giro - (k + 1)) > (APARELHO.leve ? 0.5 : 0.12)) return -1;
     return pontoNoPainel(paineis[k].tela, x, -y) ? k : -1;
   }
 
@@ -520,10 +546,23 @@ export function criarProjetos({ anterior, seguinte, recursos = {} } = {}) {
     atualizar,
     pintar,
     clicar,
+    // A sala que ficou aberta (o nome no topo leva a página embora por trás do preto) não se fecha na próxima visita.
+    saiuDaTela() {
+      abertura = 0;
+      projetoDaSala = -1;
+      voltou = true;
+    },
     lente,
+    // A lente da passagem vinda do hero (t, de 0 a 1), antes de a cena se preparar.
+    lenteDaEntrada(t) {
+      lente.retrato = lente.aberto = 1 - trecho(t, 0, SAIDA_HERO.fechar);
+      return lente;
+    },
     apontarHero,
     // O gerenciador desenha a cena vizinha numa textura só quando o painel dela aparece.
     precisaAnterior: () => mostraHero,
     precisaSeguinte: () => mostraCorredor,
+    // O pedaço da imagem do corredor que o painel mostra: do meio dela, "x" e "y" para cada lado (0,5 é inteira).
+    janelaDaSeguinte: () => escalaCorredor.value,
   };
 }

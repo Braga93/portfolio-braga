@@ -1,23 +1,36 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import 'lenis/dist/lenis.css';
-// Fontes: Doto (licença OFL) nos textos, nos pesos do original (400, 500, 700
-// e 800). Os títulos e o nome usam a OffBit, declarada no global.css (decisão
-// do Braga, 2026-12-06).
-import '@fontsource/doto/400.css';
-import '@fontsource/doto/500.css';
-import '@fontsource/doto/700.css';
-import '@fontsource/doto/800.css';
+// Fontes: Doto (licença OFL) nos textos, só no peso 900, o que se lê bem (global.css,
+// 2026-12-15). Os títulos e o nome usam a OffBit, declarada no global.css (decisão do
+// Braga, 2026-12-06).
+import '@fontsource/doto/900.css';
 import '../styles/global.css';
+import '../styles/simples.css';
+import offbit from '../fontes/OffBit-DotBold.woff?url';
 import Menu from '../components/Menu.astro';
 import Cabecalho from '../components/Cabecalho.astro';
+import Contato from '../components/Contato.astro';
 
-// pagina: "inicio", "projeto" ou "creditos" (o menu marca o item dela).
+// pagina: "inicio" ou "projeto" (o menu marca o item dela).
 //
 // A troca de página não recarrega (ClientRouter): só o <main> muda. O canvas
 // fica (transition:persist), e com ele o worker e o render, sem reiniciar.
 // Preloader, menu, aviso e painel ?debug também ficam como estão.
 const { titulo = 'Portfólio Braga', pagina = 'inicio' } = Astro.props;
+
+// O <script is:inline> do <head>: sem script, o site vira uma página de texto
+// (global.css, html:not([data-script])); antes, a tela preta com "Loading" ficava para
+// sempre. Ele marca que há script; se o da página não pegar (scripts/render-bridge.js para
+// este relógio ao começar), por erro ao baixar ou por passar de 20 s, a marca sai.
+// Ele também diz se o aparelho é de toque: lá o site é o simples, sem a cena 3D (data/simples.js), e a marca vai antes de
+// a página se desenhar. ?simples testa isso num computador; ?simples=0 (ou ?leve) mostra no celular a versão com o 3D.
+//
+// medir() põe em pixels as duas alturas do site simples, que não mudam quando a barra do navegador some ou volta (no Chrome
+// do iPhone até lvh muda, e a página pulava no meio do gesto). --tela é a do aparelho: a imagem passa um pouco do pé da
+// tela, e nunca falta. --vista é a menor que já se viu, a que tem a barra: os textos ficam dentro dela (o Chrome do iPhone
+// abre a página antes de a mostrar, numa tela maior). Mais de 200 px de diferença não é barra: é a tela dividida. Fica
+// aqui para a página já nascer com a altura certa; senão, ao recarregar, a rolagem voltava antes dela, a outro ponto.
 ---
 
 <!doctype html>
@@ -27,6 +40,46 @@ const { titulo = 'Portfólio Braga', pagina = 'inicio' } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#010703" />
     <title>{titulo}</title>
+    {/* A fonte dos títulos só era pedida depois do CSS, e disputava a rede com a cena: os títulos trocavam de letra. */}
+    <link rel="preload" href={offbit} as="font" type="font/woff" crossorigin />
+    <script is:inline>
+      if (!window.__espera) {
+        const raiz = document.documentElement;
+        const soltar = () => ['data-script', 'data-simples'].forEach((marca) => raiz.removeAttribute(marca));
+        raiz.setAttribute('data-script', '');
+        const pedido = new URLSearchParams(location.search);
+        // (Há celular com caneta que se apresenta como quem tem mouse. Um notebook com tela de toque fica com o 3D.)
+        const toque =
+          matchMedia('(pointer: coarse)').matches ||
+          (navigator.maxTouchPoints > 1 && /Android|iPhone|iPad/.test(navigator.userAgent));
+        const simples = pedido.has('simples') ? pedido.get('simples') !== '0' : toque && !pedido.has('leve');
+        let largura = 0;
+        let vista = 0;
+        const medir = () => {
+          const soBarra = toque && innerWidth === largura && Math.abs(innerHeight - vista) <= 200;
+          vista = soBarra ? Math.min(vista, innerHeight) : innerHeight;
+          largura = innerWidth;
+          raiz.style.setProperty('--vista', `${vista}px`);
+          if (soBarra) return false;
+          const lados = [screen.width, screen.height].sort((a, b) => a - b);
+          const aparelho = lados[innerWidth > lados[0] * 1.1 ? 0 : 1]; // (deitado, a janela passa do lado curto)
+          const inteira = toque && aparelho - innerHeight <= 200;
+          raiz.style.setProperty('--tela', `${inteira ? Math.max(aparelho, innerHeight) : innerHeight}px`);
+          return true;
+        };
+        if (simples) {
+          raiz.setAttribute('data-simples', '');
+          medir();
+        }
+        window.__espera = {
+          simples,
+          medir,
+          relogio: setTimeout(soltar, 20000),
+          falhou: ({ target }) => target instanceof HTMLScriptElement && soltar(),
+        };
+        window.addEventListener('error', window.__espera.falhou, true);
+      }
+    </script>
     <ClientRouter />
   </head>
   <body>
@@ -45,6 +98,7 @@ const { titulo = 'Portfólio Braga', pagina = 'inicio' } = Astro.props;
     </div>
     <Cabecalho />
     <Menu />
+    <Contato />
     <main id="conteudo" data-pagina={pagina}>
       <slot />
     </main>
@@ -52,8 +106,12 @@ const { titulo = 'Portfólio Braga', pagina = 'inicio' } = Astro.props;
     <div id="depuracao" transition:persist="depuracao"></div>
     <script>
       import { iniciarRender } from '../scripts/render-bridge.js';
+      import { iniciarSimples } from '../scripts/simples.js';
+      import { iniciarContato } from '../scripts/contato.js';
 
-      iniciarRender();
+      iniciarContato();
+      if (window.__espera.simples) iniciarSimples();
+      else iniciarRender();
     </script>
   </body>
 </html>

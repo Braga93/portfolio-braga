@@ -1,4 +1,4 @@
-// O Erro: o que o Devorador come da imagem (docs/queda/Perseguidores.md, a
+// O Erro: o que o Devorador come da imagem (docs/portfolio/queda/Perseguidores.md, a
 // segunda rodada). A regra: só a fera come. Nada some nem se mexe sem ela, e o
 // que foi comido é preto limpo, para ela se ler inteira.
 //

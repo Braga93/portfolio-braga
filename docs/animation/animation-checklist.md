@@ -4,7 +4,7 @@ Use antes de começar, enquanto implementa e antes de mostrar. Responder por esc
 
 ## Antes de começar
 
-- [ ] Li arquivo de regras, `principles.md`, `organic-motion.md`, `dramatic-timing.md` e `rigging-conventions.md`.
+- [ ] Li arquivo de regras e o guia desta pasta que serve ao pedido (a lista está no arquivo de regras, "Como responder a um pedido de animação").
 - [ ] Localizei a implementação atual (cena, arquivo, função) e o que já existe que faz parte do pedido.
 - [ ] Confirmei os nomes reais dos objetos, malhas, ossos e clipes (diagnóstico com `?debug` no console do worker, ou `bpy` no Blender). Nada inventado.
 - [ ] Decidi onde o movimento mora: Blender (gesto com poses) ou site (lei: amortecer, cair, reagir).

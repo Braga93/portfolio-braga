@@ -3,7 +3,7 @@
 # A silhueta) e a mesma câmera das poses (tools/queda_poses.py). Nesta etapa,
 # só o nado. Quem monta o atlas é tools/queda_atlas.py.
 #
-# O nado (docs/queda/Fichas das sequências.md, "clone · nado"): 24 quadros a
+# O nado (docs/portfolio/queda/Fichas das sequências.md, "clone · nado"): 24 quadros a
 # 15 qps, em loop. O braço direito trabalha do 0 ao 11 e o esquerdo repete em
 # espelho do 12 ao 23; o braço que descansa fica parado, com o punho junto ao
 # peito (é onde a puxada termina e onde a subida começa). Por braço:

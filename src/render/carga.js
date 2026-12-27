@@ -3,7 +3,7 @@
 // Cada arquivo é baixado aqui mesmo, em pedaços, para o progresso contar os
 // bytes que chegaram de verdade (a barra do preloader anda com a rede, não com
 // a quantidade de arquivos). Os bytes prontos vão para os leitores do three.js:
-// - glTF (.glb), com geometria comprimida por Draco ou por Meshopt;
+// - glTF (.glb), com geometria comprimida por Meshopt;
 // - KTX2, texturas comprimidas (Basis) ou não;
 // - imagens comuns (WebP, PNG), que viram ImageBitmap sem mexer nas cores nem
 //   no alfa (o retrato do hero lê os pixels de cada quadro);
@@ -11,18 +11,18 @@
 //   meio float, como no original (a sonda de luz do corredor; os pixels ficam
 //   em texture.image.data);
 // - JSON.
-// Os decodificadores de Draco e Basis vêm de public/decodificadores/
-// (tools/copiar-decodificadores.mjs); o de Meshopt é um módulo.
+// O decodificador de Basis vem de public/decodificadores/
+// (tools/copiar-decodificadores.mjs); o de Meshopt é um módulo. (O de Draco saiu em
+// 2026-12-15: nenhum modelo do site usa, e eram 345 KB a baixar.)
 //
 // Opções de teste (vindas da URL, com ?debug): "lento" limita a velocidade a
 // tantos KB/s, para ver a barra andar; "semCache" pede tudo de novo à rede.
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { DataTexture } from 'three/webgpu';
+import { DataTexture, ImageBitmapLoader } from 'three/webgpu';
 import { noSite } from '../data/base.js';
 
 const DECODIFICADORES = noSite('/decodificadores/');
@@ -32,22 +32,32 @@ const DECODIFICADORES = noSite('/decodificadores/');
 // pegam do cache do navegador. (O de Basis é usado pelas texturas KTX2
 // comprimidas: as de verdade e as de dentro do glTF do corredor do original.)
 const DECODIFICADORES_POR_TIPO = {
-  gltf: ['draco/draco_wasm_wrapper.js', 'draco/draco_decoder.wasm', 'basis/basis_transcoder.js', 'basis/basis_transcoder.wasm'],
+  gltf: ['basis/basis_transcoder.js', 'basis/basis_transcoder.wasm'],
   ktx2: ['basis/basis_transcoder.js', 'basis/basis_transcoder.wasm'],
 };
 
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 function criarLeitores(renderer) {
-  const draco = new DRACOLoader().setDecoderPath(`${DECODIFICADORES}draco/`);
   const ktx2 = new KTX2Loader().setTranscoderPath(`${DECODIFICADORES}basis/`).detectSupport(renderer);
-  const gltf = new GLTFLoader().setDRACOLoader(draco).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  // No Chrome, no Firefox e no Edge do iPhone o three se engana de navegador (procura "Version/", que só o Safari escreve) e
+  // lê as imagens de dentro do glTF com <img>, que não existe num worker: os prédios da queda ficavam lisos e sem janelas.
+  const imagensNoWorker = (leitor) => {
+    if (!leitor.textureLoader.isImageBitmapLoader) leitor.textureLoader = new ImageBitmapLoader(leitor.options.manager);
+    return { name: 'imagens-no-worker' };
+  };
+  const gltf = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).register(imagensNoWorker);
   const hdr = new HDRLoader();
   return {
     gltf: (bytes, url) => gltf.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1)),
     ktx2: (bytes) => new Promise((ok, erro) => ktx2.parse(bytes, ok, erro)),
-    imagem: (bytes) =>
-      createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
+    // largura: a imagem já nasce menor, na mesma proporção (recursos.js, num aparelho leve).
+    imagem: (bytes, url, { largura }) =>
+      createImageBitmap(new Blob([bytes]), {
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+        ...(largura && { resizeWidth: largura, resizeQuality: 'high' }),
+      }),
     json: (bytes) => JSON.parse(new TextDecoder().decode(bytes)),
     hdr: (bytes) => {
       const { data, width, height, type, colorSpace, flipY, minFilter, magFilter, generateMipmaps } = hdr.parse(bytes);
@@ -57,7 +67,6 @@ function criarLeitores(renderer) {
       return textura;
     },
     liberar() {
-      draco.dispose();
       ktx2.dispose();
     },
   };
@@ -97,7 +106,7 @@ async function baixar(url, { aoReceber, lento, semCache }) {
   return bytes.buffer;
 }
 
-// lista: [{ nome, url, tipo: 'gltf' | 'ktx2' | 'imagem' | 'hdr' | 'json' }]
+// lista: [{ nome, url, tipo: 'gltf' | 'ktx2' | 'imagem' | 'hdr' | 'json', largura (só imagem) }]
 // aoProgredir(fração de 0 a 1, dos bytes de todos os arquivos)
 // Devolve { [nome]: resultado }. Um arquivo que falha vira null e um aviso:
 // a cena usa a forma provisória no lugar, em vez de o site não abrir.
@@ -121,7 +130,8 @@ export async function carregarRecursos(arquivos, { renderer, aoProgredir = () =>
   aoProgredir(0);
 
   const resultados = await Promise.all(
-    lista.map(async ({ nome, url, tipo }, i) => {
+    lista.map(async (recurso, i) => {
+      const { nome, url, tipo } = recurso;
       try {
         const bytes = await baixar(url, {
           lento,
@@ -132,7 +142,7 @@ export async function carregarRecursos(arquivos, { renderer, aoProgredir = () =>
             avisar();
           },
         });
-        return [nome, tipo === 'bruto' ? null : await leitores[tipo](bytes, url)];
+        return [nome, tipo === 'bruto' ? null : await leitores[tipo](bytes, url, recurso)];
       } catch (erro) {
         console.warn(`[carga] ${nome} (${url}) não carregou: ${erro?.message ?? erro}`);
         return [nome, null];

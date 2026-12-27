@@ -23,7 +23,7 @@
 //   segura as luzes que passam do branco e escurece os cantos (vinheta). Os
 //   números vêm da seção na tela e se misturam durante as transições;
 // - "clarao" (só enquanto dura um clarão marcado da queda; scenes/queda.js e
-//   docs/queda/Plano da queda.md): a imagem em dois tons. O escuro vira a
+//   docs/portfolio/queda/Plano da queda.md): a imagem em dois tons. O escuro vira a
 //   sombra da paleta e o claro vira o pico; a luz verde do escolhido fica como
 //   está e é a única cor. Vem antes da TV, que põe por cima o tremor das
 //   linhas, o granulado e o nível de preto. As duas cores entram corrigidas
@@ -48,6 +48,11 @@
 //   - no tubo: o brilho, a barra de zumbido, a cintilação e a vinheta.
 //   As contas são feitas em gama. Com reduzir movimento, tudo parado;
 // - "rastro": mostra o rastro do mouse (rastro.js) como uma mancha verde.
+//
+// Num aparelho leve (render/aparelho.js) a fila é a mesma, com menos passadas de tela cheia, que são o que mais pesa na
+// placa de um celular: o brilho, o recorte e a cor saem numa só (e a lente junto, quando nada fica entre ela e a cor),
+// já em gama e em 8 bits, e a TV lê cinco pontos em vez de onze: na largura de um celular os onze caem em cima dos
+// mesmos três pixels.
 
 import * as THREE from 'three/webgpu';
 import {
@@ -74,11 +79,13 @@ import {
   luminance,
   abs,
   Loop,
+  sRGBTransferOETF,
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { criarLente } from './lente.js';
+import { criarLente, lerPelaLente } from './lente.js';
 import { ajustarErro, corDoErro } from './erro.js';
 import { criarQuadro } from '../transicoes/comum.js';
+import { APARELHO } from '../aparelho.js';
 
 // Os raios (o passo "raios"): quantas amostras no caminho até a luz, o quanto
 // cada uma pesa a menos que a anterior (o raio esmaece longe da fonte), o que
@@ -109,7 +116,8 @@ const passaDoBranco = Fn(({ input, threshold, smoothWidth }) => {
 //   "quadros" por segundo.
 // - amostras: na largura da fita; larga: amostras da fita por amostra do
 //   borrão largo.
-// - nitidez: o quanto a luma soma a diferença para o borrão largo.
+// - nitidez: o quanto a luma soma a diferença para o borrão largo. É a do site; uma cena pode pedir a
+//   dela (as pílulas: gerenciador.js, "nitidez").
 // - cor: ganho (saturação), atraso para a direita e espaço entre amostras.
 // - tremor: de cada linha (sorteio) e da onda que passa por elas.
 // - tracking: o centro anda sin(2π·fase + fase0)·amplitude + 0,5, com tremido;
@@ -275,6 +283,9 @@ export function lerGrade(grade) {
 export function criarCadeia(imagemDaCena, rastro) {
   const lente = criarLente(imagemDaCena);
   const alvos = [criarAlvoPos(), criarAlvoPos()];
+  const { leve } = APARELHO;
+  // (leve) A imagem depois da cor: em gama, 8 bits bastam, e são metade da memória que a placa lê e escreve.
+  const alvoGama = leve ? new THREE.RenderTarget(1, 1, { depthBuffer: false }) : null;
 
   const u = {
     exposicao: uniform(1),
@@ -285,6 +296,7 @@ export function criarCadeia(imagemDaCena, rastro) {
     forcaLuzes: uniform(0),
     vinheta: uniform(0),
     brilho: uniform(0),
+    recorte: uniform(0), // (leve) 1 com silhuetas à vista
   };
 
   // A luz da cena na tela (ajustarLuz): a força (0 apaga o passo) e onde ela
@@ -363,6 +375,9 @@ export function criarCadeia(imagemDaCena, rastro) {
     quadroEspalhar.render(renderer);
   };
 
+  // (leve) O recorte das silhuetas, na mesma passada da cor.
+  const recortar = (entrada, rgb) => rgb.mul(mix(float(1), entrada.a.saturate(), u.recorte));
+
   const brilho = criarPasso(
     'brilho',
     (entrada) => {
@@ -371,10 +386,11 @@ export function criarCadeia(imagemDaCena, rastro) {
       halo.smoothWidth.value = 0.5;
       // Meia resolução basta para um halo e pesa um quarto.
       halo.setResolutionScale(0.5);
+      if (leve) return corrigir(recortar(entrada, entrada.rgb.add(halo.rgb)));
       return vec4(entrada.rgb.add(halo.rgb), entrada.a);
     },
     true,
-    true,
+    !leve,
   );
 
   // O recorte das silhuetas da queda (ajustarRecorte). Na cena, as silhuetas
@@ -385,10 +401,8 @@ export function criarCadeia(imagemDaCena, rastro) {
   // tons do clarão, que precisam do preto.
   const recorte = criarPasso('silhuetas', (entrada) => entrada.rgb.mul(entrada.a.saturate()));
 
-  const cor = criarPasso(
-    'cor',
-    (entrada) => {
-      const c0 = entrada.rgb.mul(u.exposicao);
+  function corrigir(rgb) {
+      const c0 = rgb.mul(u.exposicao);
       const lum = luminance(c0);
       const c1 = mix(vec3(lum), c0, u.saturacao);
       // 0 nas sombras, 1 nas luzes.
@@ -410,10 +424,16 @@ export function criarCadeia(imagemDaCena, rastro) {
       const c3 = mix(c2.mul(novoPico.div(pico)), vec3(novoPico), smoothstep(2.5, 8, pico).mul(0.5));
       // Vinheta: 0 no centro, 1 nos cantos.
       const distancia = length(uv().sub(0.5)).mul(Math.SQRT2);
-      return c3.mul(float(1).sub(u.vinheta.mul(smoothstep(0.35, 1, distancia))));
-    },
-    true,
-  );
+      const c4 = c3.mul(float(1).sub(u.vinheta.mul(smoothstep(0.35, 1, distancia))));
+      return leve ? pow(max(c4, vec3(0)), vec3(1 / 2.2)) : c4;
+  }
+  const cor = criarPasso('cor', (entrada) => corrigir(leve ? recortar(entrada, entrada.rgb) : entrada.rgb), true);
+  // (leve) A lente e a cor numa passada só, quando não há brilho, raios nem erro entre elas.
+  let quadroDireto = null;
+  if (leve) {
+    const daCena = lerPelaLente(imagemDaCena).toVar();
+    quadroDireto = criarQuadro(corrigir(recortar(daCena, daCena.rgb)));
+  }
 
   const alturaPx = uniform(1);
   const larguraPx = uniform(1);
@@ -422,7 +442,11 @@ export function criarCadeia(imagemDaCena, rastro) {
     quadro: uniform(0), // o quadro da fita (muda FITA.quadros vezes por segundo)
     movimento: uniform(1), // 0 com reduzir movimento: sem tremor nem faixa
     estatica: uniform(1), // o granulado e o ruído de cor (2 no meio da troca)
+    nitidez: uniform(FITA.nitidez),
+    faixa: uniform(1),
+    falhas: uniform(1), // os riscos claros (0 tira)
     vinheta: uniform(TUBO.vinheta.forca), // a força da vinheta (some no carrossel)
+    naTela: uniform(0), // num aparelho leve, 1 quando ela desenha na tela: já em sRGB (app.js)
   };
   let vinhetaMostrada = TUBO.vinheta.forca;
 
@@ -441,17 +465,19 @@ export function criarCadeia(imagemDaCena, rastro) {
   // (0 a 1).
   let brilhoDaGrade = 0;
   let semBrilho = 0;
+  let semHalo = false;
   const aplicarBrilho = () => {
     u.brilho.value = brilhoDaGrade * (1 - semBrilho);
-    brilho.suspenso = semBrilho >= 1;
+    brilho.suspenso = semBrilho >= 1 || semHalo;
   };
   const doisTons = criarPasso('clarao', (entrada) => {
-    const c = entrada.rgb;
+    const c = leve ? pow(entrada.rgb, vec3(2.2)) : entrada.rgb;
     const tom = smoothstep(CLARAO.limiares[0], CLARAO.limiares[1], luminance(c));
     const dois = mix(clarao.sombra, clarao.pico, tom);
     // A luz do escolhido: onde o verde domina, a imagem fica como está.
     const dele = c.g.sub(max(c.r, c.b).mul(CLARAO.verde.vezes)).mul(CLARAO.verde.ganho).clamp(0, 1);
-    return mix(c, mix(dois, c, dele), clarao.forca);
+    const pronto = mix(c, mix(dois, c, dele), clarao.forca);
+    return leve ? pow(max(pronto, vec3(0)), vec3(1 / 2.2)) : pronto;
   });
 
   const filtroTV = criarPasso(
@@ -467,7 +493,7 @@ export function criarCadeia(imagemDaCena, rastro) {
         .mul(T.amplitude)
         .add(0.5)
         .add(hash(q.add(0.37)).sub(0.5).mul(T.tremido * 2));
-      const faixa = float(1).sub(smoothstep(0, T.largura, abs(y.sub(centro)))).mul(tv.movimento);
+      const faixa = float(1).sub(smoothstep(0, T.largura, abs(y.sub(centro)))).mul(tv.movimento).mul(tv.faixa);
       const forcaFaixa = faixa.mul(T.forca);
       // Cada linha treme; na faixa, é empurrada.
       const desvio = hash(linha.add(q.mul(1013)))
@@ -480,21 +506,23 @@ export function criarCadeia(imagemDaCena, rastro) {
       const passo = 1 / FITA.amostras;
       const x = floor(uv().x.add(desvio).mul(FITA.amostras)).add(0.5).mul(passo);
       const yiq = (dx) => {
-        const c = pow(max(amostrar(vec2(x.add(dx), y)).rgb, vec3(0)), vec3(1 / 2.2));
+        const lida = amostrar(vec2(x.add(dx), y)).rgb;
+        const c = leve ? lida : pow(max(lida, vec3(0)), vec3(1 / 2.2));
         return vec3(...PARA_YIQ.map(([r, g, b]) => c.r.mul(r).add(c.g.mul(g)).add(c.b.mul(b))));
       };
       const largo = passo * FITA.larga;
       // Luma estreita e larga; na faixa, a estreita vira a larga.
-      const yEstreita = yiq(-passo).x.mul(0.25).add(yiq(0).x.mul(0.5)).add(yiq(passo).x.mul(0.25));
-      const amostrasLargas = [-1.5, -0.5, 0.5, 1.5].map((k) => yiq(k * largo));
-      const yLarga = amostrasLargas.reduce((soma, a) => soma.add(a.x), float(0)).mul(0.25);
+      const espalha = leve ? [-1, 1] : [-1.5, -0.5, 0.5, 1.5];
+      const yEstreita = leve ? yiq(0).x : yiq(-passo).x.mul(0.25).add(yiq(0).x.mul(0.5)).add(yiq(passo).x.mul(0.25));
+      const amostrasLargas = espalha.map((k) => yiq(k * largo));
+      const yLarga = amostrasLargas.reduce((soma, a) => soma.add(a.x), float(0)).mul(1 / espalha.length);
       const yBorrada = mix(yEstreita, yLarga, faixa);
-      let luma = yBorrada.add(yBorrada.sub(yLarga).mul(FITA.nitidez));
+      let luma = yBorrada.add(yBorrada.sub(yLarga).mul(tv.nitidez));
       // A cor: borrada, atrasada para a direita e saturada.
-      const amostrasCor = [-1.5, -0.5, 0.5, 1.5].map((k) => yiq(-C.atraso + k * Math.max(C.espaco, largo)));
+      const amostrasCor = espalha.map((k) => yiq(-C.atraso + k * Math.max(C.espaco, largo)));
       let iq = amostrasCor
         .reduce((soma, a) => soma.add(a.yz), vec2(0))
-        .mul(0.25 * C.ganho)
+        .mul(C.ganho / espalha.length)
         .mul(mix(float(1), float(T.cor), faixa));
       // Granulado na luma e ruído de cor.
       const { grao, ruidoCor, falhas } = FITA;
@@ -511,7 +539,7 @@ export function criarCadeia(imagemDaCena, rastro) {
       iq = iq.add(vec2(hash(celulaCor).sub(0.5).mul(ruidoCor.forca).mul(tv.estatica), 0));
       // Falhas: riscos claros com a ponta arredondada.
       const xFalha = uv().x.mul(falhas.celulas);
-      const falha = step(hash(floor(xFalha).add(linha.mul(977)).add(q.mul(3571))), forcaFaixa.mul(T.falhas).add(falhas.taxa));
+      const falha = step(hash(floor(xFalha).add(linha.mul(977)).add(q.mul(3571))), forcaFaixa.mul(T.falhas).add(falhas.taxa).mul(tv.falhas));
       luma = luma.add(falha.mul(falhas.forca).mul(float(1).sub(fract(xFalha)).sqrt()));
       // Na faixa, um ruído claro.
       const sorteio = hash(uv().x.mul(larguraPx).floor().add(linha.mul(7.3)).add(q.mul(13)));
@@ -532,10 +560,14 @@ export function criarCadeia(imagemDaCena, rastro) {
       c = c.mul(float(1).sub(sin(y.mul(Math.PI * Z.ondas).sub(tv.fase.mul(DOIS_PI * Z.voltas))).mul(0.5).add(0.5).mul(Z.forca)));
       c = c.mul(float(1).add(hash(q.mul(1.7).add(0.11)).sub(0.5).mul(TUBO.cintila * 2).mul(tv.movimento)));
       // O nível de preto, e de volta ao linear.
-      return pow(max(c.add(FITA.preto), vec3(0)), vec3(2.2));
+      const linear = pow(max(c.add(FITA.preto), vec3(0)), vec3(2.2));
+      return APARELHO.leve ? mix(linear, sRGBTransferOETF(linear.clamp(0, 1)), tv.naTela) : linear;
     },
     true,
   );
+
+  // (leve) A cor sai em gama, à espera da TV. Com a TV desligada no painel ?debug, é este passo que volta ao linear.
+  const volta = leve ? criarPasso('volta', (entrada) => pow(max(entrada.rgb, vec3(0)), vec3(2.2))) : null;
 
   const texturaRastro = texture(rastro.textura, uv());
   const verRastro = criarPasso('rastro', (entrada) =>
@@ -546,10 +578,16 @@ export function criarCadeia(imagemDaCena, rastro) {
 
   return {
     lente,
+    nitidez: FITA.nitidez, // a do site, para quem mistura com a de uma cena
 
     // Quais passos estão ligados, para o painel ?debug.
     get estado() {
       return Object.fromEntries(passos.map((passo) => [passo.nome, passo.ligado]));
+    },
+
+    // O rastro do mouse só se desenha para o painel.
+    get verRastro() {
+      return verRastro.ligado;
     },
 
     ligar(nome, ligado) {
@@ -602,6 +640,12 @@ export function criarCadeia(imagemDaCena, rastro) {
       }
     },
 
+    // A cena na tela não tem nada acima do branco (o corredor): o brilho somaria zero, e são 13 passadas.
+    tirarHalo(sim) {
+      semHalo = sim;
+      aplicarBrilho();
+    },
+
     // A luz da cena na tela deste quadro (scenes/queda.js): { forca, x, y },
     // x e y em uv da tela (y para baixo); sem luz, null, e o passo desliga.
     ajustarLuz(acesa) {
@@ -627,19 +671,35 @@ export function criarCadeia(imagemDaCena, rastro) {
     // Desenha uma vez os passos do erro, do clarão, do recorte e dos raios, que só
     // ligam na queda: o shader deles fica pronto antes e não trava a rolagem na
     // hora. Chamar depois de redimensionar e antes do primeiro quadro.
-    aquecer(renderer) {
+    // aoProgredir(fração): a mensagem sai para a página mesmo com o worker preso no passo seguinte.
+    aquecer(renderer, aoProgredir = () => {}) {
       doisTons.textura = alvos[0].texture;
       renderer.setRenderTarget(alvos[1]);
       doisTons.quadro.render(renderer);
+      aoProgredir(0.2);
       erro.textura = alvos[0].texture;
       erro.quadro.render(renderer);
+      aoProgredir(0.4);
       recorte.textura = alvos[0].texture;
       recorte.quadro.render(renderer);
+      aoProgredir(0.5);
+      if (leve) {
+        // As três passadas da cor: conforme a cena, só uma delas se desenha, e as outras travariam a rolagem.
+        renderer.setRenderTarget(alvoGama);
+        quadroDireto.render(renderer);
+        for (const passo of [cor, brilho]) {
+          passo.textura = alvos[0].texture;
+          passo.quadro.render(renderer);
+        }
+        renderer.setRenderTarget(alvos[1]);
+        aoProgredir(0.8);
+      }
       prepararRaios(renderer, alvos[0].texture);
       renderer.setRenderTarget(alvos[1]);
       raios.textura = alvos[0].texture;
       raios.quadro.render(renderer);
       renderer.setRenderTarget(null);
+      aoProgredir(1);
     },
 
     // O tempo da fita, a cada quadro. Com reduzir movimento, tudo parado
@@ -647,15 +707,21 @@ export function criarCadeia(imagemDaCena, rastro) {
     // granulado e o ruído de cor sobem (1 normal; 2 no meio da troca para o
     // corredor, como no original). carrossel: o quanto o carrossel está à
     // vista (0 com o hero ou o corredor abertos), que apaga a vinheta; dt em
-    // segundos.
-    ajustarTV(segundos, reduzirMovimento, { estatica = 1, carrossel = 0, dt = 0 } = {}) {
-      tv.movimento.value = reduzirMovimento ? 0 : 1;
+    // segundos; nitidez: a da cena, se ela pede outra; faixa: a força da faixa de
+    // interferência (1 é a do site); falhas e vinheta: o quanto dos riscos claros e do
+    // escuro das bordas a cena quer (1 é o do site); tremor: 0 tira o das linhas e a faixa, e o
+    // granulado segue vivo.
+    ajustarTV(segundos, reduzirMovimento, { estatica = 1, carrossel = 0, dt = 0, nitidez = FITA.nitidez, faixa = 1, falhas = 1, vinheta = 1, tremor: treme = 1 } = {}) {
+      tv.nitidez.value = nitidez;
+      tv.falhas.value = falhas;
+      tv.faixa.value = faixa;
+      tv.movimento.value = reduzirMovimento ? 0 : treme;
       tv.estatica.value = estatica;
       const V = TUBO.vinheta;
       const meta = V.forca + (V.carrossel - V.forca) * carrossel;
       vinhetaMostrada = reduzirMovimento ? meta : meta + (vinhetaMostrada - meta) * Math.exp(-V.amortecer * dt);
       // No clarão em dois tons a vinheta some, para o branco chegar às bordas.
-      tv.vinheta.value = vinhetaMostrada * (1 - clarao.forca.value);
+      tv.vinheta.value = vinhetaMostrada * vinheta * (1 - clarao.forca.value);
       if (reduzirMovimento) return;
       const fase = (segundos % FITA.laco) / FITA.laco;
       tv.fase.value = fase;
@@ -665,6 +731,7 @@ export function criarCadeia(imagemDaCena, rastro) {
     // largura e altura em pixels do destino (a tela de verdade).
     redimensionar(largura, altura) {
       alvos.forEach((alvo) => alvo.setSize(largura, altura));
+      alvoGama?.setSize(largura, altura);
       luz.aspecto.value = largura / Math.max(altura, 1);
       alvosRaios.forEach((alvo) => alvo.setSize(Math.max(Math.ceil(largura / 4), 1), Math.max(Math.ceil(altura / 4), 1)));
       texelGrande.value.set(1 / Math.max(largura, 1), 1 / Math.max(altura, 1));
@@ -674,13 +741,34 @@ export function criarCadeia(imagemDaCena, rastro) {
 
     // Desenha a fila inteira em "destino" (null = a tela).
     desenhar(renderer, destino = null) {
-      const ativos = passos.filter((passo) => passo.ligado && !passo.suspenso);
+      const comHalo = brilho.ligado && !brilho.suspenso;
+      // (leve) O brilho já leva a cor, e a cor (ou ele) leva o recorte. A cor não se desliga: é ela que põe a imagem em gama.
+      const vale = (passo) => {
+        if (leve && passo === recorte) return false;
+        if (leve && passo === cor) return !comHalo;
+        return passo.ligado && !passo.suspenso;
+      };
+      const ativos = passos.filter(vale);
+      if (volta && !filtroTV.ligado) ativos.splice(ativos.at(-1) === verRastro ? -1 : ativos.length, 0, volta);
+      u.recorte.value = recorte.ligado ? 1 : 0;
       texturaRastro.value = rastro.textura;
-      renderer.setRenderTarget(ativos.length ? alvos[0] : destino);
-      lente.desenhar(renderer);
+      // (Com ela desligada no painel ?debug, quem converte é o three.)
+      const naTela = destino === null && ativos.at(-1) === filtroTV;
+      tv.naTela.value = naTela ? 1 : 0;
+      if (APARELHO.leve && destino === null) renderer.outputColorSpace = naTela ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
       let atual = alvos[0];
+      if (leve && ativos[0] === cor) {
+        ativos.shift();
+        renderer.setRenderTarget(ativos.length ? alvoGama : destino);
+        quadroDireto.render(renderer);
+        atual = alvoGama;
+      } else {
+        renderer.setRenderTarget(ativos.length ? alvos[0] : destino);
+        lente.desenhar(renderer);
+      }
       ativos.forEach((passo, k) => {
-        const saida = k === ativos.length - 1 ? destino : alvos[(k + 1) % 2];
+        const emGama = leve && (passo === cor || passo === brilho);
+        const saida = k === ativos.length - 1 ? destino : emGama ? alvoGama : alvos[(k + 1) % 2];
         passo.textura = atual.texture;
         // Os raios leem a imagem que chega a eles nos quadros pequenos.
         if (passo === raios) prepararRaios(renderer, atual.texture);

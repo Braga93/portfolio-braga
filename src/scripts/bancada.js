@@ -1,5 +1,5 @@
-// A bancada de tempo da queda (docs/queda/Plano da sessão 4.md, E2; a exceção
-// aprovada em docs/Decisões.md, 2026-12-05, e a decisão D8): o Theatre.js por
+// A bancada de tempo da queda (docs/portfolio/queda/Plano da sessão 4.md, E2; a exceção
+// aprovada em docs/portfolio/Decisões.md, 2026-12-05, e a decisão D8): o Theatre.js por
 // cima do site, para o Braga acertar com o olho as curvas do roteiro, que
 // nascem de render/queda/roteiro.js.
 //

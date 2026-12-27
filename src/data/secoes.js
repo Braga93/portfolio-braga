@@ -9,8 +9,8 @@
 // superior-direito ou cena). O título de cada bloco se embaralha ao
 // entrar na tela. Desde 2026-12-06 (pedido do Braga), o arranjo e a tipografia
 // seguem o original; as palavras são do Braga:
-// - hero (intro): como a abertura do original, o nome com "// portfólio" e o
-//   ano embaixo, à esquerda, e a frase à direita, os dois no meio da altura;
+// - hero (intro): como a abertura do original, o nome com uma linha
+//   embaixo, à esquerda, e a frase à direita, os dois no meio da altura;
 // - corredor: o bloco "sobre" do original (canto "cena"): preso à tela, a 72 px
 //   da esquerda, sobe com a rolagem e é cortado pela cortina para a cidade
 //   (scripts/textos.js), com o trilho tracejado e as duas setas ao lado.
@@ -39,9 +39,10 @@ export const SECOES = [
     altura: '100vh',
     intro: {
       nome: 'Braga',
-      rotulo: '// portfólio',
-      ano: '©2026',
-      frase: 'Desenvolvedor. Sites e experiências em 3D para a web, construídos peça por peça.',
+      // A assinatura do Braga e a frase que ele escolheu em 2026-12-24. O fim dela adapta a fala de Morpheus que vem
+      // antes da escolha das pílulas, e conversa com "Abra os olhos", no fim da queda (docs/portfolio/Conteúdo do site.md).
+      rotulo: '// condenado à perfeição',
+      frase: 'Full stack dev. Sites e design feitos só para você. Explicar não basta: veja com os próprios olhos.',
     },
   },
   // Os painéis vêm de src/data/projetos.js.
@@ -61,8 +62,9 @@ export const SECOES = [
         canto: 'cena',
         trilho: true,
         titulo: 'Sobre',
+        // Do Braga (2026-12-24), com a grafia corrigida.
         texto:
-          'Trato cada projeto como uma máquina: cada peça no lugar, cada movimento com um motivo, até tudo funcionar sozinho.',
+          'Em um mundo repleto de sites feitos por “robôs”, eu procuro me destacar. Afinal, de que adianta ser absoluto quando se pode ser superior?',
       },
     ],
   },
@@ -96,12 +98,24 @@ export const SECOES = [
           'Um mundo pós-apocalíptico, completamente dominado por máquinas. Resta apenas uma única esperança para a humanidade.',
         ate: 0.3,
       },
-      { canto: 'inferior-direito', titulo: 'E esta esperança está morta', de: 0.9 },
+      // O fim: um dos FINAIS, abaixo (o que está no site, ou o de ?fim=a, b ou c).
+      { canto: 'registro', fim: 'b', titulo: 'Nenhum sinal de vida.', de: 0.93 },
+      { canto: 'olhos', fim: 'c', titulo: 'Abra os olhos', de: 0.935 },
     ],
   },
 ];
 
-// As pílulas estão fora do site (decisão de 2026-12-02, docs/Decisões.md).
+// O fim da queda, em teste (2026-12-15). O Braga tirou a frase "E esta esperança está
+// morta", montada com as letras que o Devorador comia do topo: "ficou bem clichê e
+// esteticamente feio, ficou imaturo comparado ao resto do site". Três caminhos, para ele
+// escolher rolando, com ?fim= no endereço (docs/portfolio/queda/Fim da queda.md):
+//   a  o silêncio: nenhum texto, só a brasa no escuro;
+//   b  o registro: uma linha fria, como a leitura de um aparelho;
+//   c  "Abra os olhos": a brasa ilumina o texto; é a ponte para as pílulas.
+// Escolhido um, os outros saem daqui, do CSS e de scripts/textos.js.
+export const FIM_DA_QUEDA = 'c';
+
+// As pílulas estão fora do site (decisão de 2026-12-02, docs/portfolio/Decisões.md).
 // Voltaram por um dia em 2026-12-13, pela decisão D2 do Plano da sessão 4, e o
 // Braga as tirou de novo no mesmo dia: o fim só entra no final do projeto, e o
 // portal atrapalha enquanto a queda não está pronta. A queda é a última seção.
@@ -124,6 +138,24 @@ export const SECAO_PILULAS = {
     },
   ],
 };
+
+// As pílulas em teste, a E5 da entrada do gigante (docs/portfolio/pilulas/Roteiro da entrada.md, 2026-12-21):
+// só com ?pilulas no endereço a seção entra depois da queda, criada na página por scripts/scroll.js. A
+// página publicada não muda, e a queda continua a última seção. Com uma tela de passagem, a queda rola
+// o mesmo que hoje (1100vh menos uma tela, como na última seção). Sem texto: os blocos das pílulas são
+// da E6.
+export const SECAO_PILULAS_EM_TESTE = { nome: 'pilulas', altura: '200vh', transicao: 1 };
+
+// A passagem da queda para as pílulas, corrigida em 2026-12-21. O Braga pediu que a passagem não se
+// sinta, com uma brasa só: a da queda, que vira o olho do gigante. O relógio das pílulas começa quando o
+// gatilho manda, e a imagem delas, nesse começo, é a do fim da queda (render/transicoes/brasa.js e
+// scenes/pilulas.js).
+// Desde 2026-12-23, "A frase acende os óculos": da luz dele apagada aos óculos acesos eram 12,7 s para quem parava
+// ali, e o escuro parecia o fim do site; agora são 2,3 s. Em segundos, desde que só resta a brasa e a história
+// começa (render/pilulas/gatilho.js): a frase do fim ("Abra os olhos") fica acesa de "de" a "ate", clareia em
+// "clareia" e some em "some" (scripts/textos.js); em "entra" começa o relógio das pílulas; e em "olho" os óculos
+// começam a acender, com a frase ainda na tela.
+export const PASSAGEM_PARA_AS_PILULAS = { frase: { de: 0.3, clareia: 1.2, ate: 3.2, some: 0.8 }, entra: 1, olho: 2 };
 
 // A linha de crédito ao Dominik Fojcik no pé da última seção (pages/index.astro).
 // É a condição dele para a cópia: o crédito no fim do site. O Braga mandou

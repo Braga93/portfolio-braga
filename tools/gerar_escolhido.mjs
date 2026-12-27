@@ -1,15 +1,15 @@
 // Comprime a queda do escolhido gravada no Blender para o site:
-// public/queda/escolhido.glb. Desde 2026-12-14 a gravação do site é a da E3,
-// em arco e com o ar das costas (tools/queda_e3_ele.py, variante "arco", que
-// roda a física de tools/ultima_luz_q3_queda.py, a da v7, e exporta por
-// exportar_glb). Tira as chaves de animação que uma reta já
+// public/queda/escolhido.glb. Desde 2026-12-23 a gravação do site é a do corpo
+// solto (tools/queda_corpo_solto.py, sobre a da E3, em arco e com o ar das
+// costas, de tools/queda_e3_ele.py, que roda a física de
+// tools/ultima_luz_q3_queda.py, a da v7, e exporta por exportar_glb). Tira as chaves de animação que uma reta já
 // explica e comprime geometria e animação com Meshopt (o mesmo do enxame).
 //
 // A gravação: 24 s a 30 quadros, o corpo mole por física (corpos rígidos com
 // molas, o ar de baixo e a turbulência), as mãos e as abas do sobretudo
 // colidindo com o corpo, a física mínima nos dedos (chaves de forma), na lapela
-// e no punho. Nos extras da cena vai o ritmo da gravação, para a cena
-// (scenes/queda.js) levar a rolagem ao quadro certo.
+// e no punho. Nos extras da cena vão o ritmo e a duração da gravação, para a
+// cena (scenes/queda.js) tocá-la no relógio.
 //
 // Uso: node tools/gerar_escolhido.mjs [entrada.glb] [saida.glb] [--inteira]
 // Sem argumentos: a gravação do site. Com entrada e saída: uma gravação de
@@ -17,7 +17,7 @@
 // material/queda/ultima-luz/q3/escolhido-bruto.glb).
 // A gravação sai em laço sem emenda, porque no site ela anda no relógio (o
 // corpo vivo: Plano da sessão 4, E3.1, 2026-12-14): saem os 3 s do começo, em
-// que o ar entra, e os 2 s do fim se fundem com os 2 s do começo do laço. A
+// que o ar entra, e os 2,5 s do fim se fundem com os 2,5 s do começo do laço. A
 // medida da emenda (o salto de velocidade nela contra o resto da gravação) é
 // impressa, e o gerador falha se ela não passar.
 // --inteira: a gravação como veio do Blender, sem o laço (para tocar pela
@@ -26,7 +26,7 @@
 // zero, 30 por segundo), com o tempo zero em "de", sem laço. É como sai o
 // clipe do agarrar (Plano da sessão 4, E3.2), que começa no quadro em que as
 // mãos o seguram:
-//   node tools/gerar_escolhido.mjs material/queda/e3-2-apagar/escolhido-bruto-agarrado-pes.glb public/queda/escolhido-agarrado.glb --trecho=90,240 --so-movimento
+//   node tools/gerar_escolhido.mjs material/queda/corpo-solto/escolhido-bruto-solto-agarrado.glb public/queda/escolhido-agarrado.glb --trecho=90,240 --so-movimento
 // --so-movimento: sem o corpo. A cena toca o clipe do agarrar no esqueleto do
 // laço, então dele só as trilhas são usadas (E4, 2026-12-15).
 
@@ -43,11 +43,11 @@ const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trecho = process.argv.find((a) => a.startsWith('--trecho='))?.slice(9).split(',').map(Number) ?? null;
 const soMovimento = process.argv.includes('--so-movimento');
 const emLaco = !process.argv.includes('--inteira') && trecho === null;
-const entrada = args[0] ?? join(raiz, 'material/queda/e3-1-passagem/escolhido-bruto-arco.glb');
+const entrada = args[0] ?? join(raiz, 'material/queda/corpo-solto/escolhido-bruto-solto.glb');
 const saida = args[1] ? resolve(args[1]) : join(raiz, 'public/queda/escolhido.glb');
 // O laço, em quadros da gravação (30 por segundo): o que sai do começo e o
-// quanto as pontas se fundem.
-const LACO = { corta: 90, funde: 60 };
+// quanto as pontas se fundem (com 60, a emenda do corpo solto não passa na medida).
+const LACO = { corta: 90, funde: 75 };
 
 // O laço sem emenda. As trilhas que se mexem têm uma chave por quadro (o
 // exportador amostra a cena inteira); as constantes, duas. O laço tem

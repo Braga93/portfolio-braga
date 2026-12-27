@@ -73,6 +73,7 @@ import { sortearEm } from '../animacao/ruido.js';
 import { analisarRetrato, PARAMETROS } from '../retrato/analise.js';
 import { criarBuraco, agitacaoDoRastro, soltoDoBloco } from '../retrato/buraco.js';
 import { MARGEM, buscarNaTela } from '../pos/lente.js';
+import { APARELHO } from '../aparelho.js';
 import { SAIDA_HERO } from '../../data/secoes.js';
 
 const RELEVO = 0.85; // força do relevo de cada bloco, de 0 a 1
@@ -173,8 +174,10 @@ const LINHA_ATE = 45; // blocos por segundo do mouse até onde a linha aparece i
 // ABRIR_BURACO segundos e, parado o mouse, deixa de ser aberto em FECHAR_BURACO.
 const VELOCIDADE_ABRIR = 5;
 const SUAVIZAR_MOUSE = 0.08;
+const TOQUE_QUE_FICA = 0.12; // segundos de dedo na tela até ele valer como mouse
 const ABRIR_BURACO = 0.06;
 const FECHAR_BURACO = 0.25;
+const ASSENTA = 2; // segundos depois do último toque: todo bloco já voltou (AGITACAO e VOLTAR, em retrato/buraco.js)
 // Riscos horizontais do mouse.
 // Na referência, até ~2,3 alturas de tela por segundo a grade fica limpa; só
 // nas chicotadas (bem mais rápido, o cursor borrado) aparece uma faixa de ~45 px
@@ -321,7 +324,8 @@ export function criarHero({ recursos = {} } = {}) {
 
   // --- retrato ---------------------------------------------------------------------
   const buraco = criarBuraco({ BX, BY });
-  const tamanhoAtlas = vec2(quadros.width, quadros.height);
+  // (Do quadro, e não do arquivo: num aparelho leve ele é menor.)
+  const tamanhoAtlas = vec2(dados.colunas * dados.ladoX, Math.ceil(dados.total / dados.colunas) * dados.ladoY);
   // O tom e o alfa de um bloco (uvBloco = o centro dele no quadro), misturando
   // os dois quadros vizinhos do vídeo como o protótipo: o seguinte por cima,
   // com a fração. Nível 0 fixo: serve também no vértice.
@@ -543,6 +547,39 @@ export function criarHero({ recursos = {} } = {}) {
   pinos.renderOrder = 1;
   cena.add(quadro, pinos);
 
+  // Num aparelho leve, com os blocos no lugar, a cena se desenha sem nada do que é do toque: dos blocos só a frente (de
+  // frente é tudo o que se vê, e são 47 mil vértices em vez de 283 mil), sem inclinar nem brilhar, e o fundo sem o buraco,
+  // a linha da beirada e os riscos, que ali valem zero. A imagem é a mesma. A caixa e o resto voltam no quadro do toque.
+  let emRepouso = null;
+  if (APARELHO.leve) {
+    const ocupadoQuieto = step(0.5, retratoNoFundo.alfa).mul(noRetrato).mul(texture(revelado, noQuadro, 0).r);
+    const fundoQuieto = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+    fundoQuieto.colorNode = sRGBTransferEOTF(
+      mix(fundoComGrade, fresta, ocupadoQuieto).add(u.corBrilho.mul(brilhoAqui).mul(FORCA_BRILHO)).mul(u.surgir).mul(u.escurecer),
+    );
+    const fundo = new THREE.Mesh(quadro.geometry, fundoQuieto);
+    const centro = vec2(pi, pj).add(vec2(0.5 + FRESTA_X / 2, 0.5 + FRESTA_Y / 2));
+    const ponta = positionGeometry.xy.mul(vec2(1 - FRESTA_X, -(1 - FRESTA_Y))).mul(existe);
+    const sFrente = canto.add(centro.add(ponta).mul(bloco));
+    const telaFrente = vec2(sFrente.x.add(desvioEm(canto.y.add(centro.y.mul(bloco)))).div(u.aspecto), sFrente.y);
+    const tFrente = telaFrente.sub(0.5).div(margemLente).add(0.5);
+    const frenteQuieta = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+    frenteQuieta.vertexNode = vec4(tFrente.x.mul(2).sub(1), float(1).sub(tFrente.y.mul(2)), 0.5, 1);
+    // (A frente dos blocos primeiro, e o fundo só onde nenhum tapa: eles cobrem mais da metade dele.)
+    fundoQuieto.vertexNode = vec4(material.vertexNode.xy, 1, 1);
+    fundoQuieto.depthTest = frenteQuieta.depthTest = frenteQuieta.depthWrite = true;
+    frenteQuieta.colorNode = sRGBTransferEOTF(frente.add(u.corBrilho.mul(brilhoNoPino).mul(FORCA_BRILHO)).mul(u.surgir).mul(u.escurecer));
+    const frentes = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), frenteQuieta);
+    Object.assign(fundo, { frustumCulled: false, renderOrder: 1, visible: false });
+    Object.assign(frentes, { count: pinos.count, frustumCulled: false, renderOrder: 0, visible: false });
+    cena.add(fundo, frentes);
+    emRepouso = { fundo, frentes };
+  }
+  let mexidoEm = -Infinity; // quando algo abriu os blocos pela última vez, em segundos
+  let noLugar = false; // nenhum bloco fora do lugar
+  let emVista = true; // o hero de frente, e não como painel do carrossel: é quando a cabeça se move
+  let dedoEm = -Infinity; // quando o dedo encostou, em segundos
+
   // As leituras do estado dos blocos apontam para a textura mais nova.
   const lerEstado = () => {
     estadoNoFundo.value = buraco.estado;
@@ -610,6 +647,7 @@ export function criarHero({ recursos = {} } = {}) {
   let principalAtual = -1;
   let inicioIntro = null; // segundos em que a introdução começou
   let introAcabou = false;
+  let doPreto = 0; // segundos em que a cena sai do preto (sem o preloader por cima)
   // O relógio do vídeo da cabeça: anda só com o hero em vista (VIDEO_ANTES).
   let relogioVideo = VIDEO_ANTES;
   let segundosVideo = null;
@@ -673,9 +711,9 @@ export function criarHero({ recursos = {} } = {}) {
     } else if (s < INTRO.revelar) {
       introAcabou = false;
       const limiar = limiarEm(s);
-      u.surgir.value = 1;
+      u.surgir.value = doPreto > 0 ? degrau(0, doPreto, s) : 1;
       u.estabilizado.value = degrau(INTRO.corGrade[0], INTRO.corGrade[1], limiar);
-      const estabilizando = limiar <= INTRO.tremor && limiar > INTRO.corte - INTRO.faixa;
+      const estabilizando = !estado.calmo && limiar <= INTRO.tremor && limiar > INTRO.corte - INTRO.faixa;
       u.tremor.value = estabilizando ? 1 : 0;
       // O piscar da TV pegando: um sorteio por passo de 1/60 s do relógio da
       // introdução, com semente (igual em qualquer máquina e taxa de quadros).
@@ -690,7 +728,7 @@ export function criarHero({ recursos = {} } = {}) {
     // fora dele, como painel do carrossel, a cabeça fica parada.
     const passoVideo = segundosVideo === null ? 0 : Math.min(Math.max(segundos - segundosVideo, 0), PASSO_VIDEO_MAX);
     segundosVideo = segundos;
-    const emVista = (estado.scroll?.telas ?? 0) < SAIDA_HERO.fechar;
+    emVista = (estado.scroll?.telas ?? 0) < SAIDA_HERO.fechar;
     if (emVista) relogioVideo += passoVideo;
     const n = dados.roteiro.length;
     const posicao = estado.reduzirMovimento ? 0 : (relogioVideo * dados.fps) % n;
@@ -715,9 +753,17 @@ export function criarHero({ recursos = {} } = {}) {
     segundosAnteriores = segundos;
     const naTela = (estado.scroll.secao ?? 0) <= 0 && (estado.scroll.transicoes?.[0] ?? 0) <= 0;
     const noPainel = naTela ? null : apontadoNoPainel;
-    lerMouse(estado.ponteiro, dt, noPainel);
-    // No toque, só arrastando (como no original).
-    const toque = estado.ponteiro.toque && !estado.ponteiro.pressionado;
+    const { ponteiro } = estado;
+    // No toque, só arrastando (como no original), e só o dedo que fica: o que encosta para rolar a página abria o rosto
+    // por um instante, bem na hora em que ela começa a andar.
+    if (!ponteiro.toque || !ponteiro.pressionado) dedoEm = segundos;
+    const toque = ponteiro.toque && segundos - dedoEm < TOQUE_QUE_FICA;
+    if (toque) {
+      // O dedo chega noutro ponto da tela: isso não é um movimento.
+      mouseAnterior = null;
+      mouse.vx = mouse.vy = 0;
+    }
+    lerMouse(ponteiro, dt, noPainel);
     const ativa = (naTela || noPainel !== null) && s >= INTRO.revelar * INTRO.mouse && !estado.reduzirMovimento && mouse.ativo && !toque;
     const rapidez = Math.hypot(mouse.vx, mouse.vy);
     // Abre buraco com qualquer movimento de verdade. A velocidade e a força são
@@ -732,15 +778,24 @@ export function criarHero({ recursos = {} } = {}) {
     passoMouse.b.copy(mouse.agora);
     passoMouse.ativo = ativoSuave;
     passoMouse.rapidez = rapidezSuave;
-    if (renderer) {
+    if (alvoAtivo > 0 || ativoSuave > 1e-3) mexidoEm = segundos;
+    noLugar = segundos - mexidoEm > ASSENTA;
+    if (renderer && !(noLugar && emRepouso?.frentes.visible)) {
+      // (Assentados: zerados uma vez, e o passo para até o próximo toque.)
+      if (noLugar && emRepouso) buraco.zerar();
       buraco.passo(renderer, dt, passoMouse);
       lerEstado();
     }
+    if (emRepouso) {
+      emRepouso.frentes.visible = emRepouso.fundo.visible = noLugar;
+      pinos.visible = quadro.visible = !noLugar;
+    }
     // Riscos: sobem com a rapidez do mouse e somem em ~0,2 s.
-    const alvoRiscos = ativa ? limitar((rapidez * bloco - RISCOS_DESDE) / (RISCOS_CHEIOS - RISCOS_DESDE)) : 0;
+    const alvoRiscos = ativa && !estado.calmo ? limitar((rapidez * bloco - RISCOS_DESDE) / (RISCOS_CHEIOS - RISCOS_DESDE)) : 0;
     // A faixa fica na altura em que nasceu mais forte.
     if (alvoRiscos > 0 && alvoRiscos >= riscos) u.riscoY.value = mouse.telaY;
     riscos = Math.max(alvoRiscos, riscos * Math.exp(-dt / DURACAO_RISCOS));
+    if (riscos < 1e-3) riscos = 0;
     u.riscoForca.value = riscos;
     // A linha da beirada: rápido, as passadas se cruzam e o contorno sairia
     // por dentro do buraco.
@@ -751,9 +806,11 @@ export function criarHero({ recursos = {} } = {}) {
     u.linha.value = linhaVisivel;
   }
 
-  // Para o painel ?debug: começa a introdução de novo no próximo quadro.
-  function reiniciarIntro() {
+  // Começa a introdução de novo no próximo quadro (o painel ?debug, e a volta das pílulas ao começo). Com "acende",
+  // em segundos, a grade sai do preto.
+  function reiniciarIntro(acende = 0) {
     inicioIntro = null;
+    doPreto = acende;
     buraco.zerar();
   }
 
@@ -795,5 +852,10 @@ export function criarHero({ recursos = {} } = {}) {
     u.matiz.value = new THREE.Color(cores.recorte).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).h;
   }
 
-  return { cena, camera, posicionar, atualizar, pintar, reiniciarIntro, irParaIntro, zerarMouse, apontarNoPainel };
+  // Com a abertura feita e os blocos no lugar, nada aqui passa do branco: o brilho somaria zero.
+  const semHalo = () => introAcabou && noLugar;
+  // Num aparelho leve: a imagem é a mesma do quadro anterior (como painel do carrossel, a cabeça não se move).
+  const congelado = () => emRepouso !== null && introAcabou && noLugar && !emVista && riscos === 0;
+
+  return { cena, camera, posicionar, atualizar, pintar, reiniciarIntro, irParaIntro, zerarMouse, apontarNoPainel, semHalo, parado: congelado };
 }

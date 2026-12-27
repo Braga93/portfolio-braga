@@ -16,6 +16,8 @@ Thumbs.db
 
 # Material bruto: vídeos da cabeça e gravação/imagens do site de referência
 material/
+# Vídeos brutos da seção das pílulas (gravados pelo Braga em 2026-12-19)
+videos_pilulas/
 
 # Arquivos separados para apagar
 _to_delete/

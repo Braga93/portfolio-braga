@@ -3,6 +3,7 @@
 // tudo está pronto, o preloader some num fade de 0,3 s e o scroll é liberado.
 
 import { pausarScroll, retomarScroll } from './scroll.js';
+import { embaralharNoPreloader } from './embaralhar.js';
 
 const DURACAO_FADE_MS = 300;
 
@@ -11,7 +12,12 @@ let saindo = false;
 
 export function iniciarPreloader() {
   elemento = document.getElementById('preloader');
-  if (elemento) pausarScroll();
+  if (!elemento) return;
+  pausarScroll('preloader');
+  const texto = elemento.querySelector('.preloader__texto');
+  if (!texto) return;
+  embaralharNoPreloader(texto);
+  texto.style.animation = 'none';
 }
 
 // fracao de 0 a 1. Só avança: um aviso atrasado não faz a barra voltar.
@@ -28,7 +34,7 @@ export function esconderPreloader() {
   saindo = true;
   mostrarProgresso(1);
   elemento.classList.add('preloader--saindo');
-  retomarScroll();
+  retomarScroll('preloader');
   // Some de vez depois do fade (também se a transição não disparar).
   setTimeout(() => {
     elemento.hidden = true;

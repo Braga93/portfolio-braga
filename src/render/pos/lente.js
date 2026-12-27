@@ -43,6 +43,8 @@ export const ehCelular = (largura, altura) => largura < 768 || largura * 3 < alt
 // A margem de altura das cenas (a largura não tem). Muda com a janela
 // (ajustarMargem, chamado pelo gerenciador).
 export const MARGEM = { x: 1, y: 1 };
+// O formato da tela, para as cenas (o worker não tem janela para perguntar).
+export const TELA = { celular: false };
 
 const u = {
   vidro: uniform(LENTE.vidro),
@@ -107,6 +109,13 @@ export function ondeApareceNaTela(x, y, saida) {
   return saida.set(sx, sy);
 }
 
+// O quanto a lente amplia o meio da imagem fora do hero (o vidro e o zoom; o olho de peixe é só do
+// carrossel): 1,32 no desktop, 1,09 no celular. A cena das pílulas abre a câmera nessa medida, para o meio
+// da imagem ficar do tamanho do Blender (scenes/pilulas.js). Conta com o que a lente vai ter, e não com
+// o valor do quadro anterior: a câmera se posiciona antes de a lente se ajustar, e numa troca de tamanho
+// (ou numa captura de outro tamanho) a câmera ficava um quadro com a ampliação velha, 1,2× fechada.
+export const ampliacaoNoCentro = (celular) => (1 + (celular ? LENTE.vidroCelular : 1) * LENTE.vidro * NORMA_TUBO) * LENTE.zoom;
+
 // A margem para uma tela de "altura" pixels (os da textura) e proporção
 // "aspecto": arredondada para linhas inteiras em cima e embaixo, como no
 // original. Devolve a altura da textura com a margem.
@@ -116,6 +125,7 @@ export function ajustarMargem(altura, aspecto, celular) {
   const linhas = Math.ceil((altura * (alvo - 1)) / 2);
   const total = altura + 2 * linhas;
   MARGEM.y = total / altura;
+  TELA.celular = celular;
   u.margem.value = MARGEM.y;
   u.aspecto.value = aspecto;
   return total;
@@ -124,11 +134,12 @@ export function ajustarMargem(altura, aspecto, celular) {
 const saidaCubica = (x) => 1 - (1 - x) ** 3;
 const amortecer = (de, para, taxa, dt) => para + (de - para) * Math.exp(-taxa * dt);
 
+// A imagem da cena como a lente a mostra em cada ponto da tela (coordenadas de −1 a 1 nos dois eixos, com o centro da
+// tela em 0). Com o alfa da cena: é nele que vem o recorte das silhuetas da queda.
+export const lerPelaLente = (imagem) => texture(imagem, buscaDaLente(uv().sub(0.5).mul(2)).mul(0.5).add(0.5));
+
 export function criarLente(imagem) {
-  // Coordenadas de −1 a 1 nos dois eixos, com o centro da tela em 0.
-  const c = uv().sub(0.5).mul(2);
-  // Com o alfa da cena: é nele que vem o recorte das silhuetas da queda.
-  const quadro = criarQuadro(texture(imagem, buscaDaLente(c).mul(0.5).add(0.5)), { comAlfa: true });
+  const quadro = criarQuadro(lerPelaLente(imagem), { comAlfa: true });
 
   // Estado entre quadros.
   let mao = 1; // o balanço de câmera na mão (0 com a sala aberta)
@@ -141,8 +152,9 @@ export function criarLente(imagem) {
     // - retrato: o quanto o hero está aberto (0 a 1);
     // - aberto: o quanto o hero ou o corredor estão abertos, somados (até 1);
     // - sala: a sala de um projeto aberta (ou abrindo);
-    // - celular, segundos, dt e reduzirMovimento.
-    ajustar({ retrato = 0, aberto = 1, sala = false, celular = false, segundos = 0, dt = 0, reduzirMovimento = false }) {
+    // - celular, segundos, dt e reduzirMovimento;
+    // - balanco: quanto do balanço a cena quer (1 é o do site).
+    ajustar({ retrato = 0, aberto = 1, sala = false, celular = false, segundos = 0, dt = 0, reduzirMovimento = false, balanco = 1 }) {
       const vidro = celular ? LENTE.vidroCelular : 1 + (LENTE.vidroRetrato - 1) * retrato;
       u.vidro.value = vidro * LENTE.vidro;
 
@@ -152,8 +164,8 @@ export function criarLente(imagem) {
       const quadros = LENTE.laco * LENTE.quadros;
       const a = (Math.floor(fase * quadros) / quadros) * 2 * Math.PI;
       u.desvio.value.set(
-        mao * (0.003 * Math.sin(a * 2 + 0.5) + 0.002 * Math.sin(a * 3)),
-        mao * (0.002 * Math.sin(a * 5 + 2) + 0.0015 * Math.sin(a * 7 + 1) + 0.00075 * Math.sin(a * 13)),
+        mao * balanco * (0.003 * Math.sin(a * 2 + 0.5) + 0.002 * Math.sin(a * 3)),
+        mao * balanco * (0.002 * Math.sin(a * 5 + 2) + 0.0015 * Math.sin(a * 7 + 1) + 0.00075 * Math.sin(a * 13)),
       );
 
       // O olho de peixe: a meta segue o carrossel; quando a sala abre ou

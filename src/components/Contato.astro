@@ -1,0 +1,38 @@
+---
+// O contato: a toca do coelho, que a pílula vermelha abre (scripts/contato.js). Uma janela por cima do site inteiro, e
+// não uma página: atrás dela o site já voltou ao começo. Os textos estão em data/contato.js; o desenho, em global.css.
+import Embaralhado from './Embaralhado.astro';
+import { CONTATO } from '../data/contato.js';
+
+const { rotulo, titulo, texto, email, github } = CONTATO;
+const ANEIS = 11;
+---
+
+<dialog id="contato" class="contato" aria-labelledby="contato-titulo" transition:persist="contato">
+  <div class="contato__toca" aria-hidden="true">
+    {Array.from({ length: ANEIS }, (_, i) => <span style={`--i: ${i / ANEIS}`} />)}
+  </div>
+  <button class="contato__fechar" type="button">Fechar</button>
+  <div class="contato__texto">
+    <p class="contato__rotulo"><Embaralhado texto={rotulo} /></p>
+    <h2 id="contato-titulo" class="contato__titulo" tabindex="-1" autofocus><Embaralhado texto={titulo} /></h2>
+    <p>{texto}</p>
+    <dl class="contato__meios">
+      {
+        email && (
+          <div>
+            <dt>E-mail</dt>
+            <dd>
+              <a href={`mailto:${email}`}>{email}</a>
+              <button class="contato__copiar" type="button" data-copiar={email}>Copiar</button>
+            </dd>
+          </div>
+        )
+      }
+      <div>
+        <dt>GitHub</dt>
+        <dd><a href={github} target="_blank" rel="noopener">{github.replace('https://', '')}</a></dd>
+      </div>
+    </dl>
+  </div>
+</dialog>

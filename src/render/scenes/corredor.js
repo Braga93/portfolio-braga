@@ -1,5 +1,5 @@
 // O corredor dos braços, feito dos arquivos do próprio site original (Dominik
-// Fojcik, com a permissão do autor e o crédito no site; docs/corredor/Porte do
+// Fojcik, com a permissão do autor e o crédito no site; docs/portfolio/corredor/Porte do
 // corredor.md): o pedaço de corredor do robot-arm-tile.glb repetido em
 // PARES_BRACOS pares, cada um com os dois braços tocando o clipe do original,
 // e a luz dele, portada do código (render/corredor/original.js). A câmera
@@ -11,8 +11,9 @@
 
 import * as THREE from 'three/webgpu';
 import { criarCamera, criarTrilho } from './trilho.js';
-import { criarCorredorOriginal, PEDACO as PEDACO_ORIGINAL } from '../corredor/original.js';
+import { criarCorredorOriginal, testarCorredor, PEDACO as PEDACO_ORIGINAL } from '../corredor/original.js';
 import { ABERTURA_CORREDOR, SECOES } from '../../data/secoes.js';
+import { PROJETOS } from '../../data/projetos.js';
 
 // O tamanho: uma unidade do original vale ORIGINAL unidades desta cena (o
 // braço do original, do ombro ao cotovelo, mede 0,5015 lá e 1,697 aqui;
@@ -109,6 +110,14 @@ const ENTRADA = {
   arranque: 1.9,
 };
 
+// O que o painel mostra antes da queda (a escolha do Braga, 2026-12-21): a câmera sobe devagar,
+// do meio dos braços ao alto, desde que o painel aparece até a queda começar. Sem isso ela
+// esperava embaixo e aparecia no alto de um quadro para o outro: a imagem do painel saltava.
+// antes: quantas telas antes do fim dos projetos o painel do corredor aparece (PORTAL.visivel,
+// em scenes/projetos.js). chega: a fração do trecho em que a câmera já está no alto (o resto é
+// a parada antes de cair).
+const PREVIA = { antes: 0.7, chega: 0.92 };
+
 // ate: no começo da cortina, onde a seção para.
 CAMERA.ate = [0, alturaDoOlho(VIAGEM.cortina[0]), OLHO_Z];
 // O ponto que a câmera olha, de uma posição, com uma inclinação (para baixo).
@@ -203,6 +212,28 @@ export function criarCorredor({ recursos = {} } = {}) {
     camera.position.y = alturaDoOlho(de + (ate - de) * saida);
   }
 
+  // Antes da queda (PREVIA), a câmera sobe do começo do trilho até o alto: q de 0 a 1, sem
+  // tranco nas duas pontas (velocidade e aceleração zero).
+  function subirAoAlto(q) {
+    const x = Math.min(Math.max(q / PREVIA.chega, 0), 1);
+    const s = x * x * x * (x * (x * 6 - 15) + 10);
+    const [fimX, fimY, fimZ] = CAMERA.de;
+    const { altura, inclinacao, lateral, giro } = ENTRADA;
+    camera.position.set(fimX + (lateral - fimX) * s, fimY + (altura - fimY) * s, fimZ);
+    camera.rotation.set(-(CAMERA.inclinacao.de + (inclinacao - CAMERA.inclinacao.de) * s), giro * s, 0, 'YXZ');
+  }
+
+  function esperarNoPainel({ espera, entrada }, reduzirMovimento) {
+    // As telas de rolagem até a queda começar (negativas), pela espera e pela entrada.
+    const { linear, abrir } = ABERTURA_CORREDOR;
+    let telas = null;
+    if (espera !== undefined) telas = (espera - 1) * (PROJETOS.length - 1) - linear;
+    else if (entrada !== undefined && entrada < ENTRADA.de) telas = entrada * (linear + abrir) - linear;
+    if (telas === null) return;
+    // Com reduzir movimento, a câmera já espera no alto: nenhum movimento a mais.
+    subirAoAlto(reduzirMovimento ? 1 : 1 + telas / (PREVIA.antes + linear));
+  }
+
   // Na entrada (transicao.entrada, 0 a 1), a câmera vem do alto (ENTRADA) até o
   // começo do trilho, onde posicionar a deixou.
   function descerNaEntrada(entrada) {
@@ -228,6 +259,7 @@ export function criarCorredor({ recursos = {} } = {}) {
   function atualizar(segundos, progresso, estado, transicao = {}, renderer = null) {
     moverBracos(segundos, estado.reduzirMovimento, renderer);
     descerNaEntrada(transicao.entrada);
+    esperarNoPainel(transicao, estado.reduzirMovimento);
     descerNaPassagem(transicao.saida);
     const aberto = abertura(estado.scroll);
     abrirCampo(aberto);
@@ -257,6 +289,6 @@ export function criarCorredor({ recursos = {} } = {}) {
     instanteFixo = typeof instante === 'number' ? instante : null;
   };
   // Na carga: assa o atlas das sombras inteiro antes do primeiro quadro.
-  const aquecer = (renderer) => corredor?.aquecer(renderer);
-  return { cena, camera, posicionar, atualizar, pintar, fixarPose, aquecer };
+  const aquecer = (renderer) => corredor?.aquecer(renderer) ?? false;
+  return { cena, camera, posicionar, atualizar, pintar, fixarPose, aquecer, ajustar: testarCorredor, semHalo: () => true };
 }

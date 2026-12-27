@@ -100,6 +100,12 @@ export const CURVAS = [
 //   de propósito (a mesma decisão das mãos: medir a batida e
 //   olhar a imagem).
 const BATIDA = [0.755, 0.826];
+// - "aprovados": o que reprova na regra e foi aprovado em filme pelo Braga em
+//   2026-12-23 (docs/portfolio/queda/Entrada na fresta.md). O Devorador se arrasta pela
+//   fresta: a boca abre um pouco em 0,57 e segura, enquanto ele força a
+//   passagem; ele chega no escolhido perto de 0,68, e ela acaba de abrir ali.
+//   É esforço e chegada com peso, mais secos do que a regra pede. A lista diz a rolagem de cada um, e não um
+//   trecho: uma falha nova continua reprovando. Mexeu na curva, a lista cai.
 export function curvasDoRoteiro() {
   return [
     { nome: 'lente', unidade: '°', f: (p) => chaves(LENTE, p), de: 0, ate: 0.9, tela: 0, visivel: 20, pausa: true },
@@ -110,8 +116,12 @@ export function curvasDoRoteiro() {
     // rolagem.
     ...['atras', 'fundo', 'raio'].map((nome) => ({ nome: `devorador, ${nome}`, unidade: 'u', f: (p) => devoradorEm(p)[nome], de: 0.45, ate: 0.9, tela: 0.5, visivel: 2, pausa: true, batida: BATIDA })),
     // O que se vê da chegada: o tamanho dela na tela (1: a boca em volta dele).
-    { nome: 'devorador, o tamanho na tela', unidade: 'x', f: (p) => 8.1 / (8.1 + 0.85 * faltaEm(p)), de: 0.45, ate: 0.75, tela: 0.5, visivel: 0.5, pausa: true },
-    ...['olhar', 'petala', 'ponta'].map((nome) => ({ nome: `devorador, ${nome}`, unidade: '°', f: (p) => chaves(DEVORADOR[nome], p), de: 0.5, ate: 0.9, tela: 0.55, visivel: 60, pausa: true, batida: BATIDA })),
+    // De 0,45 a 0,70 é aproximado: supõe que ele vem reto do fundo, e na entrada
+    // (render/queda/entrada.js) ele desce pela fresta; o tamanho de verdade ali é
+    // de 0,05 a 0,13 maior. O que entrada.js faz com o corpo não passa por aqui:
+    // julga-se em filme.
+    { nome: 'devorador, o tamanho na tela', unidade: 'x', f: (p) => 8.1 / (8.1 + 0.85 * faltaEm(p)), de: 0.45, ate: 0.75, tela: 0.5, visivel: 0.5, pausa: true, aprovados: [0.644, 0.671, 0.679, 0.699] },
+    ...[['olhar'], ['petala', [0.566, 0.589, 0.675]], ['ponta', [0.576, 0.745]]].map(([nome, aprovados]) => ({ nome: `devorador, ${nome}`, unidade: '°', f: (p) => chaves(DEVORADOR[nome], p), de: 0.5, ate: 0.9, tela: 0.55, visivel: 60, pausa: true, batida: BATIDA, aprovados })),
   ];
 }
 
@@ -306,6 +316,9 @@ async function principal() {
         const batidas = r.achados.filter(naBatida).length;
         r.achados = r.achados.filter((x) => !naBatida(x));
         if (batidas > 0) console.log(`  ${curva.nome}: ${batidas} paradas e quinas na mordida (${curva.batida.join(' a ')}), de propósito`);
+        const jaAprovado = (x) => curva.aprovados?.some((em) => Math.abs(em - x.em) < 0.002);
+        for (const x of r.achados.filter(jaAprovado)) console.log(`  ${curva.nome}: ${x.tipo} em ${x.em} (${x.texto}): reprova na regra, aprovado em filme`);
+        r.achados = r.achados.filter((x) => !jaAprovado(x));
         if (r.achados.length === 0) {
           if (r.pico > 0) passam.push(`${curva.nome} (pico ${r.pico.toFixed(r.pico < 10 ? 1 : 0)} ${curva.unidade} por rolagem)`);
           continue;

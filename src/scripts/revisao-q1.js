@@ -1,4 +1,4 @@
-// Revisão da Q1 de "A última luz" (docs/queda/A última luz.md), só no
+// Revisão da Q1 de "A última luz" (docs/portfolio/queda/A última luz.md), só no
 // npm run dev, com ?debug: os três quadros parados da Q1 por cima do site, no
 // ponto deles da queda, em fusão com a cena enquanto se rola (como o animatic
 // da F1, testes/queda/animatic.html), e as quatro perguntas da Q1, com as
