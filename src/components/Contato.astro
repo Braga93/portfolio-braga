@@ -4,7 +4,12 @@
 import Embaralhado from './Embaralhado.astro';
 import { CONTATO } from '../data/contato.js';
 
-const { rotulo, titulo, texto, email, github } = CONTATO;
+const { rotulo, titulo, texto, email, whatsapp, github } = CONTATO;
+const numero = whatsapp.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+const MEIOS = [
+  email && { nome: 'E-mail', href: `mailto:${email}`, mostra: email },
+  whatsapp && { nome: 'WhatsApp', href: `https://wa.me/55${whatsapp}`, mostra: numero, fora: true },
+].filter(Boolean);
 const ANEIS = 11;
 ---
 
@@ -19,15 +24,15 @@ const ANEIS = 11;
     <p>{texto}</p>
     <dl class="contato__meios">
       {
-        email && (
+        MEIOS.map(({ nome, href, mostra, fora }) => (
           <div>
-            <dt>E-mail</dt>
+            <dt>{nome}</dt>
             <dd>
-              <a href={`mailto:${email}`}>{email}</a>
-              <button class="contato__copiar" type="button" data-copiar={email}>Copiar</button>
+              <a href={href} target={fora && '_blank'} rel={fora && 'noopener'}>{mostra}</a>
+              <button class="contato__copiar" type="button" data-copiar={mostra} aria-label={`Copiar: ${nome}`}>Copiar</button>
             </dd>
           </div>
-        )
+        ))
       }
       <div>
         <dt>GitHub</dt>

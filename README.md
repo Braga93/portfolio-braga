@@ -12,7 +12,7 @@ Portfólio pessoal com tema glitch/Matrix, feito com Astro e Three.js (WebGPU, c
 
 O nome e os itens do menu não mostram a página rolando: a tela apaga e acende na seção pedida.
 
-**Situação:** em construção. Os textos e as imagens dos projetos ainda são provisórios. Os [créditos](#créditos) estão no fim desta página.
+**Situação:** em construção. Os textos e as imagens dos projetos ainda são provisórios.
 
 ## Como rodar
 
@@ -184,34 +184,3 @@ material/             fora do Git (pesado)
 ```
 
 `_to_delete/` guarda arquivos que não são mais usados. Pode apagar a pasta inteira.
-
-## Créditos
-
-**[Dominik Fojcik](https://www.fojcikdominik.com/):** este site é baseado no portfólio dele. O código, a direção e os números das cenas foram estudados e copiados com a permissão do autor, e os arquivos do corredor (`public/corredor/original/`) são os dele, usados com o mesmo consentimento.
-
-### Modelos 3D
-
-| Modelo | Autor | Uso | Licença |
-| --- | --- | --- | --- |
-| [6 Axis Industrial Robot Arm](https://sketchfab.com/3d-models/3ecc74c22c584b2b8295f17dedcdb89f) | Jayson Stauffer | O braço robótico em `public/corredor/braco.glb`. Alterado: sem texturas, separado em peças com juntas, reduzido, e com ferramenta, conectores e cabos nossos | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [LOW POLY - ASIAN TOWER BLOCK](https://sketchfab.com/3d-models/low-poly-asian-tower-block-694adf5094fa41f99a245ed822293f47) | Colin.Greenall | Os prédios da queda. Alterado: sem os letreiros, deitado e repetido em grade, com as cores da cena | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Low Poly Male Character](https://sketchfab.com/3d-models/low-poly-male-character-free-download-634469944b1f4778940da77b72deb439) | alicewithalex | Os clones de versões anteriores da queda. Alterado: esqueleto refeito, partes do corpo juntas numa malha, e animado | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Fists (2025) \| First Person Animations](https://sketchfab.com/3d-models/fists-2025-first-person-animations-c7e8f959c4094be991b02213d4e66c20) | 1Matzh | As mãos fechadas do gigante. Alterado: ajustada à mão do gigante, na pose fechada e com o pulso girado, e animada | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Human Base Meshes | Blender Studio | A cabeça e as mãos abertas do gigante. Alterados | CC0 |
-
-### Fontes
-
-| Fonte | Autor | Licença |
-| --- | --- | --- |
-| [Doto](https://github.com/oliverlalan/Doto) | The Doto Project Authors | SIL Open Font License 1.1. As maiúsculas acentuadas foram redesenhadas num arquivo à parte, com a mesma licença (`src/fontes/doto-acentos-LICENSE.txt`) |
-| OffBit | Power Type Foundry | Grátis para uso pessoal; o uso comercial pede a licença paga |
-
-### Programas
-
-| Programa | Licença |
-| --- | --- |
-| [Astro](https://astro.build/) | MIT |
-| [three.js](https://threejs.org/) | MIT |
-| Basis Universal (texturas KTX2, com o three.js) | Apache-2.0 |
-| meshoptimizer (geometria comprimida, com o three.js) | MIT |
-| [Lenis](https://github.com/darkroomengineering/lenis) | MIT |

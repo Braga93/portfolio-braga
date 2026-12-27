@@ -9,7 +9,7 @@ criado: 2026-12-21
 
 A lista completa do que o site usa de terceiros. Em 2026-12-21 o Braga mandou tirar do site a seção de créditos com o texto: "todos os créditos serão postos exclusivamente quando pedido, pois há uma organização específica que pretendo por todos eles". Esta nota guarda o que estava na página, para ele organizar.
 
-**Desde 2026-12-27 a lista está também no `README.md`, a pedido do Braga, que vai editá-la e pô-la no site.**
+**Em 2026-12-27 a lista chegou a entrar no `README.md` e saiu no mesmo dia:** o Braga vai editar os créditos e pô-los lá à mão. Não repor no README.
 
 **Nada daqui volta ao site sem o pedido dele. Mas tudo o que for CC BY, e o crédito ao Dominik Fojcik, tem de estar no site antes de ele ser publicado:** é a condição da permissão do Dominik (o crédito no fim do site) e das licenças dos modelos.
 

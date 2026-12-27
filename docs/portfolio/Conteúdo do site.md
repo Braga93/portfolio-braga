@@ -34,7 +34,7 @@ A lista aceita mais ou menos de quatro; no computador, a altura da seção (`520
 
 ## O contato
 
-Desde 2026-12-27, a pílula vermelha abre o contato ("Veja até onde vai a toca do coelho"). Sem a seção das pílulas, "Vamos conversar", no topo, e "Contato", no menu, abrem a mesma tela. O título é do pedido do Braga; "Conte a sua ideia. O resto é comigo." é rascunho do assistente. Hoje ela mostra só o GitHub dele. **Falta o e-mail:** ele pediu um, mas não disse qual, e o pessoal não entra sem o sim dele. É um campo só: `email`, em `src/data/contato.js`.
+Desde 2026-12-27, a pílula vermelha abre o contato ("Veja até onde vai a toca do coelho"). Sem a seção das pílulas, "Vamos conversar", no topo, e "Contato", no menu, abrem a mesma tela. O título é do pedido do Braga; "Conte a sua ideia. O resto é comigo." é rascunho do assistente. Ela mostra o e-mail e o número que ele mandou pôr (2026-12-27) e o GitHub dele. Os endereços ficam só em `src/data/contato.js`.
 
 ## Antes de publicar
 
