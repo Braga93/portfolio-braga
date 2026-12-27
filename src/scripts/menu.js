@@ -4,10 +4,10 @@
 //
 // Os links de seção (data-secao-alvo) não mostram a viagem até lá: a tela apaga e acende na seção
 // pedida, também vindo de outra página; no começo (o nome no topo e "Início"), com a abertura de novo
-// (recomeco.js). O contato, sem a seção das pílulas, abre direto (contato.js). O item ativo ganha
+// (recomeco.js). O contato, no celular ou sem a cena, abre direto (contato.js). O item ativo ganha
 // aria-current (a barra, no CSS).
 
-import { nomesSecoes, secaoAtual, pausarScroll, retomarScroll } from './scroll.js';
+import { secaoAtual, pausarScroll, retomarScroll } from './scroll.js';
 import { recomecar, irPeloPreto } from './recomeco.js';
 import { abrirContato } from './contato.js';
 
@@ -40,6 +40,8 @@ function fechar({ devolverFoco = true } = {}) {
 // descida do evento (captura): o roteador do Astro ouve os cliques no mesmo
 // documento e, chegando antes, trocava a página por ela mesma ou saltava para a
 // âncora, e a rolagem até a seção não acontecia.
+// (Sem a cena, na seção das pílulas não há pílula para escolher.)
+const semCena = () => /^(erro|indisponivel|espera)$/u.test(document.documentElement.dataset.render ?? '');
 function aoClicarEmSecao(evento) {
   const link = evento.target instanceof Element ? evento.target.closest('a[data-secao-alvo]') : null;
   if (!link) return;
@@ -48,7 +50,7 @@ function aoClicarEmSecao(evento) {
   evento.preventDefault();
   fechar({ devolverFoco: false });
   const { secaoAlvo } = link.dataset;
-  if (secaoAlvo === 'pilulas' && (levar || !nomesSecoes().includes('pilulas'))) {
+  if (secaoAlvo === 'pilulas' && (levar || semCena())) {
     pausarScroll('contato');
     abrirContato({ quandoFechar: () => retomarScroll('contato') });
   } else if (levar) levar(secaoAlvo);

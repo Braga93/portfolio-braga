@@ -72,7 +72,7 @@ O Braga pediu para guardar aqui e deixar para o fim: "ao final do projeto iremos
 
 **Antes de publicar**
 
-- [ ] **Os créditos voltam** ([[Créditos]]): sem eles o site não pode ser publicado. Um push na `main` publica sozinho (`.github/workflows/pages.yml`), e nada o impede enquanto eles estão fora.
+- [ ] **Os créditos voltam**: sem eles o site não pode ser publicado. Um push na `main` publica sozinho (`.github/workflows/pages.yml`), e nada o impede enquanto eles estão fora.
 - [ ] Os quatro projetos são provisórios ([[Conteúdo do site]]), e textos públicos ainda falam das nossas etapas ("entram na B9", em `src/pages/projetos/[slug].astro`).
 - [ ] Não há nenhum meio de contato.
 - [ ] O link compartilhado sai sem imagem, sem descrição e sem ícone; não há página 404.

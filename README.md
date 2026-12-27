@@ -8,7 +8,7 @@ Portfólio pessoal com tema glitch/Matrix, feito com Astro e Three.js (WebGPU, c
 2. **Projetos:** um carrossel de telas no branco.
 3. **Sobre:** o corredor das máquinas.
 4. **A queda:** a cidade, o escolhido e quem o persegue.
-5. **As pílulas:** o gigante no escuro oferece duas. A azul volta ao início; a vermelha mostra até onde vai a toca do coelho: o contato. Em teste: esta seção só aparece com `?pilulas` no endereço.
+5. **As pílulas:** o gigante no escuro oferece duas. A azul volta ao início; a vermelha mostra até onde vai a toca do coelho: o contato.
 
 O nome e os itens do menu não mostram a página rolando: a tela apaga e acende na seção pedida.
 

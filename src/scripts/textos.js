@@ -41,9 +41,6 @@ const ESCONDE = 0.85;
 // rosto ficava na tela inteira sem nome e sem frase. Ela sobe com a página e só some quando o rosto já está encolhendo.
 const ABERTURA = { mostra: MOSTRA, esconde: ESCONDE };
 const ABERTURA_EM_PE = { mostra: 0.45, esconde: 0.35 };
-// A frase do fim da queda num celular entra assim que a brasa acende (progresso da seção): quem parava um dedo antes do pé
-// da página via só o escuro. (Com as pílulas depois, quem a acende é o relógio delas.)
-const FRASE_DO_FIM = leve && !new URLSearchParams(window.location.search).has('pilulas') ? 0.912 : 1;
 // O bloco da abertura começa a clarear este tempo (ms) depois de o preloader sair (a
 // espera da transição de .intro, em global.css). Os textos só começam a embaralhar
 // aí: antes, faziam tudo com o bloco ainda invisível, e só se via o texto pronto.
@@ -61,8 +58,7 @@ const CELULAR_EM_PE = window.matchMedia('(max-width: 640px) and (max-aspect-rati
 const FAIXA = { altura: 0.713, sobe: 0.475, some: 0.238, clareia: 0.07 };
 const MARGEM_DO_CORTE = 40; // px: o traço ao lado do texto fica fora da caixa dele
 const DEBAIXO_DO_TOPO = 44; // px: a linha debaixo do nome e do menu, onde o "sobre" acaba num celular
-// Os textos da queda somem quando a passagem para as pílulas passa disto
-// (quando há pílulas depois da queda, com ?pilulas; sem elas, nada some).
+// Os textos da queda somem quando a passagem para as pílulas passa disto.
 const SAIDA_DA_QUEDA = 0.15;
 
 // Qual fim da queda aparece (data/secoes.js; ?fim=a, b ou c troca, para comparar).
@@ -111,7 +107,7 @@ export function iniciarTextos() {
       const fica = bloco.classList.contains('bloco--olhos');
       return {
         bloco,
-        de: Math.min(Number(bloco.dataset.de ?? 0), fica ? FRASE_DO_FIM : 1),
+        de: Number(bloco.dataset.de ?? 0),
         ate: Number(bloco.dataset.ate ?? 1),
         fica, // fica presa na tela, no relógio das pílulas
         noRelogio: false,

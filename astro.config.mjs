@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { integracaoDecodificadores } from './tools/copiar-decodificadores.mjs';
 
-// No GitHub Pages o site fica numa subpasta (BASE_SITE=/repo_vazio, definida
+// No GitHub Pages o site fica numa subpasta (BASE_SITE=/portfolio-braga, definida
 // em .github/workflows/pages.yml). No computador fica na raiz, como sempre.
 const BASE = process.env.BASE_SITE || '/';
 

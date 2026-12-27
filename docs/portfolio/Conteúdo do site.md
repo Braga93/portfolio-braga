@@ -32,7 +32,7 @@ Desde 2026-12-27, a pílula vermelha abre o contato ("Veja até onde vai a toca 
 ## Antes de publicar
 
 - O link compartilhado sai sem imagem, sem descrição e sem ícone, e não há página de endereço errado (404).
-- Os créditos ([[Créditos]]).
+- Os créditos: a lista com autores, links e licenças saiu do projeto em 2026-12-27: o Braga a guardou e vai montar os créditos à mão.
 
 ## A primeira tela (2026-12-24, escolhida a opção 1, já no site)
 

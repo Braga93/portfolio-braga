@@ -5,23 +5,21 @@ import Lenis from 'lenis';
 import Snap from 'lenis/snap';
 import { estado } from './store.js';
 import { leve } from './aparelho.js';
-import { NOMES_SECOES, SECAO_PILULAS_EM_TESTE } from '../data/secoes.js';
+import { NOMES_SECOES, SECAO_PILULAS } from '../data/secoes.js';
 
-// As pílulas em teste (data/secoes.js): com ?pilulas no endereço, a seção delas entra depois da última,
-// criada aqui. A página publicada não muda. Lido uma vez: ao voltar de outra página, a seção é posta de novo.
-const COM_PILULAS = new URLSearchParams(window.location.search).has('pilulas');
+// As pílulas (data/secoes.js): a seção delas entra depois da última, criada aqui. Ao voltar de outra página, é posta de novo.
 function porAsPilulas() {
-  if (!COM_PILULAS || document.querySelector(`[data-secao="${SECAO_PILULAS_EM_TESTE.nome}"]`)) return;
+  if (document.querySelector(`[data-secao="${SECAO_PILULAS.nome}"]`)) return;
   const ultima = [...document.querySelectorAll('[data-secao]')].pop();
   if (!ultima) return; // fora da página inicial
-  const { nome, altura, transicao } = SECAO_PILULAS_EM_TESTE;
+  const { nome, altura, transicao } = SECAO_PILULAS;
   const secao = document.createElement('section');
   secao.className = 'secao';
   secao.id = nome;
   secao.dataset.secao = nome;
   secao.dataset.transicao = String(transicao);
   secao.style.setProperty('--telas', String(Number.parseFloat(altura) / 100));
-  secao.setAttribute('aria-label', 'Pílulas (em teste)');
+  secao.setAttribute('aria-label', 'Pílulas');
   ultima.after(secao);
 }
 
@@ -396,7 +394,7 @@ export function retomarScroll(dono) {
 // Vêm da lista de dados, e não da página, para valer também quando o site abre
 // direto numa página de projeto.
 export function nomesSecoes() {
-  return COM_PILULAS ? [...NOMES_SECOES, SECAO_PILULAS_EM_TESTE.nome] : [...NOMES_SECOES];
+  return [...NOMES_SECOES, SECAO_PILULAS.nome];
 }
 
 // Leva o painel k de uma seção ao meio, num deslize curto, e chama "pronto" ao chegar (não chama se o dedo interrompe).

@@ -115,36 +115,11 @@ export const SECOES = [
 // Escolhido um, os outros saem daqui, do CSS e de scripts/textos.js.
 export const FIM_DA_QUEDA = 'c';
 
-// As pílulas estão fora do site (decisão de 2026-12-02, docs/portfolio/Decisões.md).
-// Voltaram por um dia em 2026-12-13, pela decisão D2 do Plano da sessão 4, e o
-// Braga as tirou de novo no mesmo dia: o fim só entra no final do projeto, e o
-// portal atrapalha enquanto a queda não está pronta. A queda é a última seção.
-// A cena (scenes/pilulas.js) e a transição (transicoes/despertar.js) continuam
-// guardadas; para voltar, esta seção entra de novo no fim de SECOES, a queda
-// passa a 1160vh e COM_FIM, em render/cidade/cidade.js, volta a true.
-export const SECAO_PILULAS = {
-  nome: 'pilulas',
-  altura: '250vh',
-  // A transição que entra aqui (o despertar) dura 1,6 tela de scroll, e não
-  // uma: a chuva de código que vem do portal da cidade e as pílulas
-  // surgindo. Eram 2,5 com o preto engolindo a tela, que o portal substituiu
-  // (o resto ficou no mesmo passo).
-  transicao: 1.6,
-  blocos: [
-    {
-      canto: 'inferior-esquerdo',
-      titulo: 'Contato',
-      texto: 'Pílula vermelha ou pílula azul. A escolha é sua.',
-    },
-  ],
-};
-
-// As pílulas em teste, a E5 da entrada do gigante (docs/portfolio/pilulas/Roteiro da entrada.md, 2026-12-21):
-// só com ?pilulas no endereço a seção entra depois da queda, criada na página por scripts/scroll.js. A
-// página publicada não muda, e a queda continua a última seção. Com uma tela de passagem, a queda rola
-// o mesmo que hoje (1100vh menos uma tela, como na última seção). Sem texto: os blocos das pílulas são
-// da E6.
-export const SECAO_PILULAS_EM_TESTE = { nome: 'pilulas', altura: '200vh', transicao: 1 };
+// As pílulas, a última seção (docs/portfolio/pilulas/Roteiro da entrada.md). No site desde 2026-12-27, a pedido do Braga;
+// antes, só com ?pilulas no endereço. Quem a põe na página é scripts/scroll.js: sem a cena 3D (sem script, ou no site
+// simples do celular) ela não existe, e a queda é a última. Com uma tela de passagem, a queda rola o mesmo que rolaria
+// como última seção (1100vh menos uma tela).
+export const SECAO_PILULAS = { nome: 'pilulas', altura: '200vh', transicao: 1 };
 
 // A passagem da queda para as pílulas, corrigida em 2026-12-21. O Braga pediu que a passagem não se
 // sinta, com uma brasa só: a da queda, que vira o olho do gigante. O relógio das pílulas começa quando o

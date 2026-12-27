@@ -58,7 +58,7 @@ export const RECURSOS = [
   { nome: 'queda-devorador', url: daQueda('devorador.glb'), tipo: 'gltf', leve: { url: daQueda('devorador-leve.glb') } },
   // O gigante das pílulas e a entrada dele (tools/gigante_exportar.py e tools/gerar_gigante.mjs), e os
   // vincos das mãos (tools/gigante_vincos.py). "cena":
-  // só se baixa quando a seção existe, e hoje ela só existe com ?pilulas (data/secoes.js).
+  // só se baixa quando a seção existe (data/secoes.js).
   { nome: 'pilulas-gigante', url: noSite('/pilulas/gigante.glb'), tipo: 'gltf', cena: 'pilulas' },
   { nome: 'pilulas-vincos', url: noSite('/pilulas/vincos.webp'), tipo: 'imagem', cena: 'pilulas' },
 ];

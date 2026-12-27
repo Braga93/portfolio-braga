@@ -51,7 +51,7 @@ const TRANSICOES = {
   'hero>projetos': criarEntradaNaCena,
   'projetos>corredor': criarSaidaNaCena,
   'corredor>queda': criarChao,
-  // As pílulas em teste (só com ?pilulas, data/secoes.js): a brasa da queda passa a ser o olho do
+  // As pílulas: a brasa da queda passa a ser o olho do
   // gigante, e a passagem não se vê (2026-12-21). O despertar (transicoes/despertar.js, a chuva de código
   // que vinha do portal) fica guardado: o Braga tirou o portal em 2026-12-13.
   'queda>pilulas': criarPassagemDaBrasa,

@@ -127,6 +127,6 @@ Antes de publicar, confira: textos provisórios, botões sem destino, imagem e d
 
 ## De onde veio (notas do projeto de origem)
 
-[[Conteúdo do site]] · [[Fim da queda]] · [[Caça de bugs]] · [[Decisões]] · [[Tentativas]] · [[Créditos]]
+[[Conteúdo do site]] · [[Fim da queda]] · [[Caça de bugs]] · [[Decisões]] · [[Tentativas]]
 
 Ver também: [[Interação e página]] · [[Do pedido ao aprovado]] · [[Escala, medo e composição]]

@@ -14,7 +14,7 @@ A página do projeto do site. Só entra aqui o que não dá para reler no códig
 
 - **Foco:** a seção das pílulas, o gigante no escuro. A etapa de hoje é a que o quadro de Estado de [[Roteiro da entrada]] disser; o que vale da cena está em [[Plano das pílulas]].
 - **O tom dela, nas palavras do Braga (2026-12-22):** "visualmente cativante e calma e misteriosa", com a sensação de megalofobia, "para acalmar o caos" das outras seções, e "visualmente mais marcante".
-- **As pílulas ainda não estão no site.** Aparecem só com `?pilulas` no endereço; sem ele, o site termina na queda. Entram quando o Braga mandar ([[Decisões]]).
+- **As pílulas estão no site desde 2026-12-27**, a pedido do Braga: são a última seção ([[Decisões]]). O celular segue na página simples, sem elas; lá, "Contato" abre direto.
 - **A queda está pronta** (tag `queda-pronta`; desde 2026-12-15, o Devorador; desde 2026-12-23, o [[Refino da queda]] e a [[Entrada na fresta]]). A câmera, o escolhido e o cenário estão congelados. O andamento dela está no Estado de [[Plano da sessão 4]] e no de [[Perseguidores]]. Faltam a leitura dos qps com a máquina parada e um celular de verdade.
 - **Agora: o conteúdo.** Os cartões dos projetos e os textos do site deixam de ser provisórios; o que falta o Braga mandar está em [[Conteúdo do site]].
 - **O foco é o computador.** Desde 2026-12-23, o celular mostra uma página simples, sem 3D: [[Desempenho]], "Quinta volta".
@@ -22,7 +22,7 @@ A página do projeto do site. Só entra aqui o que não dá para reler no códig
 - **Arquivados:** o [[Plano da queda]], a [[Direção da cena]], as [[Fichas das sequências]], [[A última luz]] e a [[Coreografia de 0 a 1]]. Valem como história e lição, não como ordem.
 - **Aprendizado:** o que serve a qualquer projeto está em [[Habilidades]]; o detalhe da produção do site, em [[Aprendizado]].
 - **Fluidez:** todo movimento novo segue a [[receita-da-fluidez|Receita da fluidez]] e passa na mesa de fluidez antes de chegar ao Braga.
-- **Créditos:** fora do site a pedido do Braga, até ele mandar. Voltam antes de publicar ([[Créditos]]).
+- **Créditos:** fora do site a pedido do Braga, até ele mandar. Voltam antes de publicar; a lista com autores, links e licenças saiu do projeto em 2026-12-27: o Braga a guardou e vai montar os créditos à mão.
 - **Referências de pose e composição:** [[Referências]].
 - **Corredor:** porte para os arquivos do original; a E1 e a E2 passaram, a passagem para a queda foi refeita pelo código do original e espera o olho do Braga; falta a E3 ([[Porte do corredor]]).
 
@@ -45,7 +45,6 @@ A página do projeto do site. Só entra aqui o que não dá para reler no códig
 - [[Roteiro da entrada]]: desde 2026-12-20, o recomeço da animação de entrada das pílulas: o roteiro em seis tempos, o que fica e o que zera, e o passo a passo (pranchas, ritmo, movimento em barro, mola e pílulas, luz e ar no site).
 - [[Pesquisa do gigante no mar]]: desde 2026-12-21, a pesquisa sobre profundidade e medo do gigantesco e as três opções escritas para a sala do gigante (sem água: o mar era só referência). O Braga escolheu a luz que vem de muito alto, pediu a boca visível e mandou aplicar: é a luz da seção.
 - [[Plano das pílulas]]: o gigante no escuro (desde 2026-12-20), em modelos 3D e na textura de varredura: a sequência, o gatilho, os efeitos, as ferramentas e as etapas. O plano de 15/12 está em `docs/portfolio/pilulas/arquivo/`.
-- [[Créditos]]: a lista completa do que é de terceiros, fora do site desde 2026-12-21, à espera da organização do Braga. Volta antes de publicar.
 - [[Conteúdo do site]]: os textos e as imagens que ainda são provisórios, e o que falta para trocar cada um.
 - [[Desempenho]]: o que pesava, o que mudou sem mudar a imagem, e como medir.
 - [[Caça de bugs]]: os defeitos de interação do site achados e corrigidos em 2026-12-15, e o que falta testar.

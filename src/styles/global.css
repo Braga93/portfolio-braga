@@ -387,7 +387,7 @@ html[data-rota='ultima'] .bloco--cena {
 
 /* C, abra os olhos: no meio, debaixo da brasa, e é ela que o ilumina: claro perto dela,
    morrendo no escuro para as pontas. Clareia devagar. Fica presa na tela: na passagem para
-   as pílulas (?pilulas) ela não sobe com a queda, e some devagar no relógio delas
+   as pílulas ela não sobe com a queda, e some devagar no relógio delas
    (data-apaga, scripts/textos.js). */
 #queda .bloco--olhos {
   position: fixed;

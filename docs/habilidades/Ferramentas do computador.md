@@ -134,6 +134,6 @@ Licença, scripts que rodam na instalação, chamadas de rede, peso no produto e
 
 ## De onde veio (notas do projeto de origem)
 
-[[Do Blender ao site]] · [[ferramentas]] · [[Medição e testes]] · [[Créditos]] · [[Conteúdo do site]] · [[Referências]] · [[Plano das pílulas]] · [[Roteiro da entrada]]
+[[Do Blender ao site]] · [[ferramentas]] · [[Medição e testes]] · [[Conteúdo do site]] · [[Referências]] · [[Plano das pílulas]] · [[Roteiro da entrada]]
 
 Ver também: [[Do Blender para a web]] · [[Medir e testar]] · [[Desempenho na web 3D]]

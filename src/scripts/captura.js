@@ -8,7 +8,7 @@
 //   await __medicao.capturar('nosso-01.png')  // grava material/medicao/nosso-01.png
 //   await __medicao.capturar('nosso-01.png', { largura: 1920, altura: 1080, parado: true })
 //
-// Com ?pilulas, o fim da queda anda sozinho. Para medi-lo parado: __medicao.opcao('pilulas', { instante: 0 })
+// O fim da queda anda sozinho, para as pílulas. Para medi-lo parado: __medicao.opcao('pilulas', { instante: 0 })
 // antes, e { instante: null } depois.
 
 const SERVIDOR = 'http://127.0.0.1:8766';

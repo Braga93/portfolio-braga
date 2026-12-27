@@ -1,6 +1,5 @@
 // As pílulas: o gigante no escuro, a última seção (docs/portfolio/pilulas/Plano das pílulas.md e Roteiro da
-// entrada.md). Enquanto está em teste, só entra com ?pilulas no endereço (scripts/scroll.js): no site,
-// a queda é a última seção.
+// entrada.md), no site desde 2026-12-27.
 //
 // E5: a entrada aprovada na E4 (a cabeça que recua e sobe, os punhos que chegam do fundo
 // e tombam, os dedos que abrem e as pílulas que rolam para a palma), tocada no site como saiu do

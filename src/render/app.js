@@ -516,7 +516,7 @@ async function iniciar({
   const avisarCarga = (fracao) => self.postMessage({ tipo: 'carga', progresso: fracao });
   // Os arquivos que só servem para comparar no painel ficam fora da carga sem
   // ?debug.
-  // Nem os de uma cena que não está no site (as pílulas, que só entram com ?pilulas).
+  // Nem os de uma cena que não está na página (recurso.cena).
   // E o que há numa versão menor para um aparelho leve vai nela.
   const lista = RECURSOS.filter((recurso) => (debug || !recurso.soDebug) && (!recurso.cena || secoes.includes(recurso.cena))).map(
     (recurso) => (leve ? { ...recurso, ...recurso.leve } : recurso),
